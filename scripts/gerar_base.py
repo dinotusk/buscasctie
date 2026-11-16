@@ -128,6 +128,24 @@ for r in csv.DictReader(open(P('ceaf_pcdt_medicamento_brasil_ano.csv'), encoding
     pm = m.setdefault('pcdt', {}).setdefault(nm, {}); pm[a] = pm.get(a, 0) + q
     mp = _pcdt_by[nm].setdefault('med', {}).setdefault(m['codigo'], {}); mp[a] = mp.get(a, 0) + q
 
+
+# ---- CESAF detalhado (planilha GAIA 3º tri/2026): por mês, por UF e por medicamento
+cesaf_det = {'meses': ['jul/2026', 'ago/2026', 'set/2026'], 'mes': {}, 'uf': {}, 'med': []}
+if os.path.exists(P('cesaf_gaia_3tri26.xlsx')):
+    _med = collections.defaultdict(lambda: [0.0, 0.0])
+    for k, r in enumerate(openpyxl.load_workbook(P('cesaf_gaia_3tri26.xlsx'), read_only=True, data_only=True).active.iter_rows(values_only=True)):
+        if k == 0 or not r[3]: continue
+        prog, med, uf_, trat, un = str(r[3]).strip(), re.sub(r'\s+', ' ', str(r[4]).strip()), str(r[1]).strip(), float(r[6] or 0), float(r[7] or 0)
+        m = cesaf_det['mes'].setdefault(prog, [0, 0, 0])
+        for i in range(3): m[i] += float(r[8 + i] or 0)
+        u = cesaf_det['uf'].setdefault(uf_, {}); x = u.setdefault(prog, [0.0, 0.0]); x[0] += trat; x[1] += un
+        _med[(prog, med)][0] += trat; _med[(prog, med)][1] += un
+    cesaf_det['med'] = sorted([[p_, m_, round(v[0], 1), round(v[1])] for (p_, m_), v in _med.items()], key=lambda x: -x[3])
+    for prog, v in cesaf.items():
+        tu = sum(u.get(prog, [0, 0])[1] for u in cesaf_det['uf'].values())
+        assert abs(tu - v['unidades']) < 1, (prog, tu, v['unidades'])
+    print('CESAF detalhado: confere com os totais;', len(cesaf_det['med']), 'medicamentos,', len(cesaf_det['uf']), 'UFs')
+
 # ---- catálogo dos 100 indicadores + ligação com os dados do Painel
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
@@ -160,7 +178,7 @@ FONTES = [
  {'id': 'geoportal', 'nome': 'Geoportal do DF · 37 Regiões Administrativas', 'data': '2026'}]
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
 base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
+        'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')

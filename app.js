@@ -93,6 +93,13 @@
     const xs = pts.map(([a]) => `<span>${esc(String(a).replace("*", ""))}${String(a).includes("*") ? "<small>parcial</small>" : ""}</span>`).join("");
     return `<div class="gb${opts.mini ? " gb-mini" : ""}" style="min-height:${h + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div></div><div class="gb-x">${xs}</div></div>`;
   }
+  function barrasAgrup(rotulos, series, opts = {}) {
+    const mx = Math.max(...series.flatMap((x) => x.vals.map((v) => v || 0))); const [top, passo] = escala(mx, 4); const nl = Math.round(top / passo);
+    const grade = Array.from({ length: nl + 1 }, (_, k) => `<div class="gb-linha${k ? "" : " gb-base"}" style="bottom:${k / nl * 100}%"><span>${compacto(k * passo)}</span></div>`).join("");
+    const cols = rotulos.map((r, i) => `<div class="gb-col gb-grupo">${series.map((x) => `<i style="height:${(x.vals[i] || 0) / top * 100}%;background:${x.cor};${String(r).includes("*") ? "opacity:.45" : ""}" title="${esc(x.nome)} · ${esc(String(r))}: ${n(x.vals[i] || 0)}"><b>${compacto(x.vals[i] || 0)}</b></i>`).join("")}</div>`).join("");
+    const xs = rotulos.map((a) => `<span>${esc(String(a).replace("*", ""))}${String(a).includes("*") ? "<small>parcial</small>" : ""}</span>`).join("");
+    return `<div class="legenda">${series.map((x) => `<span><i style="background:${x.cor}"></i>${esc(x.nome)}</span>`).join("")}</div><div class="gb" style="min-height:${(opts.h || 170) + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div></div><div class="gb-x">${xs}</div></div>`;
+  }
   function miniBarras(pts) {
     const ok = pts.filter((p) => !String(p[0]).includes("*") && p[1] != null); const ult = ok[ok.length - 1], pri = ok[0]; const v = ult && pri && pri[1] && ult !== pri ? pct(ult[1], pri[1]) : null;
     return `<div class="mini2">${v != null ? `<span class="mb-var ${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${sinal(v, 0)} <small>de ${esc(String(pri[0]))} a ${esc(String(ult[0]))}</small></span>` : ""}${barras(pts, { h: 96, mini: true, fmt: compacto })}</div>`;
@@ -224,7 +231,7 @@
   }
   function barrasH(lista, fmt = n) {
     const mx = Math.max(...lista.map((l) => l[1])) || 1;
-    return `<div class="barras-h">${lista.map(([r, v, sub]) => `<div class="bh"><span class="bh-r">${esc(r)}</span><span class="bh-t"><i style="width:${v / mx * 100}%"></i></span><b>${fmt(v)}</b>${sub ? `<small>${sub}</small>` : ""}</div>`).join("")}</div>`;
+    return `<div class="barras-h">${lista.map(([r, v, sub, href]) => `<div class="bh"><span class="bh-r">${href ? `<a href="${href}">${esc(r)}</a>` : esc(r)}</span><span class="bh-t"><i style="width:${v / mx * 100}%"></i></span><b>${fmt(v)}</b>${sub ? `<small>${sub}</small>` : ""}</div>`).join("")}</div>`;
   }
   function blocoConitec(k = "DGITS_TEC") {
     const sr = B.dgits[k]; const ind = DGNOME[k];
@@ -376,18 +383,32 @@
         ${cardWrap(`<div class="kind"><span>POR REGIÃO ADMINISTRATIVA</span></div>${barrasH(Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [titulo(r), v]))}<p class="e">Ponte Alta e 26 de Setembro: nenhum endereço identificado; limites a conferir.</p>`)}</section>`;
     }
     if (frente === "ceaf") { const c = B.ceaf_brasil, as = ["2023", "2024", "2025", "2026"], lb = (a) => (a === "2026" ? "2026*" : a);
-      if (sub === "atendimento") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS DO CEAF POR ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barras(as.map((a) => [lb(a), c[a].total]), { fmt: (v) => mi(v, 2) })}`)}
-        ${cardWrap(`<div class="kind"><span>USUÁRIOS POR GRUPO · 2025</span></div>${barrasH(["2", "1A", "1B"].map((k) => [`Grupo ${k}`, c["2025"][k], `${sinal(pct(c["2025"][k], c["2023"][k]), 0)} desde 2023`]))}<p class="e">Uma pessoa pode estar em mais de um grupo.</p>`)}
+      const kp = (k2, v, sb, cls = "") => `<div class="kpi ${cls}"><div class="k">${k2}</div><div class="v">${v}</div><div class="s">${sb}</div></div>`;
+      const gMax = ["1A", "1B", "2"].sort((a, b) => c["2025"][b] - c["2025"][a])[0];
+      if (sub === "atendimento") corpo = `<section class="kpis kpis-4">${kp("Usuários em 2025", n(c["2025"].total), "pessoas distintas no ano")}${kp("Crescimento", sinal(pct(c["2025"].total, c["2023"].total), 0), "de 2023 a 2025")}${kp("2026 até agora", n(c["2026"].total), `${n(c["2026"].total / c["2025"].total * 100, 0)}% de 2025 · parcial`)}${kp("Maior grupo", "Grupo " + gMax, `${n(c["2025"][gMax])} usuários em 2025`)}</section>
+        <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS DO CEAF POR ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barras(as.map((a) => [lb(a), c[a].total]), { fmt: (v) => mi(v, 2) })}`)}
+        ${cardWrap(`<div class="kind"><span>USUÁRIOS POR GRUPO E ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barrasAgrup(as.map(lb), [{ nome: "Grupo 1A", cor: "#1f8796", vals: as.map((a) => c[a]["1A"]) }, { nome: "Grupo 1B", cor: "#f2a900", vals: as.map((a) => c[a]["1B"]) }, { nome: "Grupo 2", cor: "#123552", vals: as.map((a) => c[a]["2"]) }])}<p class="e">Uma pessoa pode estar em mais de um grupo: não somar.</p>`)}
         ${cardWrap(`<div class="kind"><span>SÉRIE POR GRUPO</span></div>${tabela(["Grupo", ...as.map(lb)], [["Total", ...as.map((a) => n(c[a].total))], ...["1A", "1B", "2"].map((k) => [`Grupo ${k}`, ...as.map((a) => n(c[a][k]))])], [1, 2, 3, 4])}`, "span2")}</section>`;
       if (sub === "uf") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS POR 100 HAB. · 2025</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${mapa(valores("ceaf"), (v) => n(v, 2) + " por 100 hab.", null, "Usuários do CEAF por 100 habitantes")}`)}
         ${cardWrap(`<div class="kind"><span>RANKING · USUÁRIOS POR 100 HAB. · 2025</span></div><div class="bh-compacto">${barrasH(Object.entries(valores("ceaf")).sort((a, b) => b[1] - a[1]).map(([u, v]) => [B.uf[u].nome, v]), (v) => n(v, 2))}</div>`)}
         ${cardWrap(`<div class="kind"><span>POR UF · USUÁRIOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["UF", ...as.map(lb), "Por 100 hab. (2025)"], UFS.slice().sort((a, b) => (valores("ceaf")[b] || 0) - (valores("ceaf")[a] || 0)).map((u) => { const q = B.uf[u].ceaf || {}; const cf = Object.values(q).some((x) => x.conflito); return [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>${cf ? ' <span class="badge b-p">a conferir</span>' : ""}`, ...as.map((a) => q[a] ? n(q[a].total) : "—"), n(valores("ceaf")[u], 2)]; }), [1, 2, 3, 4, 5])}`, "span2")}</section>`;
-      if (sub === "medicamentos") corpo = cardWrap(`<div class="kind"><span>MEDICAMENTOS COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barrasH(B.medicamentos.slice(0, 15).map((m) => [m.nome, m.serie["2025"] || 0, esc(m.grupo)]))}<p class="e">${B.medicamentos.length} medicamentos com dados. Use a busca para encontrar qualquer um.</p>`);
-      if (sub === "pcdts") corpo = cardWrap(`<div class="kind"><span>PCDTs COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("pcdt")}</span></div>${barrasH(PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])).slice(0, 15).map((x) => [x.t, (x.br["2025"] || [0])[0]]))}<div class="acts"><a class="b1" href="#/pcdt">Ver os ${PCDT.length} PCDTs</a></div>`);
+      if (sub === "medicamentos") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>15 MEDICAMENTOS COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="bh-largo">${barrasH(B.medicamentos.slice(0, 15).map((m) => [titulo(m.nome), m.serie["2025"] || 0, esc(m.grupo), `#/medicamento/${m.codigo}`]))}</div>`, "span2")}
+        ${cardWrap(`<div class="kind"><span>TODOS OS ${B.medicamentos.length} MEDICAMENTOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="lista-meds"></div>`, "span2")}</section>`;
+      if (sub === "pcdts") corpo = cardWrap(`<div class="kind"><span>15 PCDTs COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("pcdt")}</span></div><div class="bh-largo">${barrasH(PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])).slice(0, 15).map((x) => [x.t, (x.br["2025"] || [0])[0], "", `#/pcdt/${x.id}`]))}</div><div class="acts"><a class="b1" href="#/pcdt">Ver os ${PCDT.length} PCDTs</a></div>`);
     }
     if (frente === "cesaf") {
+      const CD = B.cesaf_det || { meses: [], mes: {}, uf: {}, med: [] };
+      if (sub === "programas" && CD.med.length) { const progs = Object.keys(B.cesaf).sort((a, b) => B.cesaf[b].unidades - B.cesaf[a].unidades);
+        const totMes = CD.meses.map((_, k) => progs.reduce((s2, p2) => s2 + ((CD.mes[p2] || [])[k] || 0), 0));
+        const ufTrat = {}; UFS.forEach((u) => { const x = CD.uf[u] || {}; ufTrat[u] = Object.values(x).reduce((s2, v) => s2 + v[0], 0) / pop(u) * 1e5; });
+        var extraCesaf = `
+        ${cardWrap(`<div class="kind"><span>UNIDADES ENVIADAS POR MÊS</span><span class="d">${fonteTxt("cesaf")}</span></div>${barras(CD.meses.map((m, k) => [m, totMes[k]]), { fmt: compacto })}`)}
+        ${cardWrap(`<div class="kind"><span>POR MÊS E PROGRAMA · UNIDADES</span></div>${tabela(["Programa", ...CD.meses, "Total"], progs.map((p2) => [`<a href="#/cesaf/${encodeURIComponent(p2)}">${esc(titulo(p2))}</a>`, ...(CD.mes[p2] || [0, 0, 0]).map((v) => v ? n(v) : "—"), n(B.cesaf[p2].unidades)]), [1, 2, 3, 4])}<p class="e">Envios concentrados em meses diferentes por programa: não é consumo mensal.</p>`)}
+        ${cardWrap(`<div class="kind"><span>TRATAMENTOS POR 100 MIL HAB. · POR UF</span></div>${mapa(ufTrat, (v) => n(v, 0) + " por 100 mil", null, "Tratamentos por 100 mil habitantes")}`)}
+        ${cardWrap(`<div class="kind"><span>POR UF · TRATAMENTOS</span></div>${tabela(["UF", ...progs.map((p2) => titulo(p2)), "Total"], UFS.slice().sort((a, b) => ufTrat[b] - ufTrat[a]).map((u) => { const x = CD.uf[u] || {}; return [`<a href="#/uf/${u}">${u}</a>`, ...progs.map((p2) => x[p2] ? n(x[p2][0], 0) : "—"), n(Object.values(x).reduce((s2, v) => s2 + v[0], 0), 0)]; }), progs.map((_, k) => k + 1).concat([progs.length + 1]))}`)}
+        ${cardWrap(`<div class="kind"><span>POR MEDICAMENTO</span><span class="d">${CD.med.length} itens</span></div>${tabela(["Programa", "Medicamento", "Tratamentos", "Unidades"], CD.med.map((m) => [esc(titulo(m[0])), `<small>${esc(m[1])}</small>`, n(m[2], m[2] % 1 ? 1 : 0), n(m[3])]), [2, 3])}`, "span2")}`; }
       if (sub === "programas") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>UNIDADES ENVIADAS · JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades]))}`)}
-        ${cardWrap(`<div class="kind"><span>TRATAMENTOS ENVIADOS · JUL–SET/2026</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([k2, x]) => [titulo(k2), x.tratamentos, `${x.medicamentos} medicamento(s)`]), (v) => n(v, 0))}`)}</section>`;
+        ${cardWrap(`<div class="kind"><span>TRATAMENTOS ENVIADOS · JUL–SET/2026</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([k2, x]) => [titulo(k2), x.tratamentos, `${x.medicamentos} medicamento(s)`]), (v) => n(v, 0))}`)}${typeof extraCesaf !== "undefined" ? extraCesaf : ""}</section>`;
     }
     const L = { "pfpb/atendimento": () => [0, 1, 2].map((k) => leituraPfpb()[k]), "pfpb/rede": () => [3, 4, 6, 7].map((k) => leituraPfpb()[k]), "pfpb/territorial": () => [5].map((k) => leituraPfpb()[k]),
       "pfpb/df": () => { const e = Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]); const t = e.reduce((s2, x) => s2 + x[1], 0); const sem = 37 - e.length;
@@ -401,11 +422,26 @@
         return [{ q: "Quais protocolos concentram o CEAF?", a: `Os <b>5 maiores</b> somam ${n(o.slice(0, 5).reduce((s2, x) => s2 + v(x, "2025"), 0) / t * 100, 0)}% dos usuários em 2025.`, e: o.slice(0, 5).map((x) => esc(x.t)).join(" · ") }, { q: "Qual cresceu mais?", a: `<b>${esc(cr.t)}</b>: ${sinal(pct(v(cr, "2025"), v(cr, "2023")), 0)} entre 2023 e 2025.`, e: "Entre protocolos com pelo menos mil usuários em 2023." }]; },
       "cesaf/programas": () => leituraCesaf() };
     if (L[frente + "/" + sub] && corpo) corpo = leitura(L[frente + "/" + sub]().filter(Boolean)) + corpo;
-    if (sub === "indicadores") corpo = listaIndicadores(indsF);
+    if (sub === "indicadores") { const com = indsF.filter((i) => i.situacao === "com_dados"), par = indsF.filter((i) => i.situacao === "parcial"), sem = indsF.filter((i) => i.situacao === "sem_dados");
+      corpo = leitura([{ q: "Quantos indicadores desta frente já têm dados?", a: `<b>${com.length} de ${indsF.length}</b>${indsF.length ? ` (${n(com.length / indsF.length * 100, 0)}%)` : ""}.`, e: `${par.length} aparecem só em parte e ${sem.length} ainda não têm nenhum dado.` },
+        ...(sem.length ? [{ q: "O que falta receber?", a: `<b>${sem.length}</b> indicador${sem.length > 1 ? "es" : ""} sem nenhum dado.`, e: sem.slice(0, 3).map((i) => `${i.id}: ${esc(i.nome)}`).join("; ") + (sem.length > 3 ? "; …" : "."), w: "Para incluir, a área precisa enviar valor, unidade, período e fonte." }] : []),
+        ...(par.length ? [{ q: "O que está incompleto?", a: `<b>${par.length}</b> indicador${par.length > 1 ? "es" : ""} parcia${par.length > 1 ? "is" : "l"}.`, e: par.slice(0, 2).map((i) => `${i.id}: ${esc(i.obs)}`).join(" ") }] : [])]) + listaIndicadores(indsF); }
     main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> › DAF</div><div class="sec-kicker">DAF</div><h1 class="titulo-pagina">${esc(DEPS.DAF)}</h1>
       ${subAbas(FRENTES_DAF, frente, "#/dep/DAF")}${subAbas(SUBS[frente], sub, base).replace('class="sub-abas"', 'class="sub-abas sub2"')}<div class="daf-corpo">${corpo}</div>`;
     if (document.getElementById("mapa-df")) mapaDF(document.getElementById("mapa-df"));
+    if (document.getElementById("lista-meds")) listaMeds(document.getElementById("lista-meds"));
   }
+  function listaMeds(el) {
+    const v = (m, a) => m.serie[a] || 0; const grupos = [...new Set(B.medicamentos.map((m) => m.grupo))].sort();
+    el.innerHTML = `<div class="filtro-mun"><input type="search" id="f-med" placeholder="Filtrar medicamento (ex.: insulina, adalimumabe)" aria-label="Filtrar medicamento">
+      <select id="f-grupo" aria-label="Grupo"><option value="">Todos os grupos</option>${grupos.map((g) => `<option>${esc(g)}</option>`).join("")}</select><button class="b2" id="csv-med">Baixar CSV</button></div><div id="tab-meds"></div>`;
+    const desenha = () => { const f = norm(document.getElementById("f-med").value), g = document.getElementById("f-grupo").value;
+      const l = B.medicamentos.filter((m) => (!f || norm(m.nome).includes(f)) && (!g || m.grupo === g));
+      document.getElementById("tab-meds").innerHTML = tabela(["Medicamento", "Grupo", "2023", "2024", "2025", "2026*", "2023→2025"], l.map((m) => [`<a href="#/medicamento/${m.codigo}">${esc(m.nome)}</a>`, esc(m.grupo), n(v(m, "2023")), n(v(m, "2024")), n(v(m, "2025")), n(v(m, "2026")), v(m, "2023") ? sinal(pct(v(m, "2025"), v(m, "2023")), 0) : "novo"]), [2, 3, 4, 5, 6]) + `<p class="e">${l.length} de ${B.medicamentos.length} medicamentos · 2026 parcial.</p>`; };
+    document.getElementById("f-med").oninput = desenha; document.getElementById("f-grupo").onchange = desenha; desenha();
+    document.getElementById("csv-med").onclick = () => baixarCSV("medicamentos_ceaf.csv", [["Código", "Medicamento", "Grupo", "2023", "2024", "2025", "2026"], ...B.medicamentos.map((m) => [m.codigo, m.nome, m.grupo, v(m, "2023"), v(m, "2024"), v(m, "2025"), v(m, "2026")])]);
+  }
+  function pgListaMeds() { filtros(null, ""); main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Medicamentos</div><div class="sec-kicker">CEAF · MEDICAMENTOS</div><h1 class="titulo-pagina">${B.medicamentos.length} medicamentos com dados</h1>${cardWrap(`<div id="lista-meds"></div>`)}`; listaMeds(document.getElementById("lista-meds")); }
 
   function leituraDep(dep) {
     if (dep === "DECIT") { const d = B.decit; const m = (k) => d[k]["2026"]; return [
@@ -760,7 +796,8 @@
     else if (parts[0] === "busca") pgBusca(q.get("q") || "", q.get("tipo") || "Tudo");
     else if (parts[0] === "uf") pgUF((parts[1] || "").toUpperCase());
     else if (parts[0] === "indicador") pgIndicador(parts[1]);
-    else if (parts[0] === "medicamento") pgMedicamento(parts[1]);
+    else if (parts[0] === "medicamento") parts[1] ? pgMedicamento(parts[1]) : pgListaMeds();
+    else if (parts[0] === "medicamentos") pgListaMeds();
     else if (parts[0] === "municipio") pgMunicipio(parts[1]);
     else if (parts[0] === "dep") ((parts[1] || "").toUpperCase() === "DAF" ? pgDAF(parts[2], parts[3]) : pgDep((parts[1] || "").toUpperCase()));
     else if (parts[0] === "pcdt") parts[1] ? pgPcdt(parts[1]) : pgListaPcdt();
