@@ -6,7 +6,7 @@ Não usa Superset nem servidor: são arquivos estáticos (`index.html`, `app.js`
 
 ## Dados
 
-- `data/base.js`: base **real**, gerada localmente. **Não vai para o Git** (está no `.gitignore`).
+- `data/base.js`: base **real** (uso interno). Só pode ficar no Git enquanto o repositório for **privado**.
 - `data/base.exemplo.js`: base com **números fictícios**, usada só quando `base.js` não existe. O site mostra o aviso “DADOS FICTÍCIOS DE EXEMPLO”.
 
 ### Atualizar a base
