@@ -258,6 +258,7 @@
 
   function pgInicio() {
     filtros(null, "");
+    document.getElementById("filtros").innerHTML = `<div class="quick-searches"><span>Experimente:</span>${["Pará", "CEAF", "artrite reumatoide", "insulina", "farmácias", "influenza", "hipertensão", "Parintins"].map((a) => `<a href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join("")}</div>`;
     const br = B.boletim; const pm = B.pfpb_mensal; const ult = pm[pm.length - 1];
     const vf = valores("farm"); const of = Object.keys(vf).sort((a, b) => vf[b] - vf[a]);
     const reg = {}; UFS.forEach((u) => { const r = B.uf[u].regiao; reg[r] = reg[r] || [0, 0]; reg[r][0] += B.uf[u].farmacias; reg[r][1] += pop(u); });
@@ -292,8 +293,7 @@
         ${cardWrap(`<div class="kind"><span>DGITS · CONITEC POR ANO</span></div><div class="seg-box">${blocoConitec()}</div>`)}
         ${cardWrap(`<div class="kind"><span>CESAF · UNIDADES ENVIADAS · JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}<p class="e">Unidades por programa; itens e apresentações não são equivalentes. Não representa pacientes.</p>`)}
         ${cardWrap(`<div class="kind"><span>SITUAÇÃO DAS FRENTES E PRÓXIMOS DADOS</span></div>${tabela(["Frente", "O que já pode ser acompanhado", "Próxima informação necessária"], FRENTES.map((f) => f.map(esc)))}`, "span2")}
-      </section>
-      <section><div class="sec-kicker">COMECE POR AQUI</div><div class="atalhos">${["Pará", "CEAF", "artrite reumatoide", "insulina", "farmácias", "influenza", "hipertensão", "Parintins"].map((a) => `<a class="pill-claro" href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join("")}</div></section>`;
+      </section>`;
   }
 
   // ---------- abas por departamento ----------
