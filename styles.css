@@ -243,3 +243,41 @@ a{color:#0f6b78}
 .voltar{background:none;border:0;box-shadow:none;border-radius:0;padding:0 12px 0 0;margin-right:12px;border-right:1px solid #cfdbe2;font-size:13px;font-weight:600;color:#123552;gap:3px;line-height:1.2}
 .voltar svg{margin-left:-2px}
 .voltar:hover{background:none;color:#0f6b78;text-decoration:underline;border-color:#cfdbe2}
+/* barra parcial (2026) nos gráficos grandes */
+.barra .col i.parcial{background:#eef6f8 !important;box-shadow:none;border:1.5px dashed #8fc3cb;border-bottom:0}
+.barra .col i.parcial b{color:#6b8794}
+/* mini gráfico dos cartões */
+.mini2{margin-top:auto;padding-top:12px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"area var" "eixo var";column-gap:14px;align-items:end}
+.mb-area{grid-area:area;display:flex;align-items:flex-end;gap:6px;height:44px}
+.mb{flex:1;height:100%;display:flex;align-items:flex-end;max-width:22px}
+.mb i{display:block;width:100%;background:#d3e2e8;border-radius:3px 3px 1px 1px}
+.mb i.mb-ult{background:#1f8796}
+.mb i.mb-par{background:transparent;border:1.5px dashed #9fc6cd;border-bottom:0}
+.mb-eixo{grid-area:eixo;display:flex;justify-content:space-between;font-size:10px;color:#8a9ca7;margin-top:4px;max-width:calc(28px * 5)}
+.mb-var{grid-area:var;align-self:center;font-size:13px;font-weight:800;border-radius:8px;padding:5px 9px;white-space:nowrap}
+.mb-var small{display:block;font-size:10px;font-weight:600;opacity:.8}
+.mb-var.up{background:#e3f4ef;color:#11684f}.mb-var.down{background:#fdeae3;color:#b4542c}
+/* ===== gráfico de barras com grade e eixo ===== */
+.gb{display:flex;flex-direction:column;flex:1 1 auto;margin-top:16px;padding-left:44px}
+.gb-plot{position:relative;flex:1 1 auto;min-height:60px;margin-top:14px}
+.gb-linha{position:absolute;left:0;right:0;border-top:1px solid #e6edf1;height:0}
+.gb-linha span{position:absolute;right:100%;margin-right:8px;transform:translateY(-50%);font-size:10.5px;color:#8a9ca7;white-space:nowrap}
+.gb-linha.gb-base{border-top:1px solid #9fb2bd}
+.gb-cols{position:absolute;inset:0;display:flex;gap:0}
+.gb-col{flex:1;position:relative}
+.gb-col i{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:46%;max-width:46px;background:#2b99a9;border-radius:2px 2px 0 0}
+.gb-col i.gb-par{background:#a8d4da}
+.gb-col i b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:3px;font-size:11px;font-weight:600;color:#23475d;white-space:nowrap}
+.gb-x{display:flex;margin-top:6px}
+.gb-x span{flex:1;text-align:center;font-size:11px;color:#5f7180;line-height:1.2}
+.gb-x small{display:block;font-size:9.5px;color:#8a9ca7}
+.gb-mini{margin-top:8px;padding-left:38px}
+.gb-mini .gb-col i{width:52%;max-width:26px}
+.gb-mini .gb-linha span{font-size:9.5px}
+.gb-mini .gb-x span{font-size:10px}
+.mini2{margin-top:auto;padding-top:10px;display:flex;flex-direction:column}
+.mini2 .mb-var{align-self:flex-start}
+.mb-var{font-size:12px;font-weight:800;border-radius:6px;padding:4px 8px;white-space:nowrap}
+.mb-var small{display:inline;font-size:10.5px;font-weight:600;opacity:.85;margin-left:4px}
+.mb-var.up{background:#e3f4ef;color:#11684f}.mb-var.down{background:#fdeae3;color:#b4542c}
+.mini2 .gb{width:100%;align-self:stretch}

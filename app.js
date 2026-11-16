@@ -76,9 +76,20 @@
         <figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Nenhuma</span><span>1</span><i></i><span>${n(mx)}</span></div><small>Farmácias ativas do Farmácia Popular por Região Administrativa (escala logarítmica). Toque na RA para ver o número. Limites: Geoportal do DF.</small></figcaption><div class="mapa-dica" hidden></div></figure>`;
     });
   }
+  const compacto = (v) => v >= 1e6 ? n(v / 1e6, v % 1e6 ? 1 : 0) + " mi" : v >= 1e3 ? n(v / 1e3, v % 1e3 ? 1 : 0) + " mil" : n(v, v % 1 ? 1 : 0);
+  function escala(max, div = 4) { if (!max) return [1, 0.25]; const bruto = max / div; const e = Math.pow(10, Math.floor(Math.log10(bruto))); const f = bruto / e;
+    const passo = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; return [Math.ceil(max * 1.04 / passo) * passo, passo]; }
   function barras(pts, opts = {}) {
-    const m = Math.max(...pts.map((p) => p[1] || 0)) || 1; const h = opts.h || 150;
-    return `<div class="barras" style="min-height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><div class="col"><i style="height:${Math.max(1, (v || 0) / m * 86)}%;background:${String(a).includes("*") ? "repeating-linear-gradient(135deg,#bfdde2 0 5px,#e2f0f2 5px 10px)" : "linear-gradient(180deg,#3fc1c4,#1f8796)"}" class="${String(a).includes("*") ? "parcial" : ""}"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b></i></div><span>${esc(a)}</span></div>`).join("")}</div>`;
+    const vals = pts.map((p) => p[1] || 0); const [top, passo] = escala(Math.max(...vals), opts.mini ? 2.2 : 4); const h = opts.h || 150; const fmt = opts.fmt || n;
+    const nl = Math.round(top / passo); const grade = Array.from({ length: nl + 1 }, (_, k) => `<div class="gb-linha${k ? "" : " gb-base"}" style="bottom:${k / nl * 100}%"><span>${compacto(k * passo)}</span></div>`).join("");
+    const cols = pts.map(([a, v]) => { const par = String(a).includes("*");
+      return `<div class="gb-col"><i class="${par ? "gb-par" : ""}" style="height:${(v || 0) / top * 100}%">${opts.semValor ? "" : `<b>${v == null ? "—" : fmt(v)}</b>`}</i></div>`; }).join("");
+    const xs = pts.map(([a]) => `<span>${esc(String(a).replace("*", ""))}${String(a).includes("*") ? "<small>parcial</small>" : ""}</span>`).join("");
+    return `<div class="gb${opts.mini ? " gb-mini" : ""}" style="min-height:${h + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div></div><div class="gb-x">${xs}</div></div>`;
+  }
+  function miniBarras(pts) {
+    const ok = pts.filter((p) => !String(p[0]).includes("*") && p[1] != null); const ult = ok[ok.length - 1], pri = ok[0]; const v = ult && pri && pri[1] && ult !== pri ? pct(ult[1], pri[1]) : null;
+    return `<div class="mini2">${v != null ? `<span class="mb-var ${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${sinal(v, 0)} <small>de ${esc(String(pri[0]))} a ${esc(String(ult[0]))}</small></span>` : ""}${barras(pts, { h: 92, mini: true, semValor: true })}</div>`;
   }
   const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;
@@ -277,7 +288,7 @@
     if (!DEPS[dep]) return pgNaoEncontrado(); filtros(null, "");
     const inds = B.indicadores.filter((i) => i.dep === dep); const com = inds.filter((i) => i.situacao === "com_dados"), par = inds.filter((i) => i.situacao === "parcial"), sem = inds.filter((i) => i.situacao === "sem_dados");
     const cartoes = com.map((i) => { const x = serieInd(i); if (!x) return "";
-      return `<a class="ind-card" href="#/indicador/${i.id}"><div class="dep-k">${i.id}</div><h3>${esc(i.nome)}</h3>${x.valor != null ? `<div class="v">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><div class="s">${esc(x.ref || "")}</div>` : `<div class="s">Ver detalhamento</div>`}${x.serie ? `<div class="mini">${barras(x.serie, { h: 46 })}</div>` : ""}</a>`; }).join("");
+      return `<a class="ind-card" href="#/indicador/${i.id}"><div class="dep-k">${i.id}</div><h3>${esc(i.nome)}</h3>${x.valor != null ? `<div class="v">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><div class="s">${esc(x.ref || "")}</div>` : `<div class="s">Ver detalhamento</div>`}${x.serie ? miniBarras(x.serie) : ""}</a>`; }).join("");
     const extra = dep === "DECIT" ? cardWrap(`<div class="kind"><span>METAS 2026</span><span class="d">${fonteTxt("siplam")}</span></div>${blocoDecit()}`, "span2")
       : dep === "DGITS" ? cardWrap(`<div class="kind"><span>CONITEC POR ANO</span></div><div class="seg-box">${blocoConitec()}</div>`, "span2")
       : dep === "DAF" ? cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`) + cardWrap(`<div class="kind"><span>CESAF · UNIDADES ENVIADAS · JUL–SET/2026</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}`) : "";
