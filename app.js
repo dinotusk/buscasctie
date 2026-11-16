@@ -46,10 +46,10 @@
     const vs = Object.values(vals); const lo = Math.min(...vs), hi = Math.max(...vs);
     const paths = Object.entries(B.mapa_uf.uf).map(([u, d]) => {
       const tem = vals[u] != null; const f = tem ? cor((vals[u] - lo) / (hi - lo || 1)) : "#cbd5df";
-      return `<path d="${d}" fill="${f}" class="${u === destaque ? "uf-destaque" : ""}" data-uf="${u}"><title>${esc(B.uf[u].nome)}: ${tem ? fmt(vals[u]) : "sem dado"}</title></path>`;
+      return `<path d="${d}" fill="${f}" class="${u === destaque ? "uf-destaque" : ""}" data-uf="${u}" data-t="${esc(B.uf[u].nome)}" data-v="${tem ? esc(fmt(vals[u])) : "sem dado"}"><title>${esc(B.uf[u].nome)}: ${tem ? fmt(vals[u]) : "sem dado"}</title></path>`;
     }).join("");
     return `<figure class="mapa"><svg viewBox="${B.mapa_uf.viewBox}" role="img" aria-label="${esc(titulo || "Mapa do Brasil por UF")}">${paths}</svg>
-      <figcaption><div class="escala"><span>${fmt(lo)}</span><i></i><span>${fmt(hi)}</span></div><small>Menor → maior · cinza: sem dado. Passe o mouse ou toque no estado para ver o valor.</small></figcaption></figure>`;
+      <figcaption><div class="escala"><span>${fmt(lo)}</span><i></i><span>${fmt(hi)}</span></div><small>Menor → maior · cinza: sem dado. Toque ou passe o mouse no estado para ver o valor.</small></figcaption><div class="mapa-dica" hidden></div></figure>`;
   }
   function barras(pts, opts = {}) {
     const m = Math.max(...pts.map((p) => p[1] || 0)) || 1; const h = opts.h || 150;
@@ -85,6 +85,19 @@
     if (c.some((x) => x.k === k)) { c = c.filter((x) => x.k !== k); b.textContent = "+ Relatório"; } else { c.push({ k, rot: b.dataset.rot }); b.textContent = "✓ No relatório"; }
     salvarCesta(c);
   });
+
+  // ---------- etiqueta do mapa (funciona com toque e com mouse) ----------
+  function dica(ev) {
+    const p = ev.target.closest && ev.target.closest(".mapa path"); if (!p) return;
+    const fig = p.closest(".mapa"), d = fig.querySelector(".mapa-dica"), r = fig.getBoundingClientRect();
+    fig.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado")); p.classList.add("tocado");
+    d.innerHTML = `<b>${p.dataset.t}</b><span>${p.dataset.v}</span><a href="#/uf/${p.dataset.uf}">Abrir estado →</a>`; d.hidden = false;
+    const x = Math.min(Math.max(ev.clientX - r.left, 80), r.width - 80), y = ev.clientY - r.top;
+    d.style.left = x + "px"; d.style.top = Math.max(y - 12, 40) + "px";
+  }
+  document.addEventListener("click", (ev) => { if (ev.target.closest(".mapa path")) { ev.preventDefault(); dica(ev); } else if (!ev.target.closest(".mapa-dica")) document.querySelectorAll(".mapa-dica").forEach((d) => (d.hidden = true)); });
+  document.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse") dica(ev); });
+  document.addEventListener("pointerout", (ev) => { if (ev.pointerType === "mouse" && ev.target.closest && ev.target.closest(".mapa path") && !(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".mapa path, .mapa-dica"))) { const d = ev.target.closest(".mapa").querySelector(".mapa-dica"); d.hidden = true; ev.target.classList.remove("tocado"); } });
 
   // ---------- índice de busca ----------
   const INDICE = [];
