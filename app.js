@@ -51,6 +51,20 @@
     return `<figure class="mapa"><svg viewBox="${B.mapa_uf.viewBox}" role="img" aria-label="${esc(titulo || "Mapa do Brasil por UF")}">${paths}</svg>
       <figcaption><div class="escala"><span>${fmt(lo)}</span><i></i><span>${fmt(hi)}</span></div><small>Menor → maior · cinza: sem dado. Toque ou passe o mouse no estado para ver o valor.</small></figcaption><div class="mapa-dica" hidden></div></figure>`;
   }
+  function carregaMapaMun(u, cb) {
+    if (window.MUNMAP && window.MUNMAP[u]) return cb();
+    const sc = document.createElement("script"); sc.src = `data/mun/${u}.js`; sc.onload = cb; sc.onerror = () => cb(true); document.head.appendChild(sc);
+  }
+  function mapaMun(el, u, destaque) {
+    el.innerHTML = '<p class="e">Carregando mapa dos municípios…</p>';
+    carregaMapaMun(u, (erro) => {
+      const g = window.MUNMAP && window.MUNMAP[u]; if (erro || !g) { el.innerHTML = '<p class="e">Mapa dos municípios indisponível.</p>'; return; }
+      const ms = MUN.filter((x) => x.uf === u); const mx = Math.max(1, ...ms.map((x) => x.farm)); const semCont = ms.filter((x) => !g.p[x.ibge]);
+      const paths = ms.filter((x) => g.p[x.ibge]).map((x) => `<path d="${g.p[x.ibge]}" fill="${x.farm ? cor(Math.log(x.farm) / Math.log(mx || 2) * 0.999 + (mx === 1 ? 0.5 : 0)) : "#d5dde3"}" class="${x.ibge === destaque ? "uf-destaque" : ""}" data-t="${esc(x.nome)}" data-v="${x.farm ? n(x.farm) + " farmácia" + (x.farm > 1 ? "s" : "") : "sem farmácia"}" data-href="#/municipio/${x.ibge}" data-lk="Abrir município →"></path>`).join("");
+      el.innerHTML = `<figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Municípios de ${esc(B.uf[u].nome)} por farmácias participantes">${paths}</svg>
+        <figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Sem farmácia</span><span>1</span><i></i><span>${n(mx)}</span></div><small>Farmácias participantes por município (escala logarítmica). Toque no município para ver o número.${semCont.length ? ` Sem contorno no mapa: ${semCont.map((x) => esc(x.nome)).join(", ")}.` : ""}</small></figcaption><div class="mapa-dica" hidden></div></figure>`;
+    });
+  }
   function barras(pts, opts = {}) {
     const m = Math.max(...pts.map((p) => p[1] || 0)) || 1; const h = opts.h || 150;
     return `<div class="barras" style="height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b><i style="height:${(v || 0) / m * h}px;background:${String(a).includes("*") ? "#9fb7c4" : (opts.cor || "#123552")}"></i><span>${esc(a)}</span></div>`).join("")}</div>`;
@@ -91,7 +105,7 @@
     const p = ev.target.closest && ev.target.closest(".mapa path"); if (!p) return;
     const fig = p.closest(".mapa"), d = fig.querySelector(".mapa-dica"), r = fig.getBoundingClientRect();
     fig.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado")); p.classList.add("tocado");
-    d.innerHTML = `<b>${p.dataset.t}</b><span>${p.dataset.v}</span><a href="#/uf/${p.dataset.uf}">Abrir estado →</a>`; d.hidden = false;
+    d.innerHTML = `<b>${p.dataset.t}</b><span>${p.dataset.v}</span><a href="${p.dataset.href || "#/uf/" + p.dataset.uf}">${p.dataset.lk || "Abrir estado →"}</a>`; d.hidden = false;
     const x = Math.min(Math.max(ev.clientX - r.left, 80), r.width - 80), y = ev.clientY - r.top;
     d.style.left = x + "px"; d.style.top = Math.max(y - 12, 40) + "px";
   }
@@ -199,7 +213,8 @@
         ${cardWrap(`<div class="kind"><span>REDE DE FARMÁCIAS</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(U.farmacias)}</div><p class="e">farmácias participantes · ${U.mun_com_farmacia} de ${U.mun_total} municípios com farmácia</p>
           ${sem.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES SEM FARMÁCIA (MAIORES DO PAÍS)</div>${tabela(["Município", "População"], sem.map((m) => [linkMun(m.municipio), n(m.pop)]), [1])}` : ""}
           ${menor.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES COM 100 MIL+ HAB. E MENOS FARMÁCIAS</div>${tabela(["Município", "Por 100 mil hab."], menor.map((m) => [linkMun(m.municipio), n(m.taxa, 2)]), [1])}` : ""}`)}
-        ${cardWrap(`<div class="kind"><span>ONDE O ESTADO ESTÁ NO MAPA · CEAF</span><span class="d">usuários por 100 hab.</span></div>${mapa(valores("ceaf"), (v) => n(v, 2), u, "Usuários do CEAF por 100 habitantes")}`)}
+        ${u === "DF" ? cardWrap(`<div class="kind"><span>ONDE O ESTADO ESTÁ NO MAPA · CEAF</span><span class="d">usuários por 100 hab.</span></div>${mapa(valores("ceaf"), (v) => n(v, 2), u, "Usuários do CEAF por 100 habitantes")}`)
+          : cardWrap(`<div class="kind"><span>MUNICÍPIOS · FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div><div id="mapa-mun"></div>`)}
         ${dfBloco}
         ${cardWrap(`<div class="kind"><span>TODOS OS MUNICÍPIOS · FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div>
           <div class="filtro-mun"><input type="search" id="filtro-mun" placeholder="Filtrar município de ${nome}" aria-label="Filtrar município"><label><input type="checkbox" id="so-sem"> Só sem farmácia (${MUN.filter((x) => x.uf === u && !x.farm).length})</label><button class="b2" id="csv-mun">Baixar CSV</button></div>
@@ -209,6 +224,7 @@
     const desenha = () => { const f = norm(document.getElementById("filtro-mun").value), so = document.getElementById("so-sem").checked;
       const l = munUF.filter((x) => (!f || norm(x.nome).includes(f)) && (!so || !x.farm));
       document.getElementById("lista-mun").innerHTML = tabela(["Município", "Farmácias participantes"], l.map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`, x.farm ? n(x.farm) : '<span class="badge b-no">Nenhuma</span>']), [1]) + `<p class="e">${l.length} de ${munUF.length} municípios.</p>`; };
+    if (document.getElementById("mapa-mun")) mapaMun(document.getElementById("mapa-mun"), u);
     document.getElementById("filtro-mun").oninput = desenha; document.getElementById("so-sem").onchange = desenha; desenha();
     document.getElementById("csv-mun").onclick = () => baixarCSV(`municipios_${u}.csv`, [["Código IBGE", "Município", "UF", "Farmácias participantes"], ...munUF.map((x) => [x.ibge, x.nome, x.uf, x.farm])]);
   }
@@ -303,7 +319,9 @@
       <div class="acts" style="margin-bottom:14px">${btnRel("mun", c, m.nome + " (" + m.uf + ")")}<a class="b2" href="#/uf/${m.uf}">Ver ${esc(U.nome)}</a></div>${leitura(it)}
       <section class="grid2">${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(m.farm)}</div><p class="e">${m.pop ? n(m.pop) + " habitantes" : "População do município ainda não está na base da Busca."}</p>`)}
       ${m.farm ? cardWrap(`<div class="kind"><span>NO ESTADO · ORDEM POR Nº DE FARMÁCIAS</span></div>${tabela(["Posição", "Município", "Farmácias"], viz.map((x) => [doUF.indexOf(x) + 1 + "º", x.ibge === c ? `<b>${esc(x.nome)}</b>` : `<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`, n(x.farm)]), [0, 2])}`)
-        : cardWrap(`<div class="kind"><span>OUTROS MUNICÍPIOS SEM FARMÁCIA EM ${esc(U.nome.toUpperCase())}</span></div>${tabela(["Município"], doUF.filter((x) => !x.farm && x.ibge !== c).map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`]))}`)}</section>`;
+        : cardWrap(`<div class="kind"><span>OUTROS MUNICÍPIOS SEM FARMÁCIA EM ${esc(U.nome.toUpperCase())}</span></div>${tabela(["Município"], doUF.filter((x) => !x.farm && x.ibge !== c).map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`]))}`)}
+      ${m.uf !== "DF" ? cardWrap(`<div class="kind"><span>${esc(m.nome.toUpperCase())} NO MAPA DE ${esc(U.nome.toUpperCase())}</span><span class="d">contorno escuro</span></div><div id="mapa-mun"></div>`, "span2") : ""}</section>`;
+    if (document.getElementById("mapa-mun")) mapaMun(document.getElementById("mapa-mun"), m.uf, c);
   }
 
 

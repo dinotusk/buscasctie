@@ -142,3 +142,7 @@ a{color:#0f6b78}
 .mapa-dica span{display:block;font-size:18px;font-weight:800;color:#ffd166;margin:2px 0 4px}
 .mapa-dica a{color:#8be5e5;font-size:12px;font-weight:700;text-decoration:none}
 .mapa-dica:after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#123552}
+.mapa-mun path{stroke:#fff;stroke-width:.35}
+.mapa-mun path.uf-destaque{stroke:#123552;stroke-width:2.2}
+.mapa-mun svg{max-height:520px}
+.sem-cx{display:inline-block;width:14px;height:10px;border-radius:3px;background:#d5dde3;border:1px solid #c3ccd3}

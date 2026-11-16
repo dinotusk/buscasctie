@@ -33,4 +33,5 @@ Coloque o logo do SUS em `assets/logo-sus.png`. Sem o arquivo, o site funciona n
 ## Créditos
 
 Mapa dos estados: [SVG Maps · @svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (Victor Cazanave), licença CC BY 4.0.
+Contorno dos municípios (mapas por estado em `data/mun/`, gerados com `scripts/gerar_mapas_mun.py`): [tbrugz/geodata-br](https://github.com/tbrugz/geodata-br), dados IBGE, licença CC0.
 Lista de municípios com código IBGE: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros), licença MIT.
