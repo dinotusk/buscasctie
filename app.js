@@ -611,7 +611,7 @@
     else if (parts[0] === "fontes") pgFontes();
     else pgNaoEncontrado();
     if (parts[0] !== "busca") campo.value = "";
-    if (parts.length) { const t = main.querySelector(".trilha"); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior">← Voltar</button>`;
+    if (parts.length) { const t = main.querySelector(".trilha"); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar</button>`;
       if (t) { t.classList.add("trilha-com-voltar"); t.innerHTML = bt + `<span class="trilha-txt">${t.innerHTML}</span>`; } else main.insertAdjacentHTML("afterbegin", `<div class="trilha trilha-com-voltar">${bt}</div>`); }
     navegacoes++;
     window.scrollTo(0, 0); main.focus({ preventScroll: true });

@@ -238,3 +238,8 @@ a{color:#0f6b78}
 .voltar{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #cadce4;color:#123552;font-weight:800;font-size:13px;padding:7px 14px;border-radius:20px;box-shadow:0 2px 6px #24435912}
 .voltar:hover{background:#133c58;color:#fff;border-color:#133c58}
 @media print{.voltar{display:none}}
+/* voltar: link discreto */
+.trilha-com-voltar{gap:0}
+.voltar{background:none;border:0;box-shadow:none;border-radius:0;padding:0 12px 0 0;margin-right:12px;border-right:1px solid #cfdbe2;font-size:13px;font-weight:600;color:#123552;gap:3px;line-height:1.2}
+.voltar svg{margin-left:-2px}
+.voltar:hover{background:none;color:#0f6b78;text-decoration:underline;border-color:#cfdbe2}
