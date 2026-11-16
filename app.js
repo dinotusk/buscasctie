@@ -879,7 +879,7 @@
   function linhaRelatorio(k) {
     const [t, id] = k.split("|");
     if (t === "uf") { const U = B.uf[id]; return Object.keys(METRICAS).map((m) => { const v = METRICAS[m].val(id); return [`${esc(U.nome)} · ${esc(METRICAS[m].nome)} (${esc(METRICAS[m].unid)})`, m === "mun" ? n(v, 0) + "%" : n(v, METRICAS[m].d), m === "mun" ? n(mediaBR[m](), 0) + "%" : n(mediaBR[m](), METRICAS[m].d), fonteTxt(METRICAS[m].fonte)]; }); }
-    if (t === "ind") { const i = B.indicadores.find((x) => x.id === id); const x = serieInd(i); return [[`${i.id} · ${esc(i.nome)}`, x && x.valor != null ? n(x.valor, x.unid === "%" ? 2 : 0) + (x.unid || "") + (x.ref ? ` (${esc(x.ref)})` : "") : "sem dados", "—", x ? fonteTxt(x.fonte) : esc(i.obs)]]; }
+    if (t === "ind") { const i = B.indicadores.find((x) => x.id === id); const x = serieInd(i); return [[`${esc(i.nome)}`, x && x.valor != null ? n(x.valor, x.unid === "%" ? 2 : 0) + (x.unid || "") + (x.ref ? ` (${esc(x.ref)})` : "") : "sem dados", "—", x ? fonteTxt(x.fonte) : esc(i.obs)]]; }
     if (t === "med") { const m = B.medicamentos.find((x) => x.codigo === id); return [[`${esc(m.nome)} · usuários CEAF`, n(m.serie["2025"] || 0) + " (2025)", "—", fonteTxt("dbdmbnafar")]]; }
     if (t === "pcdt") { const x = PCDT.find((y) => y.id === id); return x ? [[`PCDT · ${esc(x.t)} · usuários do CEAF`, n((x.br["2025"] || [0])[0]) + " (2025)", "—", fonteTxt("pcdt")]] : []; }
     if (t === "mun") { const m = MUN.find((x) => x.ibge === id); return [[`${esc(m.nome)} (${m.uf}) · farmácias participantes`, n(m.farm), "—", fonteTxt("lista")]]; }
@@ -887,22 +887,51 @@
     if (t === "cesaf") { const c = B.cesaf[id]; return [[`CESAF · ${esc(id)} · tratamentos`, n(c.tratamentos) + " (jul–set/2026)", "—", fonteTxt("cesaf")]]; }
     return [];
   }
+  // ---------- relatório: um bloco por item, com número, gráfico, mapa e leitura ----------
+  function blocoRel(k) {
+    const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div>${ref ? `<div class="e">${ref}</div>` : ""}${fonte ? `<div class="rel-fonte">Fonte: ${fonte}</div>` : ""}</div>`;
+    const lst = (it) => it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(q.q)}</b> ${q.a}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "";
+    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h3>${tit}</h3><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
+    if (t === "ind") { const i = B.indicadores.find((x) => x.id === id); if (!i) return ""; const x = serieInd(i);
+      if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${esc(i.obs || "Sem dados recebidos.")}</p>`, "", []);
+      const it = [...leituraDoPainel(i), ...leituraInd(i, x)];
+      return bloco(`${i.dep} · INDICADOR`, esc(i.nome), (x.valor != null ? val(n(x.valor, x.unid === "%" ? 2 : 0) + (x.unid || ""), esc(x.ref || ""), fonteTxt(x.fonte)) : `<div class="rel-fonte">Fonte: ${fonteTxt(x.fonte)}</div>`) + (x.serie ? barras(x.serie, { h: 120 }) : ""),
+        x.mapa ? `<div class="kind"><span>POR UF · ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome)}` : (x.tabela || ""), it); }
+    if (t === "uf") { const U = B.uf[id]; if (!U) return ""; const ks = ["pfpb", "ceaf", "farm", "mun", "abs"];
+      const tab = tabela(["Indicador", "Estado", "Brasil", "Posição"], ks.map((k2) => { const v = METRICAS[k2].val(id); const p2 = posicao(k2, id); const f = (z) => k2 === "mun" ? n(z, 0) + "%" : n(z, METRICAS[k2].d);
+        return [`${esc(METRICAS[k2].nome)} <small>(${esc(METRICAS[k2].unid)})</small>`, v == null ? "—" : `<b>${f(v)}</b>`, f(mediaBR[k2]()), v == null ? "—" : `${p2.p}º de ${p2.de}`]; }), [1, 2, 3]);
+      const cs = U.ceaf || {}; const it = []; ks.forEach((k2) => { const v = METRICAS[k2].val(id); if (v == null) return; const p2 = posicao(k2, id); if (p2.p <= 3 || p2.p > p2.de - 3 || v < mediaBR[k2]() / 2) it.push({ q: METRICAS[k2].nome + ":", a: `${p2.p}º de ${p2.de} estados.`, e: `${noUF(id)}: ${k2 === "mun" ? n(v, 0) + "%" : n(v, METRICAS[k2].d)}; Brasil: ${k2 === "mun" ? n(mediaBR[k2](), 0) + "%" : n(mediaBR[k2](), METRICAS[k2].d)}.` }); });
+      return bloco(`UNIDADE DA FEDERAÇÃO · ${esc(U.regiao.toUpperCase())}`, esc(U.nome), `<p class="e">${n(U.pop)} habitantes · ${U.mun_total} municípios · ${n(U.farmacias)} farmácias participantes</p>${tab}<div class="kind" style="margin-top:12px"><span>CEAF · USUÁRIOS POR ANO</span></div>${barras(["2023", "2024", "2025", "2026"].map((a) => [a === "2026" ? "2026*" : a, cs[a] ? cs[a].total : 0]), { h: 90 })}`,
+        `<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS POR 100 HAB.</span></div>${mapa(valores("pfpb"), (v) => n(v, 1), id, "Pessoas atendidas por 100 habitantes")}`, it); }
+    if (t === "med") { const m = B.medicamentos.find((x) => x.codigo === id); if (!m) return ""; const tx = {}; UFS.forEach((u) => { const q = ((m.uf || {})[u] || {})["2025"]; if (q != null) tx[u] = q / pop(u) * 1e5; });
+      return bloco(`MEDICAMENTO · CEAF · ${esc(m.grupo.toUpperCase())}`, esc(m.nome), val(n(m.serie["2025"] || 0), "usuários em 2025", fonteTxt("dbdmbnafar")) + barras(["2023", "2024", "2025", "2026"].map((a) => [a === "2026" ? "2026*" : a, m.serie[a] || 0]), { h: 110 }) + (m.compra ? `<p class="e">Compra centralizada pelo Ministério: <b>${reais(Object.values(m.compra.v).reduce((a, b) => a + b, 0))}</b> (${Object.keys(m.compra.v).sort()[0]}–${Object.keys(m.compra.v).sort().slice(-1)[0]}).</p>` : ""),
+        Object.keys(tx).length ? `<div class="kind"><span>USUÁRIOS POR 100 MIL HAB. · 2025</span></div>${mapa(tx, (v) => n(v, 1), null, "Usuários por 100 mil habitantes")}` : "", []); }
+    if (t === "pcdt") { const x = PCDT.find((y) => y.id === id); if (!x) return ""; const tx = {}; UFS.forEach((u) => { const q = (x.uf[u] || {})["2025"]; if (q != null) tx[u] = q / pop(u) * 1e5; });
+      return bloco("PCDT · CEAF", esc(x.t), val(n((x.br["2025"] || [0])[0]), "usuários em 2025", fonteTxt("pcdt")) + barras(ANOS_P.map((a) => [a === "2026" ? "2026*" : a, (x.br[a] || [0])[0]]), { h: 110 }),
+        `<div class="kind"><span>USUÁRIOS POR 100 MIL HAB. · 2025</span></div>${mapa(tx, (v) => n(v, 1), null, "Usuários por 100 mil habitantes")}`, []); }
+    if (t === "cond") { const c = B.boletim.condicoes[id]; if (!c) return "";
+      return bloco("FARMÁCIA POPULAR · CONDIÇÃO DE SAÚDE", esc(id), val(n(c[3]), "pessoas atendidas em 2025", fonteTxt("boletim")), barras(B.boletim.anos.map((a, k2) => [a, c[k2]]), { h: 120 }), [{ q: "Variação:", a: `${sinal(pct(c[3], c[0]), 0)} entre 2022 e 2025.` }]); }
+    if (t === "cesaf") { const c = B.cesaf[id]; if (!c) return ""; const ms = (B.cesaf_det && B.cesaf_det.mes[id]) || null;
+      return bloco("CESAF · JULHO A SETEMBRO DE 2026", esc(titulo(id)), val(n(c.tratamentos, 0), `tratamentos · ${n(c.unidades)} unidades · ${c.medicamentos} medicamento(s)`, fonteTxt("cesaf")), ms ? `<div class="kind"><span>UNIDADES POR MÊS</span></div>${barras(B.cesaf_det.meses.map((m2, k2) => [m2, ms[k2] || 0]), { h: 110, fmt: compacto })}` : "", []); }
+    if (t === "mun") { const m = MUN.find((x) => x.ibge === id); if (!m) return "";
+      return bloco(`MUNICÍPIO · ${esc(B.uf[m.uf].nome.toUpperCase())}`, esc(m.nome), val(n(m.farm), `farmácias participantes · ${m.pop ? n(m.pop) + " habitantes" : ""}${m.farm && m.pop ? ` · ${n(m.farm / m.pop * 1e5, 1)} por 100 mil hab.` : ""}`, fonteTxt("lista")), "", []); }
+    return "";
+  }
   function pgRelatorio(q) {
     filtros(null, ""); const uf = q.get("uf"); let itens = cesta();
     if (uf && B.uf[uf] && !itens.some((c) => c.k === "uf|" + uf)) itens = [{ k: "uf|" + uf, rot: "Lugar · " + B.uf[uf].nome }, ...itens];
-    const linhas = itens.flatMap((c) => linhaRelatorio(c.k));
+    const linhas = itens.flatMap((c) => linhaRelatorio(c.k)); const leit = "";
     const titulo = uf && B.uf[uf] ? `${B.uf[uf].nome} · assistência farmacêutica` : "Relatório Painel SCTIE";
-    const leit = uf && B.uf[uf] ? (() => { const tmp = document.createElement("div"); const keep = main.innerHTML; pgUF(uf); const qa = main.querySelectorAll(".qa"); const txt = [...qa].slice(0, 4).map((e) => `<li><b>${e.querySelector(".q").textContent}:</b> ${e.querySelector(".a").innerHTML} ${e.querySelector(".e") ? e.querySelector(".e").innerHTML : ""}</li>`).join(""); main.innerHTML = keep; return txt; })() : "";
     main.innerHTML = `<div class="trilha nao-imprime"><a href="#/">Início</a> › Relatório</div><div class="rel-grid">
       <aside class="card nao-imprime"><div class="kind"><span>ITENS DO RELATÓRIO</span></div>${itens.length ? `<ul class="itens">${itens.map((c) => `<li>${esc(c.rot)} <button class="link" data-rem="${esc(c.k)}">remover</button></li>`).join("")}</ul>` : `<p class="e">Nenhum item. Use os botões “+ Relatório” nas páginas, ou abra o relatório de um estado.</p>`}
         <div class="acts"><button class="b1" onclick="window.print()">Imprimir ou salvar em PDF</button><button class="b2" id="rel-csv">Baixar Excel (CSV)</button>${itens.length ? '<button class="b2" id="rel-limpar">Limpar</button>' : ""}</div></aside>
       <article class="doc"><header><span class="doc-marca"><img src="assets/logo-sus.png" alt="SUS" onerror="this.remove()"><span class="ms ms-doc">MINISTÉRIO DA<br>SAÚDE</span><b>SCTIE</b></span><span>Gerado em ${new Date().toLocaleDateString("pt-BR")} · base de ${esc(B.atualizado_em)}</span></header>
-        <h2>${esc(titulo)}</h2>${linhas.length ? tabela(["Indicador", "Valor", "Brasil", "Fonte"], linhas, [1, 2]) : '<p class="e">Sem itens.</p>'}
-        ${leit ? `<h3>Leitura gerencial</h3><ul class="leit-doc">${leit}</ul>` : ""}
+        <h2>${esc(titulo)}</h2><p class="e rel-sub">${itens.length} ${itens.length === 1 ? "item" : "itens"} · dados conferidos com as fontes indicadas em cada bloco</p>
+        ${itens.length ? itens.map((c) => blocoRel(c.k)).join("") : '<p class="e">Sem itens. Use os botões “+ Relatório” nas páginas.</p>'}
         <p class="rodape-doc">Fontes: ${B.fontes.map((f) => esc(f.nome)).join("; ")}. Pessoas podem ser atendidas em mais de uma UF; não somar meses, grupos ou UFs.</p></article></div>`;
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => { salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota(); }));
     const l = document.getElementById("rel-limpar"); if (l) l.onclick = () => { salvarCesta([]); rota(); };
-    document.getElementById("rel-csv").onclick = () => baixarCSV("relatorio_painel_sctie.csv", [["Indicador", "Valor", "Brasil", "Fonte"], ...linhas.map((r) => r.map((c) => String(c).replace(/<[^>]+>/g, "")))]);
+    document.getElementById("rel-csv").onclick = () => baixarCSV("relatorio_painel_sctie.csv", [["Indicador", "Valor", "Brasil", "Fonte"], ...linhas.map((r) => r.map((c) => String(c).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")))]);
   }
 
   function pgFontes() {
