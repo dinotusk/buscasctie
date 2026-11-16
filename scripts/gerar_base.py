@@ -283,6 +283,7 @@ if os.path.exists(P('distancias_estrada.json')):
     _rt = json.load(open(P('distancias_estrada.json'), encoding='utf-8')); _uf_de = {m[0]: m[2] for m in municipios}; _por = collections.defaultdict(dict)
     for o, d in _rt.items(): _por[_uf_de.get(o, 'XX')][o] = d
     _dir = os.path.join(os.path.dirname(OUT) or '.', 'rotas'); os.makedirs(_dir, exist_ok=True)
+    for u_ in uf: _por.setdefault(u_, {})
     for u_, d in _por.items():
         open(os.path.join(_dir, u_ + '.js'), 'w', encoding='utf-8').write('window.ROTAS=window.ROTAS||{};window.ROTAS.' + u_ + '=' + json.dumps(d, separators=(',', ':')) + ';\n')
     print('rotas por estrada:', len(_rt), 'municípios em', len(_por), 'arquivos')
