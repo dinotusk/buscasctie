@@ -11,7 +11,7 @@ Não usa Superset nem servidor: são arquivos estáticos (`index.html`, `app.js`
 
 ### Atualizar a base
 
-1. Coloque os arquivos de fonte numa pasta (fora do repositório): consulta da leitura gerencial, CEAF por UF e por medicamento, cadastro de medicamentos, metas DECIT/SIPLAM, cruzamento dos 100 indicadores, `boletim_pfpb.json`, `dados_uf.py`, RAs do DF e o mapa `brasil_uf_svg.json`.
+1. Coloque os arquivos de fonte numa pasta (fora do repositório): consulta da leitura gerencial, CEAF por UF e por medicamento, cadastro de medicamentos, metas DECIT/SIPLAM, cruzamento dos 100 indicadores, `boletim_pfpb.json`, `dados_uf.py`, RAs do DF, o mapa `brasil_uf_svg.json`, a lista de farmácias participantes do gov.br (`participantes_02102026.xlsx`) e a lista de municípios do IBGE (`municipios_ibge.csv` e `estados_ibge.csv`).
 2. Rode:
 
    ```bash
@@ -33,3 +33,4 @@ Coloque o logo do SUS em `assets/logo-sus.png`. Sem o arquivo, o site funciona n
 ## Créditos
 
 Mapa dos estados: [SVG Maps · @svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (Victor Cazanave), licença CC BY 4.0.
+Lista de municípios com código IBGE: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros), licença MIT.

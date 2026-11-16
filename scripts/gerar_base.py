@@ -69,6 +69,27 @@ for r in csv.DictReader(open(P('decit_siplam_metas_401_402_403_20261111.csv'), e
 # Boletim Farmácia Popular · setembro/2026 (extração 08/10/2026); 2026 parcial até setembro
 BOL = json.load(open(P('boletim_pfpb.json'), encoding='utf-8'))
 
+
+# ---- todos os municípios (IBGE) + farmácias participantes por município (lista gov.br 02/10/2026)
+import openpyxl
+def _n(x): return ''.join(c for c in unicodedata.normalize('NFD', str(x).upper().strip()) if unicodedata.category(c) != 'Mn').replace("'", ' ').replace('-', ' ').replace('  ', ' ')
+_ufcod = {r['codigo_uf']: r['uf'] for r in csv.DictReader(open(P('estados_ibge.csv'), encoding='utf-8-sig'))}
+_mun = [(r['codigo_ibge'], r['nome'], _ufcod[r['codigo_uf']]) for r in csv.DictReader(open(P('municipios_ibge.csv'), encoding='utf-8'))]
+_chave = {(_n(nm), u): c for c, nm, u in _mun}
+_ALIAS = {('JANUARIO CICCO', 'RN'): '2405306', ('AUGUSTO SEVERO', 'RN'): '2401305', ('ITAPAGE', 'CE'): '2306306', ('SANTA TEREZINHA', 'BA'): '2928505',
+          ('SAO CAITANO', 'PE'): '2613107', ('FLORINEA', 'SP'): '3516101', ('SAO LUIS DO PARAITINGA', 'SP'): '3550001', ('TABOCAO', 'TO'): '1708254'}
+_far = collections.Counter(); _semcod = []
+for i, r in enumerate(openpyxl.load_workbook(P('participantes_02102026.xlsx'), read_only=True).active.iter_rows(values_only=True)):
+    if i < 4 or not r[0]: continue
+    k = (_n(r[4]), str(r[5]).strip()); c = _chave.get(k) or _ALIAS.get(k)
+    if c: _far[c] += 1
+    else: _semcod.append(k)
+assert not _semcod, _semcod
+_pop = {m['ibge']: m['pop'] for m in sem if m.get('ibge')}
+_pop.update({_chave.get((_n(m['municipio']), m['uf'])): m['pop'] for m in menor})
+municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c)] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
+assert sum(m[3] for m in municipios) == 27538 and sum(1 for m in municipios if m[3]) == 4983
+
 # ---- catálogo dos 100 indicadores + ligação com os dados da Busca
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
@@ -97,7 +118,7 @@ FONTES = [
  {'id': 'geoportal', 'nome': 'Geoportal do DF · 37 Regiões Administrativas', 'data': '2026'}]
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
 base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
+        'municipios': municipios, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 open(OUT, 'w', encoding='utf-8').write('/* Busca SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')

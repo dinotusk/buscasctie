@@ -93,8 +93,8 @@
   B.medicamentos.forEach((m) => INDICE.push({ tipo: "Medicamento", t: m.nome, sub: `CEAF · ${m.grupo}`, href: `#/medicamento/${m.codigo}`, k: norm(m.nome + " ceaf medicamento " + m.grupo), m }));
   Object.keys(B.boletim.condicoes).forEach((c) => INDICE.push({ tipo: "Programa", t: `Farmácia Popular · ${c}`, sub: "Pessoas atendidas por condição de saúde", href: `#/condicao/${encodeURIComponent(c)}`, k: norm("farmacia popular pfpb " + c) }));
   Object.keys(B.cesaf).forEach((c) => INDICE.push({ tipo: "Programa", t: `CESAF · ${c[0] + c.slice(1).toLowerCase()}`, sub: "Tratamentos enviados jul–set/2026", href: `#/cesaf/${encodeURIComponent(c)}`, k: norm("cesaf estrategico " + c) }));
-  [...B.municipios_sem_farmacia.map((m) => ({ ...m, s: "Sem farmácia participante na lista" })), ...B.municipios_menor_taxa.map((m) => ({ ...m, s: `${n(m.taxa, 2)} farmácias por 100 mil hab.` }))]
-    .forEach((m) => INDICE.push({ tipo: "Município", t: `${m.municipio} (${m.uf})`, sub: m.s, href: `#/uf/${m.uf}`, k: norm(m.municipio + " " + m.uf) }));
+  const MUN = (B.municipios || []).map(([ibge, nome, uf, farm, pop]) => ({ ibge, nome, uf, farm, pop }));
+  MUN.forEach((m) => INDICE.push({ tipo: "Município", t: `${m.nome} (${m.uf})`, sub: m.farm ? `${n(m.farm)} farmácia${m.farm > 1 ? "s" : ""} participante${m.farm > 1 ? "s" : ""} do Farmácia Popular` : "Sem farmácia participante na lista", href: `#/municipio/${m.ibge}`, k: norm(m.nome + " " + m.uf), mun: m }));
   Object.keys(B.df_ras).forEach((ra) => INDICE.push({ tipo: "Município", t: `${ra} (DF)`, sub: `Região Administrativa · ${B.df_ras[ra]} farmácias ativas`, href: "#/uf/DF", k: norm(ra + " df distrito federal regiao administrativa") }));
 
   function buscar(q) {
@@ -102,7 +102,7 @@
     return INDICE.map((it) => {
       if (!termos.every((t) => it.k.includes(t))) return null;
       let s = 0; termos.forEach((t) => { if (norm(it.t).startsWith(t)) s += 3; if (norm(it.t).includes(t)) s += 2; });
-      if (it.tipo === "Lugar") s += 4; if (it.sit === "com_dados") s += 1; if (it.m) s += Math.min(2, (it.m.serie["2025"] || 0) / 1e5);
+      if (it.tipo === "Lugar") s += 4; if (it.mun && norm(it.mun.nome) === norm(q)) s += 6; if (it.sit === "com_dados") s += 1; if (it.m) s += Math.min(2, (it.m.serie["2025"] || 0) / 1e5);
       return { ...it, s };
     }).filter(Boolean).sort((a, b) => b.s - a.s);
   }
@@ -142,7 +142,7 @@
     const cont = {}; rs.forEach((r) => (cont[r.tipo] = (cont[r.tipo] || 0) + 1));
     if (tipo !== "Tudo") rs = rs.filter((r) => r.tipo === tipo);
     const lugar = rs.find((r) => r.tipo === "Lugar" && norm(q) && (norm(r.t) === norm(q) || r.sub.startsWith(q.toUpperCase() + " ")));
-    if (lugar && tipo === "Tudo") { location.replace(lugar.href); return; }
+    if (lugar && tipo === "Tudo" && !rs.some((r) => r.mun && norm(r.mun.nome) === norm(q))) { location.replace(lugar.href); return; }
     main.innerHTML = `<div class="sec-kicker">RESULTADOS</div><h1 class="titulo-pagina">${q ? `Resultados para “${esc(q)}”` : "Todos os estados"}</h1>
       <p class="sub">${rs.length ? Object.entries(cont).map(([t, c]) => `${c} ${t.toLowerCase()}${c > 1 ? "s" : ""}`).join(" · ") : "Nenhum resultado. Tente outro termo, como o nome de um estado, um medicamento ou um programa."}</p>
       <div class="lista-res">${rs.slice(0, 60).map((r) => `<a class="res" href="${r.href}"><span class="res-tipo t-${norm(r.tipo)}">${esc(r.tipo)}</span><span class="res-t">${esc(r.t)}</span><span class="res-sub">${esc(r.sub)}</span>${r.sit ? badgeSit[r.sit] : ""}${r.m && r.m.serie["2025"] ? `<span class="res-n">${n(r.m.serie["2025"])} usuários em 2025</span>` : ""}</a>`).join("")}</div>
@@ -162,6 +162,7 @@
       else if (v < m / 2) itens.push({ q: METRICAS[k].nome, a: `Menos da <b>metade</b> da média do Brasil.`, e: `${nome}: ${n(v, METRICAS[k].d)}; Brasil: ${n(m, METRICAS[k].d)} ${esc(METRICAS[k].unid)}. ${p.p}º de ${p.de}.` });
       else if (v > m * 1.4) itens.push({ q: METRICAS[k].nome, a: `Bem <b>acima</b> da média do Brasil.`, e: `${nome}: ${n(v, METRICAS[k].d)}; Brasil: ${n(m, METRICAS[k].d)} ${esc(METRICAS[k].unid)}. ${p.p}º de ${p.de}.` });
     });
+    const linkMun = (nm) => { const x = MUN.find((y) => y.uf === u && norm(y.nome) === norm(nm)); return x ? `<a href="#/municipio/${x.ibge}">${esc(nm)}</a>` : esc(nm); };
     const sem = B.municipios_sem_farmacia.filter((m) => m.uf === u), menor = B.municipios_menor_taxa.filter((m) => m.uf === u);
     if (sem.length) itens.push({ q: "Há cidades grandes sem farmácia?", a: `Sim: <b>${sem.length}</b> das ${B.municipios_sem_farmacia.length} maiores cidades sem farmácia do país ficam aqui.`, e: `A maior é ${esc(sem[0].municipio)}, com ${n(sem[0].pop)} habitantes.` });
     if (menor.length) { const m0 = menor.slice().sort((a, b) => a.taxa - b.taxa)[0]; itens.push({ q: "Onde a farmácia é mais disputada?", a: `Em <b>${esc(m0.municipio)}</b>: ${n(m0.taxa, 2)} farmácia por 100 mil habitantes.`, e: `${n(m0.pop)} habitantes. Média do Brasil: ${n(mediaBR.farm(), 1)}.` }); }
@@ -178,11 +179,20 @@
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS</span><span class="d">${fonteTxt("boletim")}</span></div><div class="big">${n(U.pfpb_2025)}</div><p class="e">em 2025 · ${sinal(pct(U.pfpb_2025, U.pfpb_2022))} desde 2022</p>${barras([["2022", U.pfpb_2022], ["2025", U.pfpb_2025]], { h: 90 })}`)}
         ${cardWrap(`<div class="kind"><span>CEAF · USUÁRIOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="big">${cs["2025"] ? n(cs["2025"].total) : "—"}</div><p class="e">em 2025 ${conflito ? aconferir : conferido} · 2026 parcial</p>${barras(ceafSerie, { h: 90, cor: "#2b99a9" })}`)}
         ${cardWrap(`<div class="kind"><span>REDE DE FARMÁCIAS</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(U.farmacias)}</div><p class="e">farmácias participantes · ${U.mun_com_farmacia} de ${U.mun_total} municípios com farmácia</p>
-          ${sem.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES SEM FARMÁCIA (MAIORES DO PAÍS)</div>${tabela(["Município", "População"], sem.map((m) => [esc(m.municipio), n(m.pop)]), [1])}` : ""}
-          ${menor.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES COM 100 MIL+ HAB. E MENOS FARMÁCIAS</div>${tabela(["Município", "Por 100 mil hab."], menor.map((m) => [esc(m.municipio), n(m.taxa, 2)]), [1])}` : ""}`)}
+          ${sem.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES SEM FARMÁCIA (MAIORES DO PAÍS)</div>${tabela(["Município", "População"], sem.map((m) => [linkMun(m.municipio), n(m.pop)]), [1])}` : ""}
+          ${menor.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES COM 100 MIL+ HAB. E MENOS FARMÁCIAS</div>${tabela(["Município", "Por 100 mil hab."], menor.map((m) => [linkMun(m.municipio), n(m.taxa, 2)]), [1])}` : ""}`)}
         ${cardWrap(`<div class="kind"><span>ONDE O ESTADO ESTÁ NO MAPA · CEAF</span><span class="d">usuários por 100 hab.</span></div>${mapa(valores("ceaf"), (v) => n(v, 2), u, "Usuários do CEAF por 100 habitantes")}`)}
         ${dfBloco}
+        ${cardWrap(`<div class="kind"><span>TODOS OS MUNICÍPIOS · FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div>
+          <div class="filtro-mun"><input type="search" id="filtro-mun" placeholder="Filtrar município de ${nome}" aria-label="Filtrar município"><label><input type="checkbox" id="so-sem"> Só sem farmácia (${MUN.filter((x) => x.uf === u && !x.farm).length})</label><button class="b2" id="csv-mun">Baixar CSV</button></div>
+          <div id="lista-mun"></div>`, "span2")}
       </section>`;
+    const munUF = MUN.filter((x) => x.uf === u).sort((a, b) => b.farm - a.farm || a.nome.localeCompare(b.nome));
+    const desenha = () => { const f = norm(document.getElementById("filtro-mun").value), so = document.getElementById("so-sem").checked;
+      const l = munUF.filter((x) => (!f || norm(x.nome).includes(f)) && (!so || !x.farm));
+      document.getElementById("lista-mun").innerHTML = tabela(["Município", "Farmácias participantes"], l.map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`, x.farm ? n(x.farm) : '<span class="badge b-no">Nenhuma</span>']), [1]) + `<p class="e">${l.length} de ${munUF.length} municípios.</p>`; };
+    document.getElementById("filtro-mun").oninput = desenha; document.getElementById("so-sem").onchange = desenha; desenha();
+    document.getElementById("csv-mun").onclick = () => baixarCSV(`municipios_${u}.csv`, [["Código IBGE", "Município", "UF", "Farmácias participantes"], ...munUF.map((x) => [x.ibge, x.nome, x.uf, x.farm])]);
   }
 
   function serieInd(i) {
@@ -245,6 +255,24 @@
       ${cardWrap(`<div class="kind"><span>IDENTIFICAÇÃO</span></div>${tabela(["Campo", "Valor"], [["Código", esc(m.codigo)], ["CATMAT", esc(m.catmat)], ["Grupo de financiamento", esc(m.grupo)]])}${parecidos.length ? `<div class="sec-kicker" style="margin-top:12px">OUTRAS APRESENTAÇÕES</div>${tabela(["Medicamento", "Usuários 2025"], parecidos.map((p) => [`<a href="#/medicamento/${p.codigo}">${esc(p.nome)}</a>`, n(p.serie["2025"] || 0)]), [1])}` : ""}`)}</section>`;
   }
 
+
+  function pgMunicipio(c) {
+    const m = MUN.find((x) => x.ibge === c); if (!m) return pgNaoEncontrado(); filtros(null, "");
+    const U = B.uf[m.uf]; const doUF = MUN.filter((x) => x.uf === m.uf).sort((a, b) => b.farm - a.farm);
+    const pos = doUF.findIndex((x) => x.ibge === c) + 1; const semUF = doUF.filter((x) => !x.farm).length;
+    const it = [];
+    it.push(m.farm ? { q: "Tem farmácia do Farmácia Popular?", a: `Sim: <b>${n(m.farm)}</b> farmácia${m.farm > 1 ? "s" : ""} participante${m.farm > 1 ? "s" : ""}.`, e: `${n(m.farm / U.farmacias * 100, 1)}% das ${n(U.farmacias)} farmácias participantes de ${esc(U.nome)}.` }
+      : { q: "Tem farmácia do Farmácia Popular?", a: "<b>Não</b> há farmácia participante na lista.", e: `${esc(U.nome)} tem ${semUF} de ${doUF.length} municípios nessa situação.`, w: "Presença na lista não garante funcionamento; ausência pode ser atendida por município vizinho." });
+    if (m.farm) it.push({ q: "Como se compara no estado?", a: `É o <b>${pos}º</b> município com mais farmácias em ${esc(U.nome)}.`, e: `Entre ${doUF.length} municípios. O primeiro é ${esc(doUF[0].nome)}, com ${n(doUF[0].farm)}.` });
+    if (m.pop && m.farm) it.push({ q: "E por habitante?", a: `<b>${n(m.farm / m.pop * 1e5, 2)}</b> farmácias por 100 mil habitantes.`, e: `${n(m.pop)} habitantes. Média do Brasil: ${n(mediaBR.farm(), 1)}.` });
+    const viz = doUF.slice(Math.max(0, pos - 6), pos + 5);
+    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › <a href="#/uf/${m.uf}">${esc(U.nome)}</a> › Município</div><div class="sec-kicker">MUNICÍPIO · ${esc(U.nome.toUpperCase())} · IBGE ${esc(m.ibge)}</div><h1 class="titulo-pagina">${esc(m.nome)}</h1>
+      <div class="acts" style="margin-bottom:14px">${btnRel("mun", c, m.nome + " (" + m.uf + ")")}<a class="b2" href="#/uf/${m.uf}">Ver ${esc(U.nome)}</a></div>${leitura(it)}
+      <section class="grid2">${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(m.farm)}</div><p class="e">${m.pop ? n(m.pop) + " habitantes" : "População do município ainda não está na base da Busca."}</p>`)}
+      ${m.farm ? cardWrap(`<div class="kind"><span>NO ESTADO · ORDEM POR Nº DE FARMÁCIAS</span></div>${tabela(["Posição", "Município", "Farmácias"], viz.map((x) => [doUF.indexOf(x) + 1 + "º", x.ibge === c ? `<b>${esc(x.nome)}</b>` : `<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`, n(x.farm)]), [0, 2])}`)
+        : cardWrap(`<div class="kind"><span>OUTROS MUNICÍPIOS SEM FARMÁCIA EM ${esc(U.nome.toUpperCase())}</span></div>${tabela(["Município"], doUF.filter((x) => !x.farm && x.ibge !== c).map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`]))}`)}</section>`;
+  }
+
   function pgCondicao(c) {
     const s = B.boletim.condicoes[c]; if (!s) return pgNaoEncontrado(); filtros(null, ""); const a = B.boletim.anos;
     const v = pct(s[3], s[0]); const ord = Object.entries(B.boletim.condicoes).sort((x, y) => y[1][3] - x[1][3]).map((x) => x[0]);
@@ -286,6 +314,7 @@
     if (t === "uf") { const U = B.uf[id]; return Object.keys(METRICAS).map((m) => { const v = METRICAS[m].val(id); return [`${esc(U.nome)} · ${esc(METRICAS[m].nome)} (${esc(METRICAS[m].unid)})`, m === "mun" ? n(v, 0) + "%" : n(v, METRICAS[m].d), m === "mun" ? n(mediaBR[m](), 0) + "%" : n(mediaBR[m](), METRICAS[m].d), fonteTxt(METRICAS[m].fonte)]; }); }
     if (t === "ind") { const i = B.indicadores.find((x) => x.id === id); const x = serieInd(i); return [[`${i.id} · ${esc(i.nome)}`, x && x.valor != null ? n(x.valor, x.unid === "%" ? 2 : 0) + (x.unid || "") + (x.ref ? ` (${esc(x.ref)})` : "") : "sem dados", "—", x ? fonteTxt(x.fonte) : esc(i.obs)]]; }
     if (t === "med") { const m = B.medicamentos.find((x) => x.codigo === id); return [[`${esc(m.nome)} · usuários CEAF`, n(m.serie["2025"] || 0) + " (2025)", "—", fonteTxt("dbdmbnafar")]]; }
+    if (t === "mun") { const m = MUN.find((x) => x.ibge === id); return [[`${esc(m.nome)} (${m.uf}) · farmácias participantes`, n(m.farm), "—", fonteTxt("lista")]]; }
     if (t === "cond") { const s = B.boletim.condicoes[id]; return [[`Farmácia Popular · ${esc(id)}`, n(s[3]) + " (2025)", "—", fonteTxt("boletim")]]; }
     if (t === "cesaf") { const c = B.cesaf[id]; return [[`CESAF · ${esc(id)} · tratamentos`, n(c.tratamentos) + " (jul–set/2026)", "—", fonteTxt("cesaf")]]; }
     return [];
@@ -336,6 +365,7 @@
     else if (parts[0] === "uf") pgUF((parts[1] || "").toUpperCase());
     else if (parts[0] === "indicador") pgIndicador(parts[1]);
     else if (parts[0] === "medicamento") pgMedicamento(parts[1]);
+    else if (parts[0] === "municipio") pgMunicipio(parts[1]);
     else if (parts[0] === "condicao") pgCondicao(parts[1]);
     else if (parts[0] === "cesaf") pgCesaf(parts[1]);
     else if (parts[0] === "catalogo") pgCatalogo(q);
