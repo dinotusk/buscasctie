@@ -80,15 +80,52 @@
     const m = Math.max(...pts.map((p) => p[1] || 0)) || 1; const h = opts.h || 150;
     return `<div class="barras" style="height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b><i style="height:${(v || 0) / m * h}px;background:${String(a).includes("*") ? "#9fb7c4" : (opts.cor || "#123552")}"></i><span>${esc(a)}</span></div>`).join("")}</div>`;
   }
+  const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;
+  const mi = (v, d = 1) => n(v / 1e6, d) + " mi";
   function linha(pts, opts = {}) {
-    const W = 640, H = 170, pl = 8, pr = 8, pt = 16, pb = 22; const vs = pts.map((p) => p[1]); const lo = Math.min(...vs) * 0.95, hi = Math.max(...vs);
+    const W = 640, H = 230, pl = 46, pr = 14, pt = 18, pb = 28;
+    const vs = pts.map((p) => p[1]); const vmax = Math.max(...vs), vmin = Math.min(...vs);
+    const passo = vmax > 4e6 ? 2e6 : vmax > 2e6 ? 1e6 : 5e5; const lo = Math.floor(vmin * 0.9 / passo) * passo, hi = Math.ceil(vmax / passo) * passo;
     const x = (i) => pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
     const d = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
-    const imax = vs.indexOf(hi);
-    const marcas = pts.map((p, i) => p[0].endsWith("-01") ? `<text x="${Math.max(18, x(i))}" y="${H - 4}" class="eixo">${p[0].slice(0, 4)}</text>` : "").join("");
-    return `<svg class="linha" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.titulo || "Série mensal")}"><path d="${d}" fill="none" stroke="#2b99a9" stroke-width="2.5"/>
-      <circle cx="${x(imax)}" cy="${y(hi)}" r="5" fill="#ffb400"/><text x="${Math.min(x(imax), W - 120)}" y="${y(hi) - 8}" class="rotulo">${esc(pts[imax][0])}: ${n(hi)}</text>${marcas}</svg>`;
+    let grade = ""; for (let v = lo; v <= hi + 1; v += passo) grade += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="grade"/><text x="${pl - 6}" y="${y(v) + 4}" class="eixo-y">${n(v / 1e6, 0)} mi</text>`;
+    const anos = pts.map((p, i) => p[0].endsWith("-01") ? `<line x1="${x(i)}" x2="${x(i)}" y1="${pt}" y2="${H - pb}" class="grade-v"/><text x="${x(i) + 4}" y="${H - 9}" class="eixo">${p[0].slice(0, 4)}</text>` : "").join("");
+    const ult = pts.length - 1; const imax = vs.indexOf(vmax);
+    const dados = esc(JSON.stringify(pts.map((p) => [mesTxt(p[0]), p[1]])));
+    return `<div class="grafico-linha" data-pts="${dados}" data-x0="${pl}" data-x1="${W - pr}" data-w="${W}">
+      <svg class="linha" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.titulo || "Série mensal")}">
+        <defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b99a9" stop-opacity=".28"/><stop offset="1" stop-color="#2b99a9" stop-opacity="0"/></linearGradient></defs>
+        ${grade}${anos}<path d="${d} L${x(ult)},${H - pb} L${x(0)},${H - pb} Z" fill="url(#gArea)"/><path d="${d}" fill="none" stroke="#1f8796" stroke-width="2.5" stroke-linejoin="round"/>
+        ${imax !== ult ? `<circle cx="${x(imax)}" cy="${y(vmax)}" r="4" fill="#fff" stroke="#1f8796" stroke-width="2"/>` : ""}
+        <circle cx="${x(ult)}" cy="${y(vs[ult])}" r="5.5" fill="#ffb400" stroke="#fff" stroke-width="2"/>
+        <text x="${x(ult) - 8}" y="${y(vs[ult]) - 10}" class="rotulo" text-anchor="end">${mesTxt(pts[ult][0])}: ${mi(vs[ult], 2)}</text>
+        <line class="guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><circle class="ponto" r="5" fill="#123552" visibility="hidden"/>
+      </svg><div class="linha-dica" hidden></div></div>`;
   }
+  function serieMensal(pts, opts = {}) {
+    const ult = pts[pts.length - 1]; const ant = pts.find((p) => p[0] === `${+ult[0].slice(0, 4) - 1}${ult[0].slice(4)}`);
+    const rec = pts.reduce((a, b) => (b[1] > a[1] ? b : a));
+    return `<div class="serie-topo"><div><div class="big">${mi(ult[1], 2)}</div><p class="e">pessoas atendidas em ${mesTxt(ult[0])}${rec === ult ? " · <b>recorde da série</b>" : ""}</p></div>
+      ${ant ? `<div class="var ${ult[1] >= ant[1] ? "up" : "down"}"><b>${sinal(pct(ult[1], ant[1]), 1)}</b><span>vs ${mesTxt(ant[0])}</span></div>` : ""}</div>
+      ${linha(pts, opts)}<p class="e">Pessoas distintas atendidas em cada mês, de ${mesTxt(pts[0][0])} a ${mesTxt(ult[0])}. Não somar meses. Toque ou passe o mouse na linha para ver cada mês.</p>`;
+  }
+  function dicaLinha(ev) {
+    const g = ev.target.closest && ev.target.closest(".grafico-linha"); if (!g) return;
+    const pts = JSON.parse(g.dataset.pts), svg = g.querySelector("svg"), r = svg.getBoundingClientRect(), k = r.width / +g.dataset.w;
+    const x0 = +g.dataset.x0, x1 = +g.dataset.x1; const xs = (ev.clientX - r.left) / k;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((xs - x0) / (x1 - x0) * (pts.length - 1))));
+    const px = x0 + i * (x1 - x0) / (pts.length - 1); const linhaP = svg.querySelector('path[stroke]').getAttribute("d").split(/[ML ]/).filter(Boolean)[i].split(",");
+    const guia = svg.querySelector(".guia"), pto = svg.querySelector(".ponto");
+    guia.setAttribute("x1", px); guia.setAttribute("x2", px); guia.setAttribute("visibility", "visible");
+    pto.setAttribute("cx", linhaP[0]); pto.setAttribute("cy", linhaP[1]); pto.setAttribute("visibility", "visible");
+    const d = g.querySelector(".linha-dica"); const ant = pts[i - 12];
+    d.innerHTML = `<b>${pts[i][0]}</b><span>${n(pts[i][1])}</span>${ant ? `<small>${sinal(pct(pts[i][1], ant[1]), 1)} vs ${ant[0]}</small>` : ""}`; d.hidden = false;
+    d.style.left = Math.min(Math.max(px * k, 70), r.width - 70) + "px"; d.style.top = Math.max(+linhaP[1] * k - 12, 30) + "px";
+  }
+  document.addEventListener("pointermove", (ev) => { if (ev.target.closest && ev.target.closest(".grafico-linha")) dicaLinha(ev); });
+  document.addEventListener("pointerdown", (ev) => { if (ev.target.closest && ev.target.closest(".grafico-linha")) dicaLinha(ev); });
+  document.addEventListener("pointerleave", (ev) => { const g = ev.target.closest && ev.target.closest(".grafico-linha"); if (g && ev.pointerType === "mouse") { g.querySelector(".linha-dica").hidden = true; g.querySelectorAll(".guia,.ponto").forEach((e) => e.setAttribute("visibility", "hidden")); } }, true);
   const tabela = (cab, linhas, num = []) => `<div class="tabela-wrap"><table class="tbl"><thead><tr>${cab.map((c, i) => `<th class="${num.includes(i) ? "n" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${linhas.map((l) => `<tr>${l.map((c, i) => `<td class="${num.includes(i) ? "n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const badgeSit = { com_dados: '<span class="badge b-ok">Com dados</span>', parcial: '<span class="badge b-p">Parcial</span>', sem_dados: '<span class="badge b-no">Sem dados</span>' };
   const conferido = '<span class="badge b-ok">Conferido</span>';
@@ -175,7 +212,7 @@
     main.innerHTML = `<div class="sec-kicker">VISÃO GERAL</div><h1 class="titulo-pagina">O que a gestão precisa saber</h1>
       ${leitura(itens)}
       <section><div class="sec-kicker">COMECE POR AQUI</div><div class="atalhos">${atalhos.map((a) => `<a class="pill-claro" href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join("")}</div></section>
-      <section class="grid2">${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${linha(pm, { titulo: "Pessoas atendidas por mês" })}<div class="acts"><a class="b1" href="#/indicador/SCTIE-102">Ver indicador</a></div>`)}
+      <section class="grid2">${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(pm, { titulo: "Pessoas atendidas por mês" })}<div class="acts"><a class="b1" href="#/indicador/SCTIE-102">Ver indicador</a></div>`)}
       ${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS PELO FARMÁCIA POPULAR · 2025</span><span class="d">por 100 habitantes</span></div>${mapa(valores("pfpb"), (v) => n(v, 1), null, "Pessoas atendidas por 100 habitantes")}<div class="acts"><a class="b1" href="#/busca?q=&tipo=Lugar">Escolher um estado</a></div>`)}</section>`;
   }
 
@@ -243,7 +280,7 @@
 
   function serieInd(i) {
     const d = i.dado || ""; const br = B.boletim; const anos = br.anos;
-    if (d === "pfpb_pessoas") return { valor: br.pessoas[3], ref: "2025", fonte: "boletim", serie: anos.map((a, k) => [a, br.pessoas[k]]), mapa: ["pfpb", (v) => n(v, 1)], extra: cardWrap(`<div class="kind"><span>POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${linha(B.pfpb_mensal)}`) };
+    if (d === "pfpb_pessoas") return { valor: br.pessoas[3], ref: "2025", fonte: "boletim", serie: anos.map((a, k) => [a, br.pessoas[k]]), mapa: ["pfpb", (v) => n(v, 1)], extra: cardWrap(`<div class="kind"><span>POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`, "span2") };
     if (d === "absorventes") return { valor: br.absorventes.pessoas[2], ref: "2026, jan–set", fonte: "boletim", serie: br.absorventes.anos.map((a, k) => [a, br.absorventes.pessoas[k]]), mapa: ["abs", (v) => n(v, 2)] };
     if (d.startsWith("cond:")) { const c = d.slice(5); const s = br.condicoes[c]; return { valor: s[3], ref: "2025", fonte: "boletim", serie: anos.map((a, k) => [a, s[k]]) }; }
     if (d === "municipios") return { valor: 4983, ref: "02/10/2026", fonte: "lista", serie: anos.map((a, k) => [a, br.municipios[k]]), mapa: ["mun", (v) => n(v, 0) + "%"] };

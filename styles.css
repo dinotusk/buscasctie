@@ -146,3 +146,17 @@ a{color:#0f6b78}
 .mapa-mun path.uf-destaque{stroke:#123552;stroke-width:2.2}
 .mapa-mun svg{max-height:520px}
 .sem-cx{display:inline-block;width:14px;height:10px;border-radius:3px;background:#d5dde3;border:1px solid #c3ccd3}
+.grafico-linha{position:relative;touch-action:pan-y}
+.linha .grade{stroke:#e3ebf0;stroke-width:1}
+.linha .grade-v{stroke:#eef3f6;stroke-width:1;stroke-dasharray:3 3}
+.linha .eixo-y{font-size:11px;fill:#7a8e9b;text-anchor:end}
+.linha .eixo{text-anchor:start}
+.linha .guia{stroke:#123552;stroke-width:1;stroke-dasharray:3 3}
+.serie-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.serie-topo .e{margin:2px 0 0}
+.var{text-align:right;border-radius:10px;padding:6px 10px;white-space:nowrap}
+.var b{display:block;font-size:18px}.var span{font-size:11px;color:#5f7180}
+.var.up{background:#ddf4ee}.var.up b{color:#11684f}.var.down{background:#fde8e1}.var.down b{color:#b4542c}
+.linha-dica{position:absolute;transform:translate(-50%,-100%);background:#123552;color:#fff;border-radius:9px;padding:7px 11px;font-size:12px;text-align:center;pointer-events:none;box-shadow:0 6px 18px #06243a40;white-space:nowrap}
+.linha-dica[hidden]{display:none}
+.linha-dica b{display:block}.linha-dica span{display:block;font-size:16px;font-weight:800;color:#ffd166}.linha-dica small{color:#8be5e5}
