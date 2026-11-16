@@ -297,3 +297,4 @@ a{color:#0f6b78}
 .sub-abas.sub2 a{font-size:13px;font-weight:600;padding:11px 12px 9px}
 .daf-corpo{margin-top:18px}
 @media(max-width:620px){.sub-abas{margin-left:-14px;margin-right:-14px;border-radius:0}}
+.daf-corpo>.leitura,.results>.leitura{margin-bottom:18px}

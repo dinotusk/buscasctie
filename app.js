@@ -388,6 +388,18 @@
       if (sub === "programas") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>UNIDADES ENVIADAS · JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades]))}`)}
         ${cardWrap(`<div class="kind"><span>TRATAMENTOS ENVIADOS · JUL–SET/2026</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([k2, x]) => [titulo(k2), x.tratamentos, `${x.medicamentos} medicamento(s)`]), (v) => n(v, 0))}`)}</section>`;
     }
+    const L = { "pfpb/atendimento": () => [0, 1, 2].map((k) => leituraPfpb()[k]), "pfpb/rede": () => [3, 4, 6, 7].map((k) => leituraPfpb()[k]), "pfpb/territorial": () => [5].map((k) => leituraPfpb()[k]),
+      "pfpb/df": () => { const e = Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]); const t = e.reduce((s2, x) => s2 + x[1], 0); const sem = 37 - e.length;
+        return [{ q: "Onde estão as farmácias do DF?", a: `O <b>${esc(titulo(e[0][0]))}</b> concentra <b>${n(e[0][1] / t * 100, 0)}%</b> das ${n(t)} farmácias ativas.`, e: `Depois: ${e.slice(1, 4).map((x) => `${esc(titulo(x[0]))} (${x[1]})`).join(", ")}.` },
+          { q: "Há regiões sem farmácia?", a: `Sim: <b>${sem}</b> das 37 Regiões Administrativas não têm farmácia ativa identificada.`, e: "Inclui Sol Nascente/Pôr do Sol, Ponte Alta e 26 de Setembro.", w: "Limites e endereços a conferir com o Geoportal." }]; },
+      "ceaf/atendimento": () => [0, 1].map((k) => leituraCeaf()[k]), "ceaf/uf": () => [2, 3].map((k) => leituraCeaf()[k]),
+      "ceaf/medicamentos": () => { const m = B.medicamentos; const t = m.reduce((s2, x) => s2 + (x.serie["2025"] || 0), 0); const top10 = m.slice(0, 10).reduce((s2, x) => s2 + (x.serie["2025"] || 0), 0);
+        return [{ q: "Qual medicamento tem mais usuários?", a: `<b>${esc(m[0].nome)}</b>: ${n(m[0].serie["2025"])} usuários em 2025.`, e: `Os 10 primeiros somam ${n(top10 / t * 100, 0)}% dos registros de usuários por medicamento.`, w: "Uma pessoa pode usar mais de um medicamento: não somar." }]; },
+      "ceaf/pcdts": () => { const o = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])); const v = (x, a) => (x.br[a] || [0])[0]; const t = o.reduce((s2, x) => s2 + v(x, "2025"), 0);
+        const cr = o.filter((x) => v(x, "2023") >= 1000).sort((a, b) => v(b, "2025") / v(b, "2023") - v(a, "2025") / v(a, "2023"))[0];
+        return [{ q: "Quais protocolos concentram o CEAF?", a: `Os <b>5 maiores</b> somam ${n(o.slice(0, 5).reduce((s2, x) => s2 + v(x, "2025"), 0) / t * 100, 0)}% dos usuários em 2025.`, e: o.slice(0, 5).map((x) => esc(x.t)).join(" · ") }, { q: "Qual cresceu mais?", a: `<b>${esc(cr.t)}</b>: ${sinal(pct(v(cr, "2025"), v(cr, "2023")), 0)} entre 2023 e 2025.`, e: "Entre protocolos com pelo menos mil usuários em 2023." }]; },
+      "cesaf/programas": () => leituraCesaf() };
+    if (L[frente + "/" + sub] && corpo) corpo = leitura(L[frente + "/" + sub]().filter(Boolean)) + corpo;
     if (sub === "indicadores") corpo = listaIndicadores(indsF);
     main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> › DAF</div><div class="sec-kicker">DAF</div><h1 class="titulo-pagina">${esc(DEPS.DAF)}</h1>
       ${subAbas(FRENTES_DAF, frente, "#/dep/DAF")}${subAbas(SUBS[frente], sub, base).replace('class="sub-abas"', 'class="sub-abas sub2"')}<div class="daf-corpo">${corpo}</div>`;
@@ -419,6 +431,7 @@
     main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> › Departamento</div><div class="sec-kicker">${dep}</div><h1 class="titulo-pagina">${esc(DEPS[dep])}</h1>
       <section class="kpis kpis-4"><div class="kpi"><div class="k">Indicadores no catálogo</div><div class="v">${inds.length}</div></div><div class="kpi"><div class="k">Com dados</div><div class="v">${com.length}</div><div class="s">${n(com.length / inds.length * 100, 0)}%</div></div>
         <div class="kpi"><div class="k">Parciais</div><div class="v">${par.length}</div></div><div class="kpi ${sem.length === inds.length ? "kpi-alerta" : ""}"><div class="k">Sem dados</div><div class="v">${sem.length}</div></div></section>
+      ${leitura(leituraDep(dep))}
       ${extra ? `<section class="grid2">${extra}</section>` : ""}
       ${com.length ? `<div class="sec-kicker" style="margin-top:8px">INDICADORES COM DADOS</div><section class="ind-grid">${cartoes}</section>` : ""}
       ${cardWrap(`<div class="kind"><span>PARCIAIS E SEM DADOS</span><a href="#/catalogo?dep=${dep}" class="d">ver no catálogo →</a></div>${tabela(["ID", "Indicador", "Situação", "Observação"], [...par, ...sem].map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, esc(i.nome), badgeSit[i.situacao], `<small>${esc(i.obs)}</small>`]))}`)}`;
