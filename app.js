@@ -78,13 +78,13 @@
   }
   function barras(pts, opts = {}) {
     const m = Math.max(...pts.map((p) => p[1] || 0)) || 1; const h = opts.h || 150;
-    return `<div class="barras" style="height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b><i style="height:${(v || 0) / m * h}px;background:${String(a).includes("*") ? "#9fb7c4" : (opts.cor || "#123552")}"></i><span>${esc(a)}</span></div>`).join("")}</div>`;
+    return `<div class="barras" style="min-height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><div class="col"><i style="height:${Math.max(1, (v || 0) / m * 86)}%;background:${String(a).includes("*") ? "#9fb7c4" : (opts.cor || "#123552")}"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b></i></div><span>${esc(a)}</span></div>`).join("")}</div>`;
   }
   const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;
   const mi = (v, d = 1) => n(v / 1e6, d) + " mi";
   function linha(pts, opts = {}) {
-    const W = 640, H = 230, pl = 46, pr = 14, pt = 18, pb = 28;
+    const W = opts.largo ? 1120 : 640, H = opts.largo ? 260 : 230, pl = 46, pr = 14, pt = 18, pb = 28;
     const vs = pts.map((p) => p[1]); const vmax = Math.max(...vs), vmin = Math.min(...vs);
     const passo = vmax > 4e6 ? 2e6 : vmax > 2e6 ? 1e6 : 5e5; const lo = Math.floor(vmin * 0.9 / passo) * passo, hi = Math.ceil(vmax / passo) * passo;
     const x = (i) => pl + i * (W - pl - pr) / (pts.length - 1), y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo));
@@ -194,27 +194,99 @@
     document.getElementById("filtros").innerHTML = q ? `<div class="filter-pills">${TIPOS.map((t) => `<a class="pill ${t === ativo ? "on" : ""}" href="#/busca?q=${encodeURIComponent(q)}&tipo=${t}">${t}</a>`).join("")}</div>` : "";
   }
 
+  // ---------- visão estratégica (início) ----------
+  const DGNOME = Object.fromEntries(B.indicadores.filter((i) => (i.dado || "").startsWith("dgits:")).map((i) => [i.dado.slice(6), i]));
+  const DECNOME = { "4.01": "Percentual de pesquisas prioritárias fomentadas", "4.02": "Número de sequências genômicas completas geradas", "4.03": "Nº de estudos secundários ofertados para apoiar tomada de decisão" };
+  const cardsDep = (itens) => `<section class="dep-cards">${itens.map((c) => `<a class="dep-card" href="${c.href}"><div class="dep-k">${esc(c.k)}</div><h3>${c.h}</h3><p>${c.t}</p><span class="dep-mais">Ver ${esc(c.k.toLowerCase())} →</span></a>`).join("")}</section>`;
+  const hl = (t) => `<em>${t}</em>`;
+  function blocoDecit() {
+    const ls = Object.keys(DECNOME).map((k) => { const m = B.decit[k]["2026"]; const pc = m.realizado / m.previsto * 100; const perc = k === "4.01";
+      const dif = m.realizado - m.previsto; return `<tr><td>${esc(DECNOME[k])}</td><td>2026 · até set</td><td class="n">${perc ? n(m.previsto, 0) + "%" : n(m.previsto)}</td><td class="n">${perc ? n(m.realizado, 2) + "%" : n(m.realizado)}</td>
+        <td class="n ${dif >= 0 ? "pos" : "neg"}">${dif >= 0 ? "+" : "−"}${perc ? n(Math.abs(dif), 2) + " p.p." : n(Math.abs(dif))}</td><td class="barra-meta"><i style="width:${Math.min(100, pc)}%" class="${pc >= 100 ? "ok" : ""}"></i><span>${n(pc, 0)}%</span></td></tr>`; }).join("");
+    return `<div class="tabela-wrap"><table class="tbl"><thead><tr><th>Indicador</th><th>Referência</th><th class="n">Meta anual</th><th class="n">Realizado</th><th class="n">Diferença</th><th>Da meta</th></tr></thead><tbody>${ls}</tbody></table></div>`;
+  }
+  function barrasH(lista, fmt = n) {
+    const mx = Math.max(...lista.map((l) => l[1])) || 1;
+    return `<div class="barras-h">${lista.map(([r, v, sub]) => `<div class="bh"><span class="bh-r">${esc(r)}</span><span class="bh-t"><i style="width:${v / mx * 100}%"></i></span><b>${fmt(v)}</b>${sub ? `<small>${sub}</small>` : ""}</div>`).join("")}</div>`;
+  }
+  function blocoConitec(k = "DGITS_TEC") {
+    const sr = B.dgits[k]; const ind = DGNOME[k];
+    return `<div class="seg" data-seg="conitec">${Object.keys(B.dgits).map((x) => `<button class="${x === k ? "on" : ""}" data-k="${x}">${({ DGITS_TEC: "Tecnologias avaliadas", DGITS_REC: "Recomendações", DGITS_CP: "Consultas públicas", DGITS_CONTRIB: "Contribuições", DGITS_PAC: "Chamadas c/ pacientes", DGITS_REL: "Relatórios" })[x] || x}</button>`).join("")}</div>
+      ${barras(Object.entries(sr).sort(), { h: 140 })}<p class="e">${ind ? `<a href="#/indicador/${ind.id}">${esc(ind.nome)} (${ind.id}) →</a>` : ""} · ${fonteTxt("dgits")}</p>`;
+  }
+  function blocoMapaFarm(modo = "total") {
+    const vals = {}; UFS.forEach((u) => (vals[u] = modo === "total" ? B.uf[u].farmacias : B.uf[u].farmacias / pop(u) * 1e5));
+    return `<div class="seg" data-seg="mapafarm"><button class="${modo === "total" ? "on" : ""}" data-k="total">Total</button><button class="${modo === "taxa" ? "on" : ""}" data-k="taxa">Por 100 mil hab.</button></div>
+      ${mapa(vals, (v) => modo === "total" ? n(v) + " farmácias" : n(v, 1) + " por 100 mil", null, "Farmácias participantes por UF")}`;
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest(".seg button"); if (!b) return; const seg = b.parentElement.dataset.seg; const box = b.closest(".seg-box");
+    if (seg === "conitec") box.innerHTML = blocoConitec(b.dataset.k); if (seg === "mapafarm") box.innerHTML = blocoMapaFarm(b.dataset.k);
+  });
+  const FRENTES = [["Farmácia Popular", "Atendimento mensal, referência anual e rede territorial", "Anuais de 2023–2025; acumulado com corte em outubro; conciliar referência de setembro"],
+    ["CEAF", "Usuários por grupo, UF, medicamento e PCDT", "Confirmar corte de 2026, conciliar registros por UF (RJ, GO, SP) e obter empenhos 1A/1B"],
+    ["CESAF", "Remessas por item e tratamentos informados na planilha", "Validar regras e cobertura dos indicadores oficiais por doença"],
+    ["DAF · Outros", "Indicadores organizados no catálogo", "Completar fontes, períodos e resultados das fichas pendentes"],
+    ["DECIT", "Três metas com resultados até setembro/2026", "Completar os demais indicadores e registrar validação da área"],
+    ["DECIS", "Fichas organizadas no catálogo", "Receber os primeiros resultados (nenhum dado até 13/11/2026)"],
+    ["DGITS", "Séries da Conitec 2022–2025", "Resolver definições das posições de PCDTs e completar lacunas"]];
+
   function pgInicio() {
     filtros(null, "");
-    const br = B.boletim; const pm = B.pfpb_mensal; const ult = pm[pm.length - 1]; const rec = pm.reduce((a, b) => (b[1] > a[1] ? b : a));
-    const pc = posicao("ceaf", "PR"); const vc = valores("ceaf"); const ceafMax = pc.ord[0], ceafMin = pc.ord[pc.ord.length - 1];
+    const br = B.boletim; const pm = B.pfpb_mensal; const ult = pm[pm.length - 1];
     const vf = valores("farm"); const of = Object.keys(vf).sort((a, b) => vf[b] - vf[a]);
-    const comDados = B.indicadores.filter((i) => i.situacao === "com_dados").length;
-    const d = B.decit; const m401 = d["4.01"]["2026"]; const tec = B.dgits.DGITS_TEC;
-    const itens = [
-      { q: "O Farmácia Popular está atendendo mais gente?", a: `Sim. <b>${rec[0] === ult[0] ? "O último mês" : "O mês de " + esc(rec[0])}</b> teve o maior atendimento da série: <b>${n(rec[1] / 1e6, 2)} milhões</b> de pessoas.`, e: `Em 2025 foram ${n(br.pessoas[3] / 1e6, 1)} milhões no ano, ${sinal(pct(br.pessoas[3], br.pessoas[0]), 1)} desde 2022.`, w: "Pessoas distintas em cada mês. Não somar meses." },
-      { q: "Onde a rede de farmácias é mais rarefeita?", a: `${esc(B.uf[of[0]].nome)} tem <b>${n(vf[of[0]] / vf[of[of.length - 1]], 0)} vezes mais</b> farmácias por habitante que ${esc(B.uf[of[of.length - 1]].nome)}.`, e: `${n(vf[of[0]], 1)} contra ${n(vf[of[of.length - 1]], 1)} farmácias por 100 mil habitantes. Média do Brasil: ${n(mediaBR.farm(), 1)}.` },
-      { q: "O acesso ao CEAF é igual entre os estados?", a: `Não. ${esc(B.uf[ceafMax].nome)}: <b>${n(vc[ceafMax], 2)}</b> usuários por 100 habitantes; ${esc(B.uf[ceafMin].nome)}: <b>${n(vc[ceafMin], 2)}</b>.`, e: `O CEAF atendeu ${n(B.ceaf_brasil["2025"].total / 1e6, 2)} milhões de pessoas em 2025, ${sinal(pct(B.ceaf_brasil["2025"].total, B.ceaf_brasil["2023"].total))} desde 2023.` },
-      { q: "As metas do DECIT serão cumpridas?", a: `A meta 4.01 <b>${m401.realizado >= m401.previsto ? "já foi cumprida" : "ainda não foi cumprida"}</b>: ${n(m401.realizado, 2)}% para ${n(m401.previsto, 0)}%.`, e: `4.02: ${n(d["4.02"]["2026"].realizado / d["4.02"]["2026"].previsto * 100, 1)}% da meta. 4.03: ${n(d["4.03"]["2026"].realizado / d["4.03"]["2026"].previsto * 100, 1)}% da meta. Dados até setembro de 2026.` },
-      { q: "A Conitec está avaliando mais tecnologias?", a: `Sim. <b>${n(tec["2025"])}</b> tecnologias em 2025, ${sinal(pct(tec["2025"], tec["2024"]))} sobre 2024.`, e: `Participação de pacientes: ${n(B.dgits.DGITS_PAC["2022"])} chamadas em 2022, ${n(B.dgits.DGITS_PAC["2025"])} em 2025.` },
-      { q: "Quantos indicadores já têm dados?", a: `<b>${comDados} de ${B.indicadores.length}</b> indicadores do catálogo.`, e: `DECIS: ${B.indicadores.filter((i) => i.dep === "DECIS" && i.situacao === "com_dados").length} de ${B.indicadores.filter((i) => i.dep === "DECIS").length}. Veja a lista completa no catálogo.` },
-    ];
-    const atalhos = ["Pará", "CEAF", "artrite reumatoide", "insulina", "farmácias", "influenza", "hipertensão", "DECIT", "Parintins"];
-    main.innerHTML = `<div class="sec-kicker">VISÃO GERAL</div><h1 class="titulo-pagina">O que a gestão precisa saber</h1>
-      ${leitura(itens)}
-      <section><div class="sec-kicker">COMECE POR AQUI</div><div class="atalhos">${atalhos.map((a) => `<a class="pill-claro" href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join("")}</div></section>
-      <section class="grid2">${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(pm, { titulo: "Pessoas atendidas por mês" })}<div class="acts"><a class="b1" href="#/indicador/SCTIE-102">Ver indicador</a></div>`)}
-      ${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS PELO FARMÁCIA POPULAR · 2025</span><span class="d">por 100 habitantes</span></div>${mapa(valores("pfpb"), (v) => n(v, 1), null, "Pessoas atendidas por 100 habitantes")}<div class="acts"><a class="b1" href="#/busca?q=&tipo=Lugar">Escolher um estado</a></div>`)}</section>`;
+    const reg = {}; UFS.forEach((u) => { const r = B.uf[u].regiao; reg[r] = reg[r] || [0, 0]; reg[r][0] += B.uf[u].farmacias; reg[r][1] += pop(u); });
+    const rt = Object.fromEntries(Object.entries(reg).map(([r, v]) => [r, v[0] / v[1] * 1e5])); const ro = Object.keys(rt).sort((a, b) => rt[b] - rt[a]);
+    const vc = valores("ceaf"); const oc = Object.keys(vc).sort((a, b) => vc[b] - vc[a]);
+    const d = B.decit; const tec = B.dgits.DGITS_TEC; const tecMax = Math.max(...Object.values(tec));
+    const nDep = (dep, sit) => B.indicadores.filter((i) => i.dep === dep && (!sit || i.situacao === sit)).length;
+    const cg = pct(B.ceaf_brasil["2025"].total, B.ceaf_brasil["2023"].total);
+    const kpi = (t, v, sub, href) => `<a class="kpi kpi-g" href="${href}"><div class="k">${t}</div><div class="v">${v}</div><div class="s">${sub}</div></a>`;
+    const semGrande = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop)[0];
+    main.innerHTML = `<div class="faixa-visao"><div class="sec-kicker">VISÃO ESTRATÉGICA</div><h1 class="titulo-pagina">SCTIE · resultados, evolução e alcance territorial</h1>
+      <p class="sub">${B.indicadores.length} indicadores cadastrados · 4 departamentos · ${B.indicadores.filter((i) => i.situacao === "com_dados").length} com dados. Cada resultado tem o seu período; as pendências aparecem em cada frente.</p></div>
+      <section class="kpis kpis-4">
+        ${kpi("Pessoas atendidas pelo Farmácia Popular", n(ult[1]), `${mesTxt(ult[0])} · pessoas distintas no mês`, "#/indicador/SCTIE-102")}
+        ${kpi("Pessoas atendidas pelo PFPB · acumulado no ano", n(br.pessoas[4]), "jan–set/2026 · pessoas distintas no período", "#/indicador/SCTIE-102")}
+        ${kpi("Usuários atendidos no CEAF", n(B.ceaf_brasil["2026"].total), "2026 parcial · mês de corte a confirmar", "#/indicador/SCTIE-033")}
+        ${kpi("Farmácias credenciadas no Farmácia Popular", n(27538), "lista de participantes · 02/10/2026", "#/indicador/SCTIE-114")}</section>
+      <p class="refs"><b>Referências:</b> PFPB mensal: ${mesTxt(ult[0])}, ${fonteTxt("oracle")}; acumulado anual: jan–set/2026, ${fonteTxt("boletim")}. <b>Não somar pessoas de meses distintos.</b> CEAF: 2026 parcial. Rede credenciada: posição em 02/10/2026.</p>
+      <div class="sec-kicker" style="margin-top:22px">LEITURA GERENCIAL · O MAIS IMPORTANTE DE CADA DEPARTAMENTO</div>
+      ${cardsDep([
+        { k: "Farmácia Popular", h: `${hl(mi(ult[1], 2).replace(" mi", " milhões"))} de pessoas atendidas em ${mesTxt(ult[0])}${pm.reduce((a, b) => (b[1] > a[1] ? b : a)) === ult ? ", o maior mês da série" : ""}.`, t: `Em 2025 foram ${n(br.pessoas[3] / 1e6, 1)} milhões no ano (${sinal(pct(br.pessoas[3], br.pessoas[0]), 0)} desde 2022). O repasse cresceu ${sinal(pct(br.repasse[3], br.repasse[0]), 0)} no mesmo período, mais rápido que o atendimento.`, href: "#/indicador/SCTIE-102" },
+        { k: "Rede de farmácias", h: `Rede ${hl(n(rt[ro[0]] / rt[ro[ro.length - 1]], 0) + " vezes mais densa")} no ${esc(ro[0])} que no ${esc(ro[ro.length - 1])}.`, t: `${esc(semGrande.municipio)} (${semGrande.uf}), com ${n(semGrande.pop / 1000, 0)} mil habitantes, é a maior cidade sem farmácia participante na lista. ${esc(B.uf[of[0]].nome)}: ${n(vf[of[0]], 1)} por 100 mil hab.; ${esc(B.uf[of[of.length - 1]].nome)}: ${n(vf[of[of.length - 1]], 1)}.`, href: `#/municipio/${(MUN.find((x) => x.nome === semGrande.municipio && x.uf === semGrande.uf) || {}).ibge || ""}` },
+        { k: "CEAF", h: `${hl(n(B.ceaf_brasil["2025"].total / 1e6, 1).replace(",", ",") + " milhões")} de usuários em 2025, ${hl(sinal(cg, 0))} desde 2023.`, t: `O acesso por habitante varia muito: ${n(vc[oc[0]], 1)} por 100 hab. em ${esc(B.uf[oc[0]].nome)} e ${n(vc[oc[oc.length - 1]], 1)} em ${esc(B.uf[oc[oc.length - 1]].nome)}. ${PCDT.length} PCDTs com dados.`, href: "#/indicador/SCTIE-033" },
+        { k: "DECIT", h: d["4.01"]["2026"].realizado >= d["4.01"]["2026"].previsto ? `Meta de pesquisas prioritárias ${hl("já cumprida")}.` : `Meta de pesquisas prioritárias ${hl("ainda não cumprida")}.`, t: `Sequências genômicas: ${n(d["4.02"]["2026"].realizado / d["4.02"]["2026"].previsto * 100, 0)}% da meta; estudos secundários: ${n(d["4.03"]["2026"].realizado / d["4.03"]["2026"].previsto * 100, 0)}%. Dados até setembro de 2026.`, href: "#/dep/DECIT" },
+        { k: "DGITS", h: `${tec["2025"] === tecMax ? hl("Recorde") + " de" : ""} tecnologias avaliadas pela Conitec: ${hl(n(tec["2025"]))} em 2025.`, t: `${sinal(pct(tec["2025"], tec["2024"]), 0)} sobre 2024. As chamadas públicas com pacientes passaram de ${n(B.dgits.DGITS_PAC["2022"])} para ${n(B.dgits.DGITS_PAC["2025"])}; isso não mede participantes efetivos.`, href: "#/dep/DGITS" },
+        { k: "DECIS", h: `Os ${hl(nDep("DECIS"))} indicadores ainda não têm resultados.`, t: `Nenhum dado recebido até ${esc(B.atualizado_em)}. As fichas estão organizadas no catálogo, à espera dos primeiros números.`, href: "#/dep/DECIS" }])}
+      <section class="grid2" style="margin-top:18px">
+        ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(pm, { titulo: "Pessoas atendidas por mês" })}
+          <div class="kind" style="margin-top:14px"><span>PESSOAS ATENDIDAS NO ANO</span><span class="d">${fonteTxt("boletim")}</span></div>${barras(br.anos.map((a, k) => [a, br.pessoas[k]]), { h: 90, fmt: (v) => mi(v, 1) })}<p class="e">2026* = janeiro a setembro.</p>`)}
+        ${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES POR UF · 02/10/2026</span><span class="d">${fonteTxt("lista")}</span></div><div class="seg-box">${blocoMapaFarm()}</div><p class="e">CNPJs distintos por UF; não representa pessoas atendidas. Detalhe por município na página de cada estado.</p>`)}
+        ${cardWrap(`<div class="kind"><span>DECIT · META ANUAL E REALIZADO ACUMULADO</span><span class="d">${fonteTxt("siplam")}</span></div>${blocoDecit()}<p class="e">Realizado acumulado até setembro/2026 comparado à meta de 2026; o exercício está em andamento.</p>`, "span2")}
+        ${cardWrap(`<div class="kind"><span>DGITS · CONITEC POR ANO</span></div><div class="seg-box">${blocoConitec()}</div>`)}
+        ${cardWrap(`<div class="kind"><span>CESAF · UNIDADES ENVIADAS · JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}<p class="e">Unidades por programa; itens e apresentações não são equivalentes. Não representa pacientes.</p>`)}
+        ${cardWrap(`<div class="kind"><span>SITUAÇÃO DAS FRENTES E PRÓXIMOS DADOS</span></div>${tabela(["Frente", "O que já pode ser acompanhado", "Próxima informação necessária"], FRENTES.map((f) => f.map(esc)))}`, "span2")}
+      </section>
+      <section><div class="sec-kicker">COMECE POR AQUI</div><div class="atalhos">${["Pará", "CEAF", "artrite reumatoide", "insulina", "farmácias", "influenza", "hipertensão", "Parintins"].map((a) => `<a class="pill-claro" href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join("")}</div></section>`;
+  }
+
+  // ---------- abas por departamento ----------
+  const DEPS = { DAF: "Departamento de Assistência Farmacêutica e Insumos Estratégicos", DECIT: "Departamento de Ciência e Tecnologia", DECIS: "Departamento do Complexo Econômico-Industrial da Saúde", DGITS: "Departamento de Gestão e Incorporação de Tecnologias em Saúde" };
+  function pgDep(dep) {
+    if (!DEPS[dep]) return pgNaoEncontrado(); filtros(null, "");
+    const inds = B.indicadores.filter((i) => i.dep === dep); const com = inds.filter((i) => i.situacao === "com_dados"), par = inds.filter((i) => i.situacao === "parcial"), sem = inds.filter((i) => i.situacao === "sem_dados");
+    const cartoes = com.map((i) => { const x = serieInd(i); if (!x) return "";
+      return `<a class="ind-card" href="#/indicador/${i.id}"><div class="dep-k">${i.id}</div><h3>${esc(i.nome)}</h3>${x.valor != null ? `<div class="v">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><div class="s">${esc(x.ref || "")}</div>` : `<div class="s">Ver detalhamento</div>`}${x.serie ? `<div class="mini">${barras(x.serie, { h: 46 })}</div>` : ""}</a>`; }).join("");
+    const extra = dep === "DECIT" ? cardWrap(`<div class="kind"><span>METAS 2026</span><span class="d">${fonteTxt("siplam")}</span></div>${blocoDecit()}`, "span2")
+      : dep === "DGITS" ? cardWrap(`<div class="kind"><span>CONITEC POR ANO</span></div><div class="seg-box">${blocoConitec()}</div>`, "span2")
+      : dep === "DAF" ? cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`) + cardWrap(`<div class="kind"><span>CESAF · UNIDADES ENVIADAS · JUL–SET/2026</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}`) : "";
+    main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> › Departamento</div><div class="sec-kicker">${dep}</div><h1 class="titulo-pagina">${esc(DEPS[dep])}</h1>
+      <section class="kpis kpis-4"><div class="kpi"><div class="k">Indicadores no catálogo</div><div class="v">${inds.length}</div></div><div class="kpi"><div class="k">Com dados</div><div class="v">${com.length}</div><div class="s">${n(com.length / inds.length * 100, 0)}%</div></div>
+        <div class="kpi"><div class="k">Parciais</div><div class="v">${par.length}</div></div><div class="kpi ${sem.length === inds.length ? "kpi-alerta" : ""}"><div class="k">Sem dados</div><div class="v">${sem.length}</div></div></section>
+      ${extra ? `<section class="grid2">${extra}</section>` : ""}
+      ${com.length ? `<div class="sec-kicker" style="margin-top:8px">INDICADORES COM DADOS</div><section class="ind-grid">${cartoes}</section>` : ""}
+      ${cardWrap(`<div class="kind"><span>PARCIAIS E SEM DADOS</span><a href="#/catalogo?dep=${dep}" class="d">ver no catálogo →</a></div>${tabela(["ID", "Indicador", "Situação", "Observação"], [...par, ...sem].map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, esc(i.nome), badgeSit[i.situacao], `<small>${esc(i.obs)}</small>`]))}`)}`;
   }
 
   function pgBusca(q, tipo) {
@@ -260,6 +332,7 @@
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS</span><span class="d">${fonteTxt("boletim")}</span></div><div class="big">${n(U.pfpb_2025)}</div><p class="e">em 2025 · ${sinal(pct(U.pfpb_2025, U.pfpb_2022))} desde 2022</p>${barras([["2022", U.pfpb_2022], ["2025", U.pfpb_2025]], { h: 90 })}`)}
         ${cardWrap(`<div class="kind"><span>CEAF · USUÁRIOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="big">${cs["2025"] ? n(cs["2025"].total) : "—"}</div><p class="e">em 2025 ${conflito ? aconferir : conferido} · 2026 parcial</p>${barras(ceafSerie, { h: 90, cor: "#2b99a9" })}`)}
         ${cardWrap(`<div class="kind"><span>REDE DE FARMÁCIAS</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(U.farmacias)}</div><p class="e">farmácias participantes · ${U.mun_com_farmacia} de ${U.mun_total} municípios com farmácia</p>
+          ${u !== "DF" ? `<div class="sec-kicker" style="margin-top:12px">MUNICÍPIOS COM MAIS FARMÁCIAS</div>${barrasH(MUN.filter((x) => x.uf === u).sort((a, b) => b.farm - a.farm).slice(0, 8).map((x) => [x.nome, x.farm, `${n(x.farm / U.farmacias * 100, 1)}% do estado`]))}` : ""}
           ${sem.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES SEM FARMÁCIA (MAIORES DO PAÍS)</div>${tabela(["Município", "População"], sem.map((m) => [linkMun(m.municipio), n(m.pop)]), [1])}` : ""}
           ${menor.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES COM 100 MIL+ HAB. E MENOS FARMÁCIAS</div>${tabela(["Município", "Por 100 mil hab."], menor.map((m) => [linkMun(m.municipio), n(m.taxa, 2)]), [1])}` : ""}`)}
         ${u === "DF" ? cardWrap(`<div class="kind"><span>REGIÕES ADMINISTRATIVAS · FARMÁCIAS ATIVAS</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div>`)
@@ -281,7 +354,7 @@
 
   function serieInd(i) {
     const d = i.dado || ""; const br = B.boletim; const anos = br.anos;
-    if (d === "pfpb_pessoas") return { valor: br.pessoas[3], ref: "2025", fonte: "boletim", serie: anos.map((a, k) => [a, br.pessoas[k]]), mapa: ["pfpb", (v) => n(v, 1)], extra: cardWrap(`<div class="kind"><span>POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`, "span2") };
+    if (d === "pfpb_pessoas") return { valor: br.pessoas[3], ref: "2025", fonte: "boletim", serie: anos.map((a, k) => [a, br.pessoas[k]]), mapa: ["pfpb", (v) => n(v, 1)], extra: cardWrap(`<div class="kind"><span>POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal, { largo: true })}`, "span2") };
     if (d === "absorventes") return { valor: br.absorventes.pessoas[2], ref: "2026, jan–set", fonte: "boletim", serie: br.absorventes.anos.map((a, k) => [a, br.absorventes.pessoas[k]]), mapa: ["abs", (v) => n(v, 2)] };
     if (d.startsWith("cond:")) { const c = d.slice(5); const s = br.condicoes[c]; return { valor: s[3], ref: "2025", fonte: "boletim", serie: anos.map((a, k) => [a, s[k]]) }; }
     if (d === "municipios") return { valor: 4983, ref: "02/10/2026", fonte: "lista", serie: anos.map((a, k) => [a, br.municipios[k]]), mapa: ["mun", (v) => n(v, 0) + "%"] };
@@ -519,12 +592,15 @@
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
+    const chave = parts[0] === "dep" ? "dep/" + (parts[1] || "").toUpperCase() : parts[0] || "";
+    document.querySelectorAll("#abas a").forEach((a) => a.classList.toggle("on", a.dataset.aba === chave));
     if (!parts.length) pgInicio();
     else if (parts[0] === "busca") pgBusca(q.get("q") || "", q.get("tipo") || "Tudo");
     else if (parts[0] === "uf") pgUF((parts[1] || "").toUpperCase());
     else if (parts[0] === "indicador") pgIndicador(parts[1]);
     else if (parts[0] === "medicamento") pgMedicamento(parts[1]);
     else if (parts[0] === "municipio") pgMunicipio(parts[1]);
+    else if (parts[0] === "dep") pgDep((parts[1] || "").toUpperCase());
     else if (parts[0] === "pcdt") parts[1] ? pgPcdt(parts[1]) : pgListaPcdt();
     else if (parts[0] === "condicao") pgCondicao(parts[1]);
     else if (parts[0] === "cesaf") pgCesaf(parts[1]);
