@@ -11,6 +11,10 @@ URL = 'https://api.openrouteservice.org/v2/matrix/driving-car'
 MAX_EL = 3400  # limite do plano gratuito: 3.500 elementos por consulta
 
 
+class CotaEsgotada(Exception):
+    pass
+
+
 def km(a, b):
     r = math.pi / 180; dl = (b[0] - a[0]) * r; dn = (b[1] - a[1]) * r
     h = math.sin(dl / 2) ** 2 + math.cos(a[0] * r) * math.cos(b[0] * r) * math.sin(dn / 2) ** 2
@@ -27,6 +31,7 @@ def matriz(locs, srcs, dsts):
         except urllib.error.HTTPError as e:
             msg = e.read().decode('utf-8', 'replace')
             if e.code == 429: time.sleep(30 * (tentativa + 1)); continue
+            if e.code == 403 and 'uota' in msg: raise CotaEsgotada(msg[:200])
             raise RuntimeError(f'HTTP {e.code}: {msg[:400]}')
         except (urllib.error.URLError, TimeoutError):
             time.sleep(10 * (tentativa + 1))
@@ -56,6 +61,8 @@ def main(base_js, saida, ufs):
         locs = [[pos[c][1], pos[c][0]] for c in lote + dst]
         try:
             r = matriz(locs, list(range(len(lote))), list(range(len(lote), len(locs))))
+        except CotaEsgotada:
+            raise
         except RuntimeError as e:
             if len(lote) > 1:  # algum ponto sem estrada próxima: divide o lote
                 h = len(lote) // 2; roda(lote[:h]); roda(lote[h:]); return
@@ -66,12 +73,16 @@ def main(base_js, saida, ufs):
                 j = dst.index(d); dk, dt = r['distances'][i][j], r['durations'][i][j]
                 res.setdefault(o, {})[d] = None if dk is None else [round(dk, 1), round(dt / 3600, 2)]
         n += 1; json.dump(res, open(saida, 'w', encoding='utf-8'), separators=(',', ':'))
-        print(f'  lote {n}: {len(lote)} origens x {len(dst)} destinos', flush=True); time.sleep(1.6)
-    for o in origens:
-        dst = set(d for x in lote + [o] for d in pedidos[x])
-        if lote and (len(lote) + 1) * len(dst) > MAX_EL: roda(lote); lote = []
-        lote.append(o)
-    if lote: roda(lote)
+        print(f'  lote {n}: {len(lote)} origens x {len(dst)} destinos', flush=True); time.sleep(3)
+    try:
+        for o in origens:
+            dst = set(d for x in lote + [o] for d in pedidos[x])
+            if lote and (len(lote) + 1) * len(dst) > MAX_EL: roda(lote); lote = []
+            lote.append(o)
+        if lote: roda(lote)
+    except CotaEsgotada as e:
+        json.dump(res, open(saida, 'w', encoding='utf-8'), separators=(',', ':'))
+        print('COTA DO PLANO GRATUITO ESGOTADA: resultados guardados; rode de novo depois para continuar.', e, flush=True); sys.exit(3)
     print('pronto:', len(res), 'municípios com distâncias', flush=True)
 
 
