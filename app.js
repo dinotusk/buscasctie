@@ -394,7 +394,7 @@
         ${cardWrap(`<div class="kind"><span>POR UF · USUÁRIOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["UF", ...as.map(lb), "Por 100 hab. (2025)"], UFS.slice().sort((a, b) => (valores("ceaf")[b] || 0) - (valores("ceaf")[a] || 0)).map((u) => { const q = B.uf[u].ceaf || {}; const cf = Object.values(q).some((x) => x.conflito); return [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>${cf ? ' <span class="badge b-p">a conferir</span>' : ""}`, ...as.map((a) => q[a] ? n(q[a].total) : "—"), n(valores("ceaf")[u], 2)]; }), [1, 2, 3, 4, 5])}`, "span2")}</section>`;
       if (sub === "medicamentos") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>15 MEDICAMENTOS COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="bh-largo">${barrasH(B.medicamentos.slice(0, 15).map((m) => [titulo(m.nome), m.serie["2025"] || 0, esc(m.grupo), `#/medicamento/${m.codigo}`]))}</div>`, "span2")}
         ${cardWrap(`<div class="kind"><span>TODOS OS ${B.medicamentos.length} MEDICAMENTOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="lista-meds"></div>`, "span2")}</section>`;
-      if (sub === "pcdts") corpo = cardWrap(`<div class="kind"><span>15 PCDTs COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("pcdt")}</span></div><div class="bh-largo">${barrasH(PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])).slice(0, 15).map((x) => [x.t, (x.br["2025"] || [0])[0], "", `#/pcdt/${x.id}`]))}</div><div class="acts"><a class="b1" href="#/pcdt">Ver os ${PCDT.length} PCDTs</a></div>`);
+      if (sub === "pcdts") corpo = cardWrap(`<div class="kind"><span>15 PCDTs COM MAIS USUÁRIOS · 2025</span><span class="d">${fonteTxt("pcdt")}</span></div><div class="bh-largo">${barrasH(PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])).slice(0, 15).map((x) => [x.t, (x.br["2025"] || [0])[0], "", `#/pcdt/${x.id}`]))}</div>`) + cardWrap(`<div class="kind"><span>TODOS OS ${PCDT.length} PCDTs</span><span class="d">${fonteTxt("pcdt")}</span></div><div id="lista-pcdt-box"></div>`);
     }
     if (frente === "cesaf") {
       const CD = B.cesaf_det || { meses: [], mes: {}, uf: {}, med: [] };
@@ -430,6 +430,7 @@
       ${subAbas(FRENTES_DAF, frente, "#/dep/DAF")}${subAbas(SUBS[frente], sub, base).replace('class="sub-abas"', 'class="sub-abas sub2"')}<div class="daf-corpo">${corpo}</div>`;
     if (document.getElementById("mapa-df")) mapaDF(document.getElementById("mapa-df"));
     if (document.getElementById("lista-meds")) listaMeds(document.getElementById("lista-meds"));
+    if (document.getElementById("lista-pcdt-box")) listaPcdt(document.getElementById("lista-pcdt-box"));
   }
   function listaMeds(el) {
     const v = (m, a) => m.serie[a] || 0; const grupos = [...new Set(B.medicamentos.map((m) => m.grupo))].sort();
@@ -677,13 +678,21 @@
     if (x.med) { const ms = Object.entries(x.med).sort((a, b) => (b[1]["2025"] || 0) - (a[1]["2025"] || 0)); const md = B.medicamentos.find((y) => y.codigo === ms[0][0]); if (md && ms[0][1]["2025"]) it.push({ q: "Quais remédios o protocolo usa?", a: `<b>${ms.length}</b> medicamento(s); o mais usado é <b>${esc(md.nome)}</b>.`, e: `${n(ms[0][1]["2025"])} usuários em 2025.` }); }
     if (v("2025") && v("2026")) it.push({ q: "E em 2026?", a: `Até setembro, <b>${n(v("2026") / v("2025") * 100, 0)}%</b> dos usuários de 2025.`, e: "2026 parcial (extração de 22/09/2026)." });
     const g = x.br["2025"] || [0, 0, 0, 0];
-    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › <a href="#/pcdt">PCDTs</a> › Protocolo</div><div class="sec-kicker">PCDT · CEAF · USUÁRIOS ATENDIDOS</div><h1 class="titulo-pagina">${esc(x.t)}</h1>
+    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/ceaf/atendimento">DAF › CEAF</a> › <a href="#/dep/DAF/ceaf/pcdts">PCDTs</a> › Protocolo</div><div class="sec-kicker">PCDT · CEAF · USUÁRIOS ATENDIDOS</div><h1 class="titulo-pagina">${esc(x.t)}</h1>
       <div class="acts" style="margin-bottom:14px">${btnRel("pcdt", x.id, "PCDT · " + x.t)}<a class="b2" href="#/indicador/SCTIE-037">Ver indicador SCTIE-037</a></div>${leitura(it)}
       <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS POR ANO</span>${conferido}</div><div class="big">${n(v("2025"))}</div><p class="e">em 2025 · <b>Fonte:</b> ${fonteTxt("pcdt")}</p>${barras(ANOS_P.map((a) => [a === "2026" ? "2026*" : a, v(a)]), { cor: "#2b99a9" })}
         <p class="e">Grupos em 2025: 1A ${n(g[1])} · 1B ${n(g[2])} · 2 ${n(g[3])}. Brasil = soma das UFs (quem foi atendido em mais de uma UF conta mais de uma vez; diferença abaixo de 0,2%).</p>`)}
       ${cardWrap(`<div class="kind"><span>POR UF · USUÁRIOS POR 100 MIL HAB. · 2025</span></div>${ou.length ? mapa(taxa, (t) => n(t, 1), null, "Usuários por 100 mil habitantes") : '<p class="e">Sem usuários por UF em 2025.</p>'}`)}
       ${x.med ? cardWrap(`<div class="kind"><span>MEDICAMENTOS DO PROTOCOLO · USUÁRIOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["Medicamento", "2023", "2024", "2025", "2026*"], Object.entries(x.med).sort((a, b) => (b[1]["2025"] || 0) - (a[1]["2025"] || 0)).map(([c, sr]) => { const md = B.medicamentos.find((y) => y.codigo === c); return [`<a href="#/medicamento/${c}">${esc(md ? md.nome : c)}</a>`, n(sr["2023"] || 0), n(sr["2024"] || 0), n(sr["2025"] || 0), n(sr["2026"] || 0)]; }), [1, 2, 3, 4])}<p class="e">Uma pessoa pode usar mais de um medicamento do protocolo.</p>`, "span2") : ""}
       ${cardWrap(`<div class="kind"><span>TODAS AS UFs</span><span class="d">${fonteTxt("pcdt")}</span></div>${tabela(["UF", "2023", "2024", "2025", "2026*", "Por 100 mil hab. (2025)"], UFS.slice().sort((a, b) => ((x.uf[b] || {})["2025"] || 0) - ((x.uf[a] || {})["2025"] || 0)).map((u) => { const q = x.uf[u] || {}; return [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, n(q["2023"] || 0), n(q["2024"] || 0), n(q["2025"] || 0), n(q["2026"] || 0), taxa[u] != null ? n(taxa[u], 1) : "—"]; }), [1, 2, 3, 4, 5])}`, "span2")}</section>`;
+  }
+  function listaPcdt(el) {
+    const ord = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])); const v = (x, a) => (x.br[a] || [0])[0];
+    el.innerHTML = `<div class="filtro-mun"><input type="search" id="filtro-pcdt" placeholder="Filtrar PCDT (ex.: artrite, asma, Parkinson)" aria-label="Filtrar PCDT"><button class="b2" id="csv-pcdt">Baixar CSV</button></div><div id="lista-pcdt"></div>`;
+    const desenha = () => { const f = norm(document.getElementById("filtro-pcdt").value); const l = ord.filter((x) => !f || norm(x.nome).includes(f));
+      document.getElementById("lista-pcdt").innerHTML = tabela(["PCDT", "2023", "2024", "2025", "2026*", "2023→2025"], l.map((x) => [`<a href="#/pcdt/${x.id}">${esc(x.t)}</a>`, n(v(x, "2023")), n(v(x, "2024")), n(v(x, "2025")), n(v(x, "2026")), v(x, "2023") ? sinal(pct(v(x, "2025"), v(x, "2023"))) : "—"]), [1, 2, 3, 4, 5]) + `<p class="e">${l.length} de ${PCDT.length} PCDTs · 2026 parcial · fonte: ${fonteTxt("pcdt")}</p>`; };
+    document.getElementById("filtro-pcdt").oninput = desenha; desenha();
+    document.getElementById("csv-pcdt").onclick = () => baixarCSV("pcdts_ceaf.csv", [["PCDT", ...ANOS_P], ...ord.map((x) => [x.t, ...ANOS_P.map((a) => v(x, a))])]);
   }
   function pgListaPcdt() {
     filtros(null, ""); const ord = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0]));
@@ -693,11 +702,8 @@
       ${leitura([{ q: "Quais protocolos concentram o CEAF?", a: `Os <b>5 maiores</b> somam ${n(top5 / tot * 100, 0)}% dos usuários em 2025.`, e: ord.slice(0, 5).map((x) => esc(x.t)).join(" · ") },
         { q: "Qual cresceu mais?", a: `<b>${esc(cres[0].t)}</b>: ${sinal(pct(v(cres[0], "2025"), v(cres[0], "2023")))} entre 2023 e 2025.`, e: `Entre protocolos com pelo menos mil usuários em 2023. Depois: ${cres.slice(1, 3).map((x) => esc(x.t) + " " + sinal(pct(v(x, "2025"), v(x, "2023")))).join("; ")}.` },
         { q: "Algum perdeu usuários?", a: (() => { const q2 = ord.filter((x) => v(x, "2023") >= 1000 && v(x, "2025") < v(x, "2023")); return q2.length ? `<b>${q2.length}</b> protocolo(s) com queda entre 2023 e 2025.` : "<b>Nenhum</b> dos protocolos com mil ou mais usuários caiu."; })(), e: ord.filter((x) => v(x, "2023") >= 1000 && v(x, "2025") < v(x, "2023")).map((x) => `${esc(x.t)} ${sinal(pct(v(x, "2025"), v(x, "2023")))}`).join("; ") + ". Mudança de protocolo ou de código pode explicar quedas; conferir com o DAF." }])}
-      ${cardWrap(`<div class="filtro-mun"><input type="search" id="filtro-pcdt" placeholder="Filtrar PCDT (ex.: artrite, asma, Parkinson)" aria-label="Filtrar PCDT"><button class="b2" id="csv-pcdt">Baixar CSV</button></div><div id="lista-pcdt"></div>`)}`;
-    const desenha = () => { const f = norm(document.getElementById("filtro-pcdt").value); const l = ord.filter((x) => !f || norm(x.nome).includes(f));
-      document.getElementById("lista-pcdt").innerHTML = tabela(["PCDT", "2023", "2024", "2025", "2026*", "2023→2025"], l.map((x) => [`<a href="#/pcdt/${x.id}">${esc(x.t)}</a>`, n(v(x, "2023")), n(v(x, "2024")), n(v(x, "2025")), n(v(x, "2026")), v(x, "2023") ? sinal(pct(v(x, "2025"), v(x, "2023"))) : "—"]), [1, 2, 3, 4, 5]) + `<p class="e">${l.length} de ${PCDT.length} PCDTs · 2026 parcial · fonte: ${fonteTxt("pcdt")}</p>`; };
-    document.getElementById("filtro-pcdt").oninput = desenha; desenha();
-    document.getElementById("csv-pcdt").onclick = () => baixarCSV("pcdts_ceaf.csv", [["PCDT", ...ANOS_P], ...ord.map((x) => [x.t, ...ANOS_P.map((a) => v(x, a))])]);
+      ${cardWrap(`<div id="lista-pcdt-box"></div>`)}`;
+    listaPcdt(document.getElementById("lista-pcdt-box"));
   }
 
   function pgCondicao(c) {
@@ -790,7 +796,7 @@
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
-    const chave = parts[0] === "dep" ? "dep/" + (parts[1] || "").toUpperCase() : parts[0] || "";
+    const chave = parts[0] === "dep" ? "dep/" + (parts[1] || "").toUpperCase() : ["pcdt", "medicamento", "medicamentos", "condicao", "cesaf"].includes(parts[0]) ? "dep/DAF" : parts[0] || "";
     document.querySelectorAll("#abas a").forEach((a) => a.classList.toggle("on", a.dataset.aba === chave));
     if (!parts.length) pgInicio();
     else if (parts[0] === "busca") pgBusca(q.get("q") || "", q.get("tipo") || "Tudo");
