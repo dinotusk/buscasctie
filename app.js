@@ -78,7 +78,7 @@
   }
   function barras(pts, opts = {}) {
     const m = Math.max(...pts.map((p) => p[1] || 0)) || 1; const h = opts.h || 150;
-    return `<div class="barras" style="min-height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><div class="col"><i style="height:${Math.max(1, (v || 0) / m * 86)}%;background:${String(a).includes("*") ? "#9fb7c4" : (opts.cor || "#123552")}"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b></i></div><span>${esc(a)}</span></div>`).join("")}</div>`;
+    return `<div class="barras" style="min-height:${h + 46}px">${pts.map(([a, v]) => `<div class="barra"><div class="col"><i style="height:${Math.max(1, (v || 0) / m * 86)}%;background:${String(a).includes("*") ? "repeating-linear-gradient(135deg,#bfdde2 0 5px,#e2f0f2 5px 10px)" : "linear-gradient(180deg,#3fc1c4,#1f8796)"}" class="${String(a).includes("*") ? "parcial" : ""}"><b>${v == null ? "—" : (opts.fmt || n)(v)}</b></i></div><span>${esc(a)}</span></div>`).join("")}</div>`;
   }
   const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;

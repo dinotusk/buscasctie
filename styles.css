@@ -224,3 +224,13 @@ a{color:#0f6b78}
 .barra .col i{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
 .barra .col{align-self:stretch;width:100%}
 .tbl td:first-child a{white-space:nowrap}
+/* barras mais finas e leves */
+.barras{gap:18px}
+.barra .col i{max-width:38px;border-radius:7px 7px 2px 2px}
+.barra .col i.parcial{box-shadow:inset 0 0 0 1px #9fcbd2}
+.barra .col i b{font-size:11px;font-weight:700;color:#23475d}
+.ind-card .mini .barras{gap:12px;margin-top:10px}
+.ind-card .mini .barra .col i{max-width:20px;border-radius:5px 5px 1px 1px}
+.ind-card .mini .barra .col i b{font-size:9px;font-weight:600;color:#4b6676}
+.ind-card .mini .barra>span{font-size:10px}
+.ind-card .mini .barras{min-height:96px !important}
