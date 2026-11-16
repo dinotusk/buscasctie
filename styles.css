@@ -281,3 +281,9 @@ a{color:#0f6b78}
 .mb-var small{display:inline;font-size:10.5px;font-weight:600;opacity:.85;margin-left:4px}
 .mb-var.up{background:#e3f4ef;color:#11684f}.mb-var.down{background:#fdeae3;color:#b4542c}
 .mini2 .gb{width:100%;align-self:stretch}
+/* mini: sem escala lateral, valor curto na barra */
+.gb-mini{padding-left:0}
+.gb-mini .gb-linha span{display:none}
+.gb-mini .gb-col i{width:56%;max-width:30px}
+.gb-mini .gb-col i b{font-size:10.5px;font-weight:700;color:#23475d}
+.gb-mini .gb-col i.gb-par b{color:#6b8794;font-weight:600}
