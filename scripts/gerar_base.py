@@ -90,11 +90,20 @@ _pop.update({_chave.get((_n(m['municipio']), m['uf'])): m['pop'] for m in menor}
 municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c)] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
 assert sum(m[3] for m in municipios) == 27538 and sum(1 for m in municipios if m[3]) == 4983
 
+
+# ---- CEAF por PCDT (extração DAF com nomes dos protocolos, 22/09/2026; 2023-2025 idênticos à extração de 04/11/2026)
+_pc = collections.defaultdict(lambda: {'br': collections.defaultdict(lambda: [0, 0, 0, 0]), 'uf': collections.defaultdict(dict)})
+for r in csv.DictReader(open(P('ceaf_usuarios_por_pcdt_uf_ano_nomes.csv'), encoding='utf-8-sig')):
+    x = _pc[r['pcdt'].strip()]; a = r['ano_atendimento']; v = [int(r[k]) for k in ('qtd_pacientes', 'qtd_pacientes_grupo_1a', 'qtd_pacientes_grupo_1b', 'qtd_pacientes_grupo_2')]
+    x['br'][a] = [i + j for i, j in zip(x['br'][a], v)]
+    if a >= '2023': x['uf'][r['sigla_uf']][a] = v[0]
+pcdts = sorted([{'nome': k, 'br': dict(v['br']), 'uf': dict(v['uf'])} for k, v in _pc.items()], key=lambda x: -x['br'].get('2025', [0])[0])
+
 # ---- catálogo dos 100 indicadores + ligação com os dados da Busca
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
         'SCTIE-109': 'cond:Osteoporose', 'SCTIE-111': 'municipios', 'SCTIE-112': 'municipios_regiao', 'SCTIE-113': 'municipios_uf', 'SCTIE-114': 'farmacias', 'SCTIE-115': 'farmacias_municipio',
-        'SCTIE-033': 'ceaf:total', 'SCTIE-034': 'ceaf:1A', 'SCTIE-035': 'ceaf:1B', 'SCTIE-036': 'ceaf:2', 'SCTIE-039': 'ceaf_medicamento',
+        'SCTIE-033': 'ceaf:total', 'SCTIE-034': 'ceaf:1A', 'SCTIE-035': 'ceaf:1B', 'SCTIE-036': 'ceaf:2', 'SCTIE-039': 'ceaf_medicamento', 'SCTIE-037': 'ceaf_pcdt', 'SCTIE-038': 'ceaf_pcdt_uf',
         'SCTIE-043': 'cesaf:DOENÇA DE CHAGAS', 'SCTIE-044': 'cesaf:MALÁRIA', 'SCTIE-045': 'cesaf:SÍFILIS', 'SCTIE-047': 'cesaf:HANSENIASE', 'SCTIE-048': 'cesaf:INFLUENZA', 'SCTIE-049': 'cesaf:COVID-19',
         'SCTIE-013': 'decit:4.03', 'SCTIE-014': 'decit:4.01', 'SCTIE-018': 'decit:4.02',
         'SCTIE-002': 'dgits:DGITS_TEC', 'SCTIE-003': 'dgits:DGITS_REC', 'SCTIE-004': 'dgits:DGITS_CP', 'SCTIE-005': 'dgits:DGITS_CONTRIB', 'SCTIE-006': 'dgits:DGITS_PAC', 'SCTIE-062': 'dgits:DGITS_REL'}
@@ -103,6 +112,8 @@ indicadores = [{'id': r['indicador_id'], 'dep': r['departamento'], 'nome': r['in
                 'dado': DADO.get(r['indicador_id'])} for r in cat]
 for i in indicadores:
     if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'Boletim Farmácia Popular set/2026 (pessoas atendidas 2024–2026 e por UF).'
+    if i['id'] == 'SCTIE-037': i['situacao'] = 'com_dados'; i['obs'] = f'Usuários do CEAF por PCDT ({len(pcdts)} protocolos), 2020–2026, extração DAF de 22/09/2026.'
+    if i['id'] == 'SCTIE-038': i['situacao'] = 'com_dados'; i['obs'] = 'Usuários do CEAF por PCDT, ano e UF (2023–2026). Ver a página de cada PCDT.'
     if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
 
 FONTES = [
@@ -111,6 +122,7 @@ FONTES = [
  {'id': 'cadastro', 'nome': 'Cadastro de farmácias do PFPB', 'data': '12/11/2026'},
  {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês', 'data': '03/11/2026'},
  {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'data': '03/11/2026'},
+ {'id': 'pcdt', 'nome': 'Extração DAF · usuários do CEAF por PCDT', 'data': '22/09/2026'},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF', 'data': 'jul–set/2026'},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'data': '2022–2025'},
  {'id': 'siplam', 'nome': 'Monitoramento SIPLAM · DECIT', 'data': 'até set/2026'},
@@ -118,7 +130,7 @@ FONTES = [
  {'id': 'geoportal', 'nome': 'Geoportal do DF · 37 Regiões Administrativas', 'data': '2026'}]
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
 base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios': municipios, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
+        'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 open(OUT, 'w', encoding='utf-8').write('/* Busca SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
