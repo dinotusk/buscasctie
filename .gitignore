@@ -1,0 +1,3 @@
+# Base com dados reais de uso interno: não versionar em repositório público
+data/base.js
+__pycache__/

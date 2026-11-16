@@ -1,17 +1,35 @@
-# Busca SCTIE — Demonstração
+# Busca SCTIE
 
-Protótipo independente e responsivo de busca por indicadores, gráficos e medicamentos da SCTIE, inspirado no Painel Modelo 03.
+Site de consulta para uso interno da Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde (SCTIE/MS). Busca por estado, indicador, medicamento do CEAF, programa ou município, e cada página traz a **leitura gerencial** (perguntas e respostas calculadas a partir dos dados), mapa do Brasil por UF, fontes e botão para montar relatório (imprimir/PDF ou CSV).
 
-## Uso
+Não usa Superset nem servidor: são arquivos estáticos (`index.html`, `app.js`, `styles.css`) que leem `data/base.js`.
 
-Abra `index.html` no navegador ou publique o repositório em um serviço de hospedagem estática (como Vercel). Não requer build, dependências, banco de dados ou credenciais.
+## Dados
 
-## Funcionalidades
+- `data/base.js`: base **real**, gerada localmente. **Não vai para o Git** (está no `.gitignore`).
+- `data/base.exemplo.js`: base com **números fictícios**, usada só quando `base.js` não existe. O site mostra o aviso “DADOS FICTÍCIOS DE EXEMPLO”.
 
-- Busca por termos com normalização de acentos.
-- Filtros por tipo e departamento.
-- Cartões com gráficos ilustrativos, valores fictícios e prévia das ações.
-- Links compartilháveis por parâmetros na URL.
-- Layout responsivo e elementos básicos de acessibilidade.
+### Atualizar a base
 
-**Atenção:** todos os dados e números são de demonstração. Os botões mostram uma prévia em vez de redirecionar para o Superset. A integração real requer catálogo validado, IDs de gráficos e URLs autorizadas. O projeto não modifica nem consulta o painel oficial.
+1. Coloque os arquivos de fonte numa pasta (fora do repositório): consulta da leitura gerencial, CEAF por UF e por medicamento, cadastro de medicamentos, metas DECIT/SIPLAM, cruzamento dos 100 indicadores, `boletim_pfpb.json`, `dados_uf.py`, RAs do DF e o mapa `brasil_uf_svg.json`.
+2. Rode:
+
+   ```bash
+   python3 scripts/gerar_base.py /caminho/da/pasta_fontes data/base.js
+   ```
+
+3. Abra `index.html` no navegador. Datas, números e textos da leitura gerencial se atualizam sozinhos.
+
+## Logo
+
+Coloque o logo do SUS em `assets/logo-sus.png`. Sem o arquivo, o site funciona normalmente e mostra só a assinatura “Ministério da Saúde”.
+
+## Cuidados de leitura
+
+- Pessoas distintas por período: não somar meses, anos, grupos ou UFs.
+- CEAF por UF: RJ, GO e SP têm linhas em conflito na origem em alguns anos; o site usa a maior e marca “a conferir”.
+- 2026 é parcial.
+
+## Créditos
+
+Mapa dos estados: [SVG Maps · @svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (Victor Cazanave), licença CC BY 4.0.

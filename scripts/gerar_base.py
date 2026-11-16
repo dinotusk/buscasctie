@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Gera data/base.js (window.BASE) a partir dos arquivos conferidos do projeto.
+Uso: python3 scripts/gerar_base.py <pasta_fontes> <saida.js>
+A pasta de fontes deve conter os arquivos listados em FONTES (ver README)."""
+import sys, os, csv, json, re, collections, unicodedata
+SRC, OUT = sys.argv[1], sys.argv[2]
+P = lambda n: os.path.join(SRC, n)
+def norm(s): return unicodedata.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode().lower()
+
+UFN = {'AC': 'Acre', 'AL': 'Alagoas', 'AM': 'Amazonas', 'AP': 'Amapá', 'BA': 'Bahia', 'CE': 'Ceará', 'DF': 'Distrito Federal', 'ES': 'Espírito Santo', 'GO': 'Goiás', 'MA': 'Maranhão',
+       'MG': 'Minas Gerais', 'MS': 'Mato Grosso do Sul', 'MT': 'Mato Grosso', 'PA': 'Pará', 'PB': 'Paraíba', 'PE': 'Pernambuco', 'PI': 'Piauí', 'PR': 'Paraná', 'RJ': 'Rio de Janeiro',
+       'RN': 'Rio Grande do Norte', 'RO': 'Rondônia', 'RR': 'Roraima', 'RS': 'Rio Grande do Sul', 'SC': 'Santa Catarina', 'SE': 'Sergipe', 'SP': 'São Paulo', 'TO': 'Tocantins'}
+REG = {'Norte': ['AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO'], 'Nordeste': ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'], 'Centro-Oeste': ['DF', 'GO', 'MS', 'MT'], 'Sudeste': ['ES', 'MG', 'RJ', 'SP'], 'Sul': ['PR', 'RS', 'SC']}
+UFR = {u: r for r, us in REG.items() for u in us}
+
+# ---- consulta SQL Lab (13/11/2026)
+B = collections.defaultdict(list)
+for r in csv.DictReader(open(P('consulta_leitura_gerencial_20261113.csv'), encoding='utf-8')): B[r['bloco']].append(r)
+uf = {u: {'sigla': u, 'nome': UFN[u], 'regiao': UFR[u]} for u in UFN}
+for r in B['G_UF']:
+    c, t = map(int, r['c3'].split('/'))
+    uf[r['c1']].update({'pop': int(r['c2']), 'farmacias': int(float(r['valor'])), 'mun_com_farmacia': c, 'mun_total': t})
+
+# ---- boletim por UF (pessoas 2022/2025, absorventes 2026)
+sys.path.insert(0, SRC); from dados_uf import PFPB, ABS26
+for u, (a, b) in PFPB.items(): uf[u].update({'pfpb_2022': a, 'pfpb_2025': b, 'abs_2026': ABS26[u]})
+
+# ---- CEAF por UF (Drive: ceaf_usuarios_uf_ano.csv); linhas duplicadas = conflito na origem
+ceaf_uf = collections.defaultdict(list)
+for r in csv.DictReader(open(P('ceaf_usuarios_uf_ano.csv'), encoding='utf-8'), delimiter=';'):
+    ceaf_uf[(r['SG_UF'], r['NU_ANO_ATENDIMENTO'])].append(r)
+for (u, a), rs in ceaf_uf.items():
+    r = max(rs, key=lambda x: int(x['QT_PACIENTE']))
+    uf[u].setdefault('ceaf', {})[a] = {'total': int(r['QT_PACIENTE']), '1A': int(r['QT_PACIENTE_GRUPO_1A']), '1B': int(r['QT_PACIENTE_GRUPO_1B']), '2': int(r['QT_PACIENTE_GRUPO_2']),
+                                       'conflito': len(rs) > 1, 'linhas_origem': [int(x['QT_PACIENTE']) for x in rs]}
+ceaf_br = {r['NU_ANO_ATENDIMENTO']: {'total': int(r['QT_PACIENTE']), '1A': int(r['QT_PACIENTE_GRUPO_1A']), '1B': int(r['QT_PACIENTE_GRUPO_1B']), '2': int(r['QT_PACIENTE_GRUPO_2'])}
+           for r in csv.DictReader(open(P('ceaf_usuarios_brasil_ano.csv'), encoding='utf-8'), delimiter=';')}
+
+# ---- CEAF por medicamento (Drive)
+cad = {r['CO_SEQ_PRODUTO'].strip(): r for r in csv.DictReader(open(P('ceaf_cadastro_medicamentos_grupos.csv'), encoding='utf-8'), delimiter=';')}
+meds = collections.defaultdict(dict)
+for r in csv.DictReader(open(P('ceaf_medicamento_brasil_ano.csv'), encoding='utf-8'), delimiter=';'):
+    meds[r['CO_MEDICAMENTO']][r['NU_ANO_ATENDIMENTO']] = int(r['QT_PACIENTE'])
+medicamentos = []
+for c, s in meds.items():
+    k = cad[c]; nome = re.sub(r'\s+GRUPO\s+[12](\.[AB])?\s*$', '', k['NO_PRODUTO'].strip())
+    medicamentos.append({'codigo': c, 'nome': nome, 'grupo': k['DS_GRUPO_FINANCIAMENTO'].replace('GRUPO ', 'Grupo ').replace('.', ''), 'catmat': k['NU_CATMAT'], 'serie': s})
+medicamentos.sort(key=lambda m: -m['serie'].get('2025', 0))
+
+# ---- municípios (alertas) e DF
+sem = [{'municipio': r['c2'], 'uf': r['c1'], 'ibge': r['c3'], 'pop': int(float(r['valor']))} for r in B['H_SEM_FARMACIA']]
+menor = [{'municipio': r['c2'], 'uf': r['c1'], 'pop': int(r['c3']), 'taxa': round(float(r['valor']), 2)} for r in B['I_MENOR_TAXA_100MIL_HAB']]
+df_ras = json.load(open(P('df_ativas_por_ra_contagem.json'), encoding='utf-8'))
+
+# ---- séries nacionais
+pfpb_mensal = sorted(([r['c2'][:7], int(float(r['valor']))] for r in B['F_PFPB_MES']))
+dg = collections.defaultdict(dict)
+for r in B['E_DGITS']:
+    if r['valor'] and r['c1'].startswith('DGITS_'): dg[r['c1']][r['c2']] = int(float(r['valor']))
+cesaf = collections.defaultdict(dict)
+for r in B['C_CESAF']: cesaf[r['c2']]['tratamentos' if r['c1'].startswith('Trat') else 'unidades'] = round(float(r['valor']), 1)
+for r in B['D_CESAF_ITENS']:
+    if r['c1'].startswith('Trat'): cesaf[r['c2']]['medicamentos'] = int(r['c3'])
+decit = collections.defaultdict(dict)
+for r in csv.DictReader(open(P('decit_siplam_metas_401_402_403_20261111.csv'), encoding='utf-8')):
+    decit[r['codigo_meta']][r['ano']] = {'previsto': float(r['previsto_cumulativo']), 'realizado': float(r['realizado_cumulativo']) if r['realizado_cumulativo'] else None}
+    decit[r['codigo_meta']]['indicador'] = r['indicador']
+
+# Boletim Farmácia Popular · setembro/2026 (extração 08/10/2026); 2026 parcial até setembro
+BOL = json.load(open(P('boletim_pfpb.json'), encoding='utf-8'))
+
+# ---- catálogo dos 100 indicadores + ligação com os dados da Busca
+cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
+DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
+        'SCTIE-109': 'cond:Osteoporose', 'SCTIE-111': 'municipios', 'SCTIE-112': 'municipios_regiao', 'SCTIE-113': 'municipios_uf', 'SCTIE-114': 'farmacias', 'SCTIE-115': 'farmacias_municipio',
+        'SCTIE-033': 'ceaf:total', 'SCTIE-034': 'ceaf:1A', 'SCTIE-035': 'ceaf:1B', 'SCTIE-036': 'ceaf:2', 'SCTIE-039': 'ceaf_medicamento',
+        'SCTIE-043': 'cesaf:DOENÇA DE CHAGAS', 'SCTIE-044': 'cesaf:MALÁRIA', 'SCTIE-045': 'cesaf:SÍFILIS', 'SCTIE-047': 'cesaf:HANSENIASE', 'SCTIE-048': 'cesaf:INFLUENZA', 'SCTIE-049': 'cesaf:COVID-19',
+        'SCTIE-013': 'decit:4.03', 'SCTIE-014': 'decit:4.01', 'SCTIE-018': 'decit:4.02',
+        'SCTIE-002': 'dgits:DGITS_TEC', 'SCTIE-003': 'dgits:DGITS_REC', 'SCTIE-004': 'dgits:DGITS_CP', 'SCTIE-005': 'dgits:DGITS_CONTRIB', 'SCTIE-006': 'dgits:DGITS_PAC', 'SCTIE-062': 'dgits:DGITS_REL'}
+SIT = {'Com gráfico': 'com_dados', 'Parcial / a confirmar': 'parcial', 'Sem gráfico': 'sem_dados'}
+indicadores = [{'id': r['indicador_id'], 'dep': r['departamento'], 'nome': r['indicador'], 'situacao': SIT[r['situacao_no_painel']], 'obs': r['onde_ou_observacao'],
+                'dado': DADO.get(r['indicador_id'])} for r in cat]
+for i in indicadores:
+    if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'Boletim Farmácia Popular set/2026 (pessoas atendidas 2024–2026 e por UF).'
+    if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
+
+FONTES = [
+ {'id': 'boletim', 'nome': 'Boletim Farmácia Popular · setembro/2026', 'data': 'extração 08/10/2026'},
+ {'id': 'lista', 'nome': 'Lista de farmácias participantes · gov.br', 'data': '02/10/2026'},
+ {'id': 'cadastro', 'nome': 'Cadastro de farmácias do PFPB', 'data': '12/11/2026'},
+ {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês', 'data': '03/11/2026'},
+ {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'data': '03/11/2026'},
+ {'id': 'cesaf', 'nome': 'Planilha de envios CESAF', 'data': 'jul–set/2026'},
+ {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'data': '2022–2025'},
+ {'id': 'siplam', 'nome': 'Monitoramento SIPLAM · DECIT', 'data': 'até set/2026'},
+ {'id': 'ibge', 'nome': 'População IBGE (estimativa)', 'data': '01/07/2026'},
+ {'id': 'geoportal', 'nome': 'Geoportal do DF · 37 Regiões Administrativas', 'data': '2026'}]
+mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
+base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
+        'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
+        'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
+os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
+open(OUT, 'w', encoding='utf-8').write('/* Busca SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print('ok', OUT, os.path.getsize(OUT), 'bytes | UFs', len(uf), '| medicamentos', len(medicamentos), '| indicadores', len(indicadores),
+      '| conflitos CEAF', sum(1 for u in uf.values() for a in u.get('ceaf', {}).values() if a['conflito']))
