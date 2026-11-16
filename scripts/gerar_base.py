@@ -187,6 +187,28 @@ if os.path.exists(P('aquisicoes_totais.csv')):
     _tot = sum(y['valor'] for y in aquis['ano'].values()); _tm = sum(sum(m[1].values()) for m in aquis['meds'])
     print(f'aquisições: R$ {_tot/1e9:.2f} bi; soma por medicamento R$ {_tm/1e9:.2f} bi; {len(aquis["meds"])} medicamentos; {aquis["n_fornecedores"]} fornecedores')
 
+
+# ---- liga medicamentos do CEAF às compras centralizadas (mesmo princípio ativo + dose; senão só princípio ativo)
+if aquis:
+    _nm = lambda x: re.sub(r'\s+', ' ', ''.join(c for c in unicodedata.normalize('NFD', x.upper()) if unicodedata.category(c) != 'Mn'))
+    def _ch(x):
+        m = re.match(r'([A-Z +\-]+?)\s*,?\s*([\d.,]+)\s*(MG/ML|MCG|MG|UI|G|ML|%)', _nm(x))
+        return (m.group(1).strip(' ,+-'), m.group(2).replace('.', '').replace(',', '.').rstrip('0').rstrip('.'), m.group(3)) if m else None
+    def _pr(x):
+        m = re.match(r'([A-Z][A-Z \-+]*?)\s*[,(]?\s*\d', _nm(x)); return (m.group(1) if m else _nm(x).split(',')[0]).strip(' ,+-')
+    _ex, _pp = collections.defaultdict(list), collections.defaultdict(list)
+    for m in aquis['meds']:
+        if _ch(m[0]): _ex[_ch(m[0])].append(m)
+        _pp[_pr(m[0])].append(m)
+    for med in medicamentos:
+        lst, tipo = _ex.get(_ch(med['nome'])), 'exata'
+        if not lst: lst, tipo = _pp.get(_pr(med['nome'])), 'principio'
+        if lst:
+            v = collections.Counter()
+            for m in lst: v.update(m[1])
+            med['compra'] = {'tipo': tipo, 'itens': [m[0] for m in lst][:8], 'v': dict(v), 'q': sum(m[2] for m in lst), 'pdp': int(any(m[5] for m in lst)), 'lab': int(any(m[4] for m in lst)), 'un': sorted({u for m in lst for u in m[3]})}
+    print('medicamentos do CEAF com compra centralizada:', sum(1 for m in medicamentos if m.get('compra', {}).get('tipo') == 'exata'), 'exatos,', sum(1 for m in medicamentos if m.get('compra', {}).get('tipo') == 'principio'), 'por princípio ativo')
+
 # ---- catálogo dos 100 indicadores + ligação com os dados do Painel
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
