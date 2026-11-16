@@ -120,7 +120,7 @@ for r in csv.DictReader(open(P('ceaf_pcdt_medicamento_brasil_ano.csv'), encoding
     pm = m.setdefault('pcdt', {}).setdefault(nm, {}); pm[a] = pm.get(a, 0) + q
     mp = _pcdt_by[nm].setdefault('med', {}).setdefault(m['codigo'], {}); mp[a] = mp.get(a, 0) + q
 
-# ---- catálogo dos 100 indicadores + ligação com os dados da Busca
+# ---- catálogo dos 100 indicadores + ligação com os dados do Painel
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
         'SCTIE-109': 'cond:Osteoporose', 'SCTIE-111': 'municipios', 'SCTIE-112': 'municipios_regiao', 'SCTIE-113': 'municipios_uf', 'SCTIE-114': 'farmacias', 'SCTIE-115': 'farmacias_municipio',
@@ -135,7 +135,7 @@ for i in indicadores:
     if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'Boletim Farmácia Popular set/2026 (pessoas atendidas 2024–2026 e por UF).'
     if i['id'] == 'SCTIE-037': i['situacao'] = 'com_dados'; i['obs'] = f'Usuários do CEAF por PCDT ({len(pcdts)} protocolos), 2020–2026, extração DAF de 22/09/2026.'
     if i['id'] == 'SCTIE-038': i['situacao'] = 'com_dados'; i['obs'] = 'Usuários do CEAF por PCDT, ano e UF (2023–2026). Ver a página de cada PCDT.'
-    if i['id'] == 'SCTIE-041': i['dado'] = 'ceaf_pcdt_med'; i['obs'] = 'Usuários por PCDT e medicamento, Brasil, 2023–2026 (página de cada PCDT e de cada medicamento). Por UF ainda não incluído na Busca.'
+    if i['id'] == 'SCTIE-041': i['dado'] = 'ceaf_pcdt_med'; i['obs'] = 'Usuários por PCDT e medicamento, Brasil, 2023–2026 (página de cada PCDT e de cada medicamento). Por UF ainda não incluído no Painel.'
     if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
 
 FONTES = [
@@ -155,6 +155,6 @@ base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONT
         'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
-open(OUT, 'w', encoding='utf-8').write('/* Busca SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
+open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('ok', OUT, os.path.getsize(OUT), 'bytes | UFs', len(uf), '| medicamentos', len(medicamentos), '| indicadores', len(indicadores),
       '| conflitos CEAF', sum(1 for u in uf.values() for a in u.get('ceaf', {}).values() if a['conflito']))

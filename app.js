@@ -1,5 +1,5 @@
 "use strict";
-/* Busca SCTIE · site estático. Lê window.BASE (data/base.js) e monta as páginas por endereço (#/...). */
+/* Painel SCTIE · site estático. Lê window.BASE (data/base.js) e monta as páginas por endereço (#/...). */
 (function () {
   const B = window.BASE;
   const main = document.getElementById("conteudo");
@@ -482,7 +482,7 @@
     filtros(null, ""); const uf = q.get("uf"); let itens = cesta();
     if (uf && B.uf[uf] && !itens.some((c) => c.k === "uf|" + uf)) itens = [{ k: "uf|" + uf, rot: "Lugar · " + B.uf[uf].nome }, ...itens];
     const linhas = itens.flatMap((c) => linhaRelatorio(c.k));
-    const titulo = uf && B.uf[uf] ? `${B.uf[uf].nome} · assistência farmacêutica` : "Relatório Busca SCTIE";
+    const titulo = uf && B.uf[uf] ? `${B.uf[uf].nome} · assistência farmacêutica` : "Relatório Painel SCTIE";
     const leit = uf && B.uf[uf] ? (() => { const tmp = document.createElement("div"); const keep = main.innerHTML; pgUF(uf); const qa = main.querySelectorAll(".qa"); const txt = [...qa].slice(0, 4).map((e) => `<li><b>${e.querySelector(".q").textContent}:</b> ${e.querySelector(".a").innerHTML} ${e.querySelector(".e") ? e.querySelector(".e").innerHTML : ""}</li>`).join(""); main.innerHTML = keep; return txt; })() : "";
     main.innerHTML = `<div class="trilha nao-imprime"><a href="#/">Início</a> › Relatório</div><div class="rel-grid">
       <aside class="card nao-imprime"><div class="kind"><span>ITENS DO RELATÓRIO</span></div>${itens.length ? `<ul class="itens">${itens.map((c) => `<li>${esc(c.rot)} <button class="link" data-rem="${esc(c.k)}">remover</button></li>`).join("")}</ul>` : `<p class="e">Nenhum item. Use os botões “+ Relatório” nas páginas, ou abra o relatório de um estado.</p>`}
@@ -493,7 +493,7 @@
         <p class="rodape-doc">Fontes: ${B.fontes.map((f) => esc(f.nome)).join("; ")}. Pessoas podem ser atendidas em mais de uma UF; não somar meses, grupos ou UFs.</p></article></div>`;
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => { salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota(); }));
     const l = document.getElementById("rel-limpar"); if (l) l.onclick = () => { salvarCesta([]); rota(); };
-    document.getElementById("rel-csv").onclick = () => baixarCSV("relatorio_busca_sctie.csv", [["Indicador", "Valor", "Brasil", "Fonte"], ...linhas.map((r) => r.map((c) => String(c).replace(/<[^>]+>/g, "")))]);
+    document.getElementById("rel-csv").onclick = () => baixarCSV("relatorio_painel_sctie.csv", [["Indicador", "Valor", "Brasil", "Fonte"], ...linhas.map((r) => r.map((c) => String(c).replace(/<[^>]+>/g, "")))]);
   }
 
   function pgFontes() {
@@ -502,7 +502,7 @@
       ${cardWrap(tabela(["Fonte", "Referência"], B.fontes.map((f) => [esc(f.nome), esc(f.data)])))}
       ${cardWrap(`<div class="kind"><span>CUIDADOS DE LEITURA</span></div><ul class="cuidados">
         <li>Pessoas distintas por período: não somar meses, anos, grupos ou estados.</li>
-        <li>CEAF por UF: RJ, GO e SP têm linhas em conflito na origem em alguns anos; a Busca usa a maior e marca “a conferir”.</li>
+        <li>CEAF por UF: RJ, GO e SP têm linhas em conflito na origem em alguns anos; o Painel usa a maior e marca “a conferir”.</li>
         <li>2026 é parcial em todas as séries anuais.</li>
         <li>Farmácias participantes incluem credenciadas sem funcionamento; farmácias ativas: ${n(B.boletim.farmacias_ativas_2026)} (Boletim set/2026).</li>
         <li>Presença de farmácia não equivale a acesso ou disponibilidade de medicamento.</li>
