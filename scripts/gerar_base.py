@@ -87,6 +87,14 @@ for i, r in enumerate(openpyxl.load_workbook(P('participantes_02102026.xlsx'), r
     else: _semcod.append(k)
 assert not _semcod, _semcod
 _pop = {m['ibge']: m['pop'] for m in sem if m.get('ibge')}
+# população de todos os municípios, se o CSV do SQL Lab estiver na pasta de fontes (scripts/consulta_populacao_municipios.sql)
+if os.path.exists(P('populacao_municipios.csv')):
+    _txt = open(P('populacao_municipios.csv'), encoding='utf-8-sig').read(); _sep = ';' if _txt.split('\n', 1)[0].count(';') > _txt.split('\n', 1)[0].count(',') else ','
+    for r in csv.DictReader(_txt.splitlines(), delimiter=_sep):
+        c = str(r.get('codigo_ibge', '')).strip().split('.')[0]
+        if len(c) == 6: c = next((k for k, _, _ in _mun if k[:6] == c), c)
+        if r.get('populacao') not in (None, ''): _pop[c] = int(float(str(r['populacao']).replace(',', '.')))
+    print('população municipal:', len(_pop), 'municípios')
 _pop.update({_chave.get((_n(m['municipio']), m['uf'])): m['pop'] for m in menor})
 municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c), *_ll[c]] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
 assert sum(m[3] for m in municipios) == 27538 and sum(1 for m in municipios if m[3]) == 4983
