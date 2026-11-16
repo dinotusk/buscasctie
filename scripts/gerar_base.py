@@ -99,6 +99,26 @@ for r in csv.DictReader(open(P('ceaf_usuarios_por_pcdt_uf_ano_nomes.csv'), encod
     if a >= '2023': x['uf'][r['sigla_uf']][a] = v[0]
 pcdts = sorted([{'nome': k, 'br': dict(v['br']), 'uf': dict(v['uf'])} for k, v in _pc.items()], key=lambda x: -x['br'].get('2025', [0])[0])
 
+
+# ---- medicamentos: por UF (04/11/2026), por faixa etária (22/09/2026) e ligação PCDT × medicamento (04/11/2026)
+_med = {m['codigo']: m for m in medicamentos}
+for r in csv.DictReader(open(P('ceaf_medicamento_uf_ano.csv'), encoding='utf-8-sig'), delimiter=';'):
+    m = _med.get(r['CO_MEDICAMENTO'])
+    if m and r['SG_UF'] in uf: m.setdefault('uf', {}).setdefault(r['SG_UF'], {})[r['NU_ANO_ATENDIMENTO']] = int(r['QT_PACIENTE'])
+_nn = lambda x: re.sub(r'\s+', ' ', ''.join(c for c in unicodedata.normalize('NFD', x.upper()) if unicodedata.category(c) != 'Mn')).strip()
+_cad_nome = {_nn(r['NO_PRODUTO']): r['CO_SEQ_PRODUTO'] for r in csv.DictReader(open(P('ceaf_cadastro_medicamentos_grupos.csv'), encoding='utf-8'), delimiter=';')}
+for r in csv.DictReader(open(P('ceaf_produto_faixa_etaria_ano.csv'), encoding='utf-8-sig')):
+    m = _med.get(_cad_nome.get(_nn(r['produto']), ''))
+    if m and r['ano_atendimento'] == '2025': m.setdefault('faixa', {})[r['faixa_etaria'].replace(' Anos', '').replace(' Ano', '')] = int(r['qtd_pacientes'])
+_cod_pcdt = json.load(open(P('ceaf_pcdt_codigo_nome.json'), encoding='utf-8'))
+_pcdt_by = {x['nome']: x for x in pcdts}
+for r in csv.DictReader(open(P('ceaf_pcdt_medicamento_brasil_ano.csv'), encoding='utf-8-sig'), delimiter=';'):
+    nm = _cod_pcdt.get(r['CO_PCDT']); m = _med.get(r['CO_MEDICAMENTO'])
+    if not nm or not m or nm not in _pcdt_by: continue
+    a = r['NU_ANO_ATENDIMENTO']; q = int(r['QT_PACIENTE'])
+    pm = m.setdefault('pcdt', {}).setdefault(nm, {}); pm[a] = pm.get(a, 0) + q
+    mp = _pcdt_by[nm].setdefault('med', {}).setdefault(m['codigo'], {}); mp[a] = mp.get(a, 0) + q
+
 # ---- catálogo dos 100 indicadores + ligação com os dados da Busca
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
@@ -114,6 +134,7 @@ for i in indicadores:
     if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'Boletim Farmácia Popular set/2026 (pessoas atendidas 2024–2026 e por UF).'
     if i['id'] == 'SCTIE-037': i['situacao'] = 'com_dados'; i['obs'] = f'Usuários do CEAF por PCDT ({len(pcdts)} protocolos), 2020–2026, extração DAF de 22/09/2026.'
     if i['id'] == 'SCTIE-038': i['situacao'] = 'com_dados'; i['obs'] = 'Usuários do CEAF por PCDT, ano e UF (2023–2026). Ver a página de cada PCDT.'
+    if i['id'] == 'SCTIE-041': i['dado'] = 'ceaf_pcdt_med'; i['obs'] = 'Usuários por PCDT e medicamento, Brasil, 2023–2026 (página de cada PCDT e de cada medicamento). Por UF ainda não incluído na Busca.'
     if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
 
 FONTES = [
@@ -122,7 +143,7 @@ FONTES = [
  {'id': 'cadastro', 'nome': 'Cadastro de farmácias do PFPB', 'data': '12/11/2026'},
  {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês', 'data': '03/11/2026'},
  {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'data': '03/11/2026'},
- {'id': 'pcdt', 'nome': 'Extração DAF · usuários do CEAF por PCDT', 'data': '22/09/2026'},
+ {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'data': '22/09/2026'},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF', 'data': 'jul–set/2026'},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'data': '2022–2025'},
  {'id': 'siplam', 'nome': 'Monitoramento SIPLAM · DECIT', 'data': 'até set/2026'},
