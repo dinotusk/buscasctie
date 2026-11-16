@@ -146,6 +146,47 @@ if os.path.exists(P('cesaf_gaia_3tri26.xlsx')):
         assert abs(tu - v['unidades']) < 1, (prog, tu, v['unidades'])
     print('CESAF detalhado: confere com os totais;', len(cesaf_det['med']), 'medicamentos,', len(cesaf_det['uf']), 'UFs')
 
+
+# ---- aquisições centralizadas de medicamentos (ComprasGov · painel de Aquisições, SQL Lab 16/11/2026)
+aquis = None
+if os.path.exists(P('aquisicoes_totais.csv')):
+    _t = open(P('aquisicoes_totais.csv'), encoding='utf-8-sig').read(); _sp = ';' if _t.split('\n', 1)[0].count(';') > _t.split('\n', 1)[0].count(',') else ','
+    _R = list(csv.DictReader(_t.splitlines(), delimiter=_sp)); _f = lambda x: float(x or 0)
+    aquis = {'anos': sorted({r['c1'] for r in _R}), 'ano': {}, 'unidade': {}, 'modalidade': {}, 'itens_sctie': {}, 'meds': [], 'forn': [], 'pdp': {}}
+    _ok = lambda u: re.fullmatch(r"[A-Z]+\|[A-Z]+", u or '')
+    for r in _R:
+        if r['bloco'] != 'A_ANO_UNIDADE': continue
+        a, fl = r['c1'], dict(x.split('=') for x in r['c4'].split('|')); v, q = _f(r['valor']), _f(r['quantidade'])
+        y = aquis['ano'].setdefault(a, {'valor': 0, 'qtd': 0, 'labof': 0, 'labof_qtd': 0, 'pdp': 0, 'pdp_qtd': 0, 'inconsistente': 0, 'sem_unidade': 0})
+        y['valor'] += v; y['qtd'] += q; y['labof'] += v if fl.get('labof') == '1' else 0; y['pdp'] += v if fl.get('pdp') == '1' else 0
+        y['labof_qtd'] += q if fl.get('labof') == '1' else 0; y['pdp_qtd'] += q if fl.get('pdp') == '1' else 0
+        y['inconsistente'] += v if fl.get('inc') == '1' else 0; y['sem_unidade'] += 0 if _ok(r['c2']) else v
+        un = r['c2'] if _ok(r['c2']) else 'Não informada|—'; aquis['unidade'].setdefault(un, {}).setdefault(a, 0); aquis['unidade'][un][a] += v
+        mo = r['c3'] or 'Não informada'; aquis['modalidade'].setdefault(mo, {}).setdefault(a, 0); aquis['modalidade'][mo][a] += v
+    _meds = {}
+    for r in _R:
+        if r['bloco'] != 'B_MEDICAMENTO': continue
+        a, un = r['c1'], r['c2']
+        if un in ('CGAFB', 'CGCEAF', 'CGAFME'): aquis['itens_sctie'].setdefault(un, {}).setdefault(a, 0); aquis['itens_sctie'][un][a] += int(_f(r['itens']))
+        m = _meds.setdefault(r['c3'], {'v': {}, 'q': 0, 'un': set(), 'lab': 0, 'pdp': 0}); m['v'][a] = m['v'].get(a, 0) + _f(r['valor']); m['q'] += _f(r['quantidade'])
+        if un: m['un'].add(un)
+        m['lab'] |= 'labof=1' in r['c4']; m['pdp'] |= 'pdp=1' in r['c4']
+    aquis['meds'] = sorted([[k, {a: round(x) for a, x in m['v'].items()}, round(m['q']), sorted(m['un']), int(m['lab']), int(m['pdp'])] for k, m in _meds.items() if k], key=lambda x: -sum(x[1].values()))
+    _fo = {}
+    for r in _R:
+        if r['bloco'] != 'C_FORNECEDOR': continue
+        fo = _fo.setdefault(r['c2'] or 'Não informado', {'v': {}, 'lab': 0}); fo['v'][r['c1']] = fo['v'].get(r['c1'], 0) + _f(r['valor']); fo['lab'] |= r['c3'] == 'Laboratório Oficial'
+    aquis['forn'] = sorted([[k, {a: round(x) for a, x in f_['v'].items()}, int(f_['lab'])] for k, f_ in _fo.items()], key=lambda x: -sum(x[1].values()))[:60]
+    aquis['n_fornecedores'] = len(_fo)
+    for r in _R:
+        if r['bloco'] == 'D_PDP': aquis['pdp'].setdefault(r['c2'], {})[r['c1']] = [round(_f(r['valor'])), round(_f(r['quantidade']))]
+    for a, y in aquis['ano'].items():
+        for k in y: y[k] = round(y[k])
+    aquis['unidade'] = {k: {a: round(x) for a, x in v.items()} for k, v in aquis['unidade'].items()}
+    aquis['modalidade'] = {k: {a: round(x) for a, x in v.items()} for k, v in aquis['modalidade'].items()}
+    _tot = sum(y['valor'] for y in aquis['ano'].values()); _tm = sum(sum(m[1].values()) for m in aquis['meds'])
+    print(f'aquisições: R$ {_tot/1e9:.2f} bi; soma por medicamento R$ {_tm/1e9:.2f} bi; {len(aquis["meds"])} medicamentos; {aquis["n_fornecedores"]} fornecedores')
+
 # ---- catálogo dos 100 indicadores + ligação com os dados do Painel
 cat = list(csv.DictReader(open(P('CRUZAMENTO_100_INDICADORES_PAINEL_20261113.csv'), encoding='utf-8-sig'), delimiter=';'))
 DADO = {'SCTIE-102': 'pfpb_pessoas', 'SCTIE-104': 'absorventes', 'SCTIE-105': 'cond:Asma', 'SCTIE-106': 'cond:Contracepção', 'SCTIE-107': 'cond:Diabetes', 'SCTIE-108': 'cond:Hipertensão',
@@ -162,6 +203,11 @@ for i in indicadores:
     if i['id'] == 'SCTIE-037': i['situacao'] = 'com_dados'; i['obs'] = f'Usuários do CEAF por PCDT ({len(pcdts)} protocolos), 2020–2026, extração DAF de 22/09/2026.'
     if i['id'] == 'SCTIE-038': i['situacao'] = 'com_dados'; i['obs'] = 'Usuários do CEAF por PCDT, ano e UF (2023–2026). Ver a página de cada PCDT.'
     if i['id'] == 'SCTIE-041': i['dado'] = 'ceaf_pcdt_med'; i['obs'] = 'Usuários por PCDT e medicamento, Brasil, 2023–2026 (página de cada PCDT e de cada medicamento). Por UF ainda não incluído no Painel.'
+    if aquis and i['id'] in ('SCTIE-024', 'SCTIE-025', 'SCTIE-026'):
+        i['situacao'] = 'com_dados'; i['dado'] = 'aq:' + {'SCTIE-024': 'CGAFB', 'SCTIE-025': 'CGCEAF', 'SCTIE-026': 'CGAFME'}[i['id']]
+        i['obs'] = 'Itens distintos comprados pela unidade da SCTIE (painel de Aquisições, ComprasGov), por ano de assinatura. Conferir com a área.'
+    if aquis and i['id'] == 'SCTIE-118':
+        i['situacao'] = 'parcial'; i['dado'] = 'aq:pdp'; i['obs'] = 'Participação no valor das compras de itens marcados como PDP (painel de Aquisições). A ficha pede produtos PDP em fase III: conferir com o DECIS.'
     if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
 
 FONTES = [
@@ -171,6 +217,7 @@ FONTES = [
  {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês', 'data': '03/11/2026'},
  {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'data': '03/11/2026'},
  {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'data': '22/09/2026'},
+ {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas · ComprasGov', 'data': 'SQL Lab 16/11/2026'},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF', 'data': 'jul–set/2026'},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'data': '2022–2025'},
  {'id': 'siplam', 'nome': 'Monitoramento SIPLAM · DECIT', 'data': 'até set/2026'},
@@ -178,7 +225,7 @@ FONTES = [
  {'id': 'geoportal', 'nome': 'Geoportal do DF · 37 Regiões Administrativas', 'data': '2026'}]
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
 base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'decit': decit,
+        'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
