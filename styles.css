@@ -343,3 +343,4 @@ html{scroll-padding-top:60px}
 @media(max-width:620px){.leitura .grid3{grid-template-columns:1fr}}
 .leitura .grid3{display:flex;flex-wrap:wrap;gap:12px}
 .leitura .grid3>.qa{flex:1 1 280px;min-width:0}
+.kpi-nome .v{font-size:20px;line-height:1.25}

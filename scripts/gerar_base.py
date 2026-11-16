@@ -76,6 +76,34 @@ def _n(x): return ''.join(c for c in unicodedata.normalize('NFD', str(x).upper()
 _ufcod = {r['codigo_uf']: r['uf'] for r in csv.DictReader(open(P('estados_ibge.csv'), encoding='utf-8-sig'))}
 _mun = [(r['codigo_ibge'], r['nome'], _ufcod[r['codigo_uf']]) for r in csv.DictReader(open(P('municipios_ibge.csv'), encoding='utf-8'))]
 _ll = {r['codigo_ibge']: (round(float(r['latitude']), 3), round(float(r['longitude']), 3)) for r in csv.DictReader(open(P('municipios_ibge.csv'), encoding='utf-8'))}
+# corrige sedes que caem muito longe do próprio município (erro da lista de coordenadas): usa um ponto dentro do contorno IBGE
+def _corrige_ll():
+    import glob as _g, math as _m
+    def _an(g): return [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+    def _in(x, y, polys):
+        for poly in polys:
+            ring, c, j = poly[0], False, len(poly[0]) - 1
+            for i in range(len(ring)):
+                xi, yi = ring[i][:2]; xj, yj = ring[j][:2]
+                if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-15) + xi: c = not c
+                j = i
+            if c: return True
+        return False
+    km = lambda a, b, c, d: 6371 * 2 * _m.asin(_m.sqrt(_m.sin(_m.radians(c - a) / 2) ** 2 + _m.cos(_m.radians(a)) * _m.cos(_m.radians(c)) * _m.sin(_m.radians(d - b) / 2) ** 2))
+    fixes = []
+    for f in _g.glob(P('geo/*.json')):
+        for ft in json.load(open(f, encoding='utf-8'))['features']:
+            c = str(ft['properties']['id']); g = _an(ft['geometry'])
+            if c not in _ll or _in(_ll[c][1], _ll[c][0], g): continue
+            if min(km(_ll[c][0], _ll[c][1], p_[1], p_[0]) for poly in g for p_ in poly[0]) < 50: continue
+            ring = max((poly[0] for poly in g), key=len); x0 = sum(p_[0] for p_ in ring) / len(ring); y0 = sum(p_[1] for p_ in ring) / len(ring)
+            if not _in(x0, y0, g):  # se o centro cair fora (formato côncavo), procura um ponto interno numa grade
+                xs = [p_[0] for p_ in ring]; ys = [p_[1] for p_ in ring]
+                cand = [(min(xs) + (max(xs) - min(xs)) * i / 20, min(ys) + (max(ys) - min(ys)) * k / 20) for i in range(1, 20) for k in range(1, 20)]
+                cand = [q for q in cand if _in(q[0], q[1], g)]; x0, y0 = min(cand, key=lambda q: (q[0] - x0) ** 2 + (q[1] - y0) ** 2)
+            fixes.append(c); _ll[c] = (round(y0, 3), round(x0, 3))
+    print('coordenadas corrigidas:', len(fixes), fixes)
+_corrige_ll()
 _chave = {(_n(nm), u): c for c, nm, u in _mun}
 _ALIAS = {('JANUARIO CICCO', 'RN'): '2405306', ('AUGUSTO SEVERO', 'RN'): '2401305', ('ITAPAGE', 'CE'): '2306306', ('SANTA TEREZINHA', 'BA'): '2928505',
           ('SAO CAITANO', 'PE'): '2613107', ('FLORINEA', 'SP'): '3516101', ('SAO LUIS DO PARAITINGA', 'SP'): '3550001', ('TABOCAO', 'TO'): '1708254'}
