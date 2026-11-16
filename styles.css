@@ -160,3 +160,10 @@ a{color:#0f6b78}
 .linha-dica{position:absolute;transform:translate(-50%,-100%);background:#123552;color:#fff;border-radius:9px;padding:7px 11px;font-size:12px;text-align:center;pointer-events:none;box-shadow:0 6px 18px #06243a40;white-space:nowrap}
 .linha-dica[hidden]{display:none}
 .linha-dica b{display:block}.linha-dica span{display:block;font-size:16px;font-weight:800;color:#ffd166}.linha-dica small{color:#8be5e5}
+.cab-pagina{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.cab-pagina .titulo-pagina{margin:0}
+.kpis-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi-alerta{border-color:#f3c9b8;background:#fff8f5}.kpi-alerta .v{color:#b4542c}
+.grid-mapa{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid-mapa .tabela-wrap{max-height:none}
+@media(max-width:900px){.kpis-4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-mapa{grid-template-columns:1fr}}

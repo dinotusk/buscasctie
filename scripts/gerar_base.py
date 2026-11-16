@@ -75,6 +75,7 @@ import openpyxl
 def _n(x): return ''.join(c for c in unicodedata.normalize('NFD', str(x).upper().strip()) if unicodedata.category(c) != 'Mn').replace("'", ' ').replace('-', ' ').replace('  ', ' ')
 _ufcod = {r['codigo_uf']: r['uf'] for r in csv.DictReader(open(P('estados_ibge.csv'), encoding='utf-8-sig'))}
 _mun = [(r['codigo_ibge'], r['nome'], _ufcod[r['codigo_uf']]) for r in csv.DictReader(open(P('municipios_ibge.csv'), encoding='utf-8'))]
+_ll = {r['codigo_ibge']: (round(float(r['latitude']), 3), round(float(r['longitude']), 3)) for r in csv.DictReader(open(P('municipios_ibge.csv'), encoding='utf-8'))}
 _chave = {(_n(nm), u): c for c, nm, u in _mun}
 _ALIAS = {('JANUARIO CICCO', 'RN'): '2405306', ('AUGUSTO SEVERO', 'RN'): '2401305', ('ITAPAGE', 'CE'): '2306306', ('SANTA TEREZINHA', 'BA'): '2928505',
           ('SAO CAITANO', 'PE'): '2613107', ('FLORINEA', 'SP'): '3516101', ('SAO LUIS DO PARAITINGA', 'SP'): '3550001', ('TABOCAO', 'TO'): '1708254'}
@@ -87,7 +88,7 @@ for i, r in enumerate(openpyxl.load_workbook(P('participantes_02102026.xlsx'), r
 assert not _semcod, _semcod
 _pop = {m['ibge']: m['pop'] for m in sem if m.get('ibge')}
 _pop.update({_chave.get((_n(m['municipio']), m['uf'])): m['pop'] for m in menor})
-municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c)] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
+municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c), *_ll[c]] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
 assert sum(m[3] for m in municipios) == 27538 and sum(1 for m in municipios if m[3]) == 4983
 
 
