@@ -753,36 +753,44 @@
 
   function pgMunicipio(c) {
     const m = MUN.find((x) => x.ibge === c); if (!m) return pgNaoEncontrado(); filtros(null, "");
+    if (!(window.ROTAS && window.ROTAS[m.uf]) && !pgMunicipio["tentou" + m.uf]) { pgMunicipio["tentou" + m.uf] = 1; const sc = document.createElement("script"); sc.src = `data/rotas/${m.uf}.js?v=${(document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "")}`; sc.onload = sc.onerror = () => { if (location.hash.includes(c)) pgMunicipio(c); }; document.head.appendChild(sc); main.innerHTML = '<p class="e">Carregando…</p>'; return; }
+    const RT = ((window.ROTAS || {})[m.uf] || {})[c] || null; const rota = (x) => (RT && x.ibge in RT ? RT[x.ibge] : undefined);
     const U = B.uf[m.uf]; const doUF = MUN.filter((x) => x.uf === m.uf).sort((a, b) => b.farm - a.farm);
     const pos = doUF.findIndex((x) => x.ibge === c) + 1; const semUF = doUF.filter((x) => !x.farm).length;
     const temLL = m.lat != null;
     const perto = temLL ? MUN.filter((x) => x.ibge !== c && x.lat != null).map((x) => ({ ...x, d: km(m, x) })).sort((a, b) => a.d - b.d) : [];
-    const pertoFarm = perto.find((x) => x.farm);
-    const viz = perto.slice(0, 8); const vizFarm = viz.filter((x) => x.farm).length;
+    if (RT) perto.forEach((x) => { const r = rota(x); x.rk = r ? r[0] : r === null ? Infinity : undefined; x.rh = r ? r[1] : null; });
+    const comRota = RT ? perto.filter((x) => x.rk !== undefined) : [];
+    const pertoFarm = RT ? comRota.filter((x) => x.farm && x.rk < Infinity).sort((a, b) => a.rk - b.rk)[0] || null : perto.find((x) => x.farm);
+    const semEstrada = RT && comRota.length && comRota.every((x) => x.rk === Infinity);
+    const hTxt = (h) => h == null ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${n(Math.floor(h), 0)} h ${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
+    const viz = (RT ? comRota.slice(0, 13).sort((a, b) => a.rk - b.rk).slice(0, 8) : perto.slice(0, 8)); const vizFarm = viz.filter((x) => x.farm).length;
     // números do topo
     const kpi = (k, v, sub, cls = "") => `<div class="kpi ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
     const topo = `<section class="kpis kpis-4">
       ${kpi("Farmácias participantes", n(m.farm), m.farm ? `${n(m.farm / U.farmacias * 100, 1)}% das farmácias de ${esc(U.nome)}` : "nenhuma na lista do gov.br", m.farm ? "" : "kpi-alerta")}
       ${kpi("População", m.pop ? n(m.pop) : "—", m.pop ? (m.farm ? `${n(m.farm / m.pop * 1e5, 1)} farmácias por 100 mil hab.` : "habitantes sem farmácia participante") : "ainda não está na base")}
       ${kpi("No estado", m.farm ? `${pos}º` : `${semUF} de ${doUF.length}`, m.farm ? `de ${doUF.length} municípios em nº de farmácias` : `municípios de ${esc(U.nome)} sem farmácia`)}
-      ${kpi("Vizinho mais próximo com farmácia", pertoFarm ? esc(pertoFarm.nome) : "—", pertoFarm ? `${pertoFarm.uf} · ${n(pertoFarm.farm)} farmácia${pertoFarm.farm > 1 ? "s" : ""} · distância por estrada a incluir` : "", "kpi-nome")}</section>`;
+      ${m.farm ? kpi("Vizinho mais próximo com farmácia", pertoFarm ? esc(pertoFarm.nome) : "—", pertoFarm ? (pertoFarm.rk != null && pertoFarm.rk < Infinity ? `${n(pertoFarm.rk, 0)} km · ${hTxt(pertoFarm.rh)} de carro` : pertoFarm.uf) : "", "kpi-nome")
+        : kpi("Farmácia mais próxima por estrada", semEstrada ? "Sem rota" : pertoFarm && pertoFarm.rk != null ? `${n(pertoFarm.rk, 0)} km` : pertoFarm ? esc(pertoFarm.nome) : "—", semEstrada ? "sem ligação por estrada aos vizinhos (acesso fluvial ou aéreo)" : pertoFarm && pertoFarm.rk != null ? `${esc(pertoFarm.nome)} (${pertoFarm.uf}) · ${hTxt(pertoFarm.rh)} de carro` : "distância por estrada em cálculo", semEstrada ? "kpi-alerta" : "")}</section>`;
     // leitura gerencial
     const it = [];
     it.push(m.farm ? { q: "Tem farmácia do Farmácia Popular?", a: `Sim: <b>${n(m.farm)}</b> farmácia${m.farm > 1 ? "s" : ""} participante${m.farm > 1 ? "s" : ""}.`, e: `É o ${pos}º município de ${esc(U.nome)} em número de farmácias.` }
       : { q: "Tem farmácia do Farmácia Popular?", a: "<b>Não</b> há farmácia participante na lista.", e: `${esc(U.nome)} tem ${semUF} de ${doUF.length} municípios nessa situação.` });
-    if (pertoFarm) it.push({ q: m.farm ? "E os vizinhos?" : "Onde há farmácia por perto?", a: m.farm ? `<b>${vizFarm} dos ${viz.length}</b> municípios vizinhos têm farmácia participante.` : `O vizinho mais próximo com farmácia é <b>${esc(pertoFarm.nome)}</b> (${pertoFarm.uf}).`, e: m.farm ? "Vizinhos: os 8 municípios com sede mais próxima." : `${esc(pertoFarm.nome)} tem ${n(pertoFarm.farm)} farmácia${pertoFarm.farm > 1 ? "s" : ""} participante${pertoFarm.farm > 1 ? "s" : ""}. ${vizFarm} dos ${viz.length} vizinhos têm farmácia.`, w: !m.farm && ["AM", "PA", "AP", "RR", "AC"].includes(m.uf) ? "Na Amazônia o acesso costuma ser por rio; proximidade no mapa não garante deslocamento fácil." : "" });
+    if (semEstrada && !m.farm) it.push({ q: "Onde há farmácia por perto?", a: "<b>Não há rota por estrada</b> até os municípios vizinhos.", e: "O acesso deve ser fluvial ou aéreo. A distância real depende do barco ou do voo.", w: "Município prioritário para estratégias de acesso fora da rede de farmácias." });
+    else if (pertoFarm) it.push({ q: m.farm ? "E os vizinhos?" : "Onde há farmácia por perto?", a: m.farm ? `<b>${vizFarm} dos ${viz.length}</b> municípios vizinhos têm farmácia participante.` : pertoFarm.rk != null && pertoFarm.rk < Infinity ? `Em <b>${esc(pertoFarm.nome)}</b> (${pertoFarm.uf}), a <b>${n(pertoFarm.rk, 0)} km</b> de carro (cerca de ${hTxt(pertoFarm.rh)}).` : `O vizinho mais próximo com farmácia é <b>${esc(pertoFarm.nome)}</b> (${pertoFarm.uf}).`, e: m.farm ? "Vizinhos: os 8 municípios com sede mais próxima." : `${esc(pertoFarm.nome)} tem ${n(pertoFarm.farm)} farmácia${pertoFarm.farm > 1 ? "s" : ""} participante${pertoFarm.farm > 1 ? "s" : ""}. ${vizFarm} dos ${viz.length} vizinhos têm farmácia.`, w: !m.farm && ["AM", "PA", "AP", "RR", "AC"].includes(m.uf) ? "Na Amazônia o acesso costuma ser por rio; proximidade no mapa não garante deslocamento fácil." : "" });
     if (m.pop && m.farm) it.push({ q: "E por habitante?", a: `<b>${n(m.farm / m.pop * 1e5, 2)}</b> farmácias por 100 mil habitantes.`, e: `Média do Brasil: ${n(mediaBR.farm(), 1)}.` });
     else if (m.pop && !m.farm) it.push({ q: "Quantas pessoas são afetadas?", a: `<b>${n(m.pop)}</b> habitantes sem farmácia participante no município.`, e: B.municipios_sem_farmacia.some((x) => x.municipio === m.nome && x.uf === m.uf) ? "Está entre os 15 maiores municípios do país nessa situação." : "" });
     else it.push({ q: "Como está o estado?", a: `<b>${n(U.mun_com_farmacia / U.mun_total * 100, 0)}%</b> dos municípios de ${esc(U.nome)} têm farmácia.`, e: `Brasil: ${n(mediaBR.mun(), 0)}%.` });
     it.forEach((x) => { if (!x.w) delete x.w; });
-    const tabPerto = viz.map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>${x.uf !== m.uf ? ` <small>(${x.uf})</small>` : ""}`, x.pop ? n(x.pop) : "—", x.farm ? n(x.farm) : '<span class="badge b-no">Nenhuma</span>']);
+    const tabPerto = viz.map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>${x.uf !== m.uf ? ` <small>(${x.uf})</small>` : ""}`, RT ? (x.rk === Infinity ? '<span class="badge b-no">sem rota</span>' : x.rk != null ? `${n(x.rk, 0)} km<br><small>${hTxt(x.rh)}</small>` : "—") : (x.pop ? n(x.pop) : "—"), x.farm ? n(x.farm) : '<span class="badge b-no">Nenhuma</span>']);
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › <a href="#/uf/${m.uf}">${esc(U.nome)}</a> › Município</div>
       <div class="cab-pagina"><div><div class="sec-kicker">MUNICÍPIO · ${esc(U.nome.toUpperCase())} · IBGE ${esc(m.ibge)}</div><h1 class="titulo-pagina">${esc(m.nome)}</h1></div>
       <div class="acts">${btnRel("mun", c, m.nome + " (" + m.uf + ")")}<a class="b2" href="#/uf/${m.uf}">Ver ${esc(U.nome)}</a></div></div>
       ${topo}${leitura(it)}
       <section class="grid-mapa">
         ${cardWrap(m.uf === "DF" ? `<div class="kind"><span>REGIÕES ADMINISTRATIVAS · FARMÁCIAS ATIVAS</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div>` : `<div class="kind"><span>${esc(m.nome.toUpperCase())} NO MAPA DE ${esc(U.nome.toUpperCase())}</span><span class="d">contorno escuro · ${fonteTxt("lista")}</span></div><div id="mapa-mun"></div>`)}
-        ${cardWrap(`<div class="kind"><span>MUNICÍPIOS VIZINHOS</span><span class="d">sedes mais próximas</span></div>${tabela(["Município", "População", "Farmácias"], tabPerto, [1, 2])}<p class="e">Em ordem de proximidade das sedes. A distância por estrada será incluída. ${semUF ? `<a href="#/uf/${m.uf}">Ver os ${semUF} municípios sem farmácia de ${esc(U.nome)} →</a>` : ""}</p>`)}
+        ${cardWrap(`<div class="kind"><span>MUNICÍPIOS VIZINHOS</span><span class="d">${RT ? "distância por estrada · OpenStreetMap" : "sedes mais próximas"}</span></div>${tabela(["Município", RT ? "De carro" : "População", "Farmácias"], tabPerto, [1, 2])}<p class="e">${RT ? "Distância e tempo de carro entre as sedes, pela malha viária do OpenStreetMap (OpenRouteService). " : "Em ordem de proximidade das sedes. "}${semUF ? `<a href="#/uf/${m.uf}">Ver os ${semUF} municípios sem farmácia de ${esc(U.nome)} →</a>` : ""}</p>`)}
       </section>`;
     if (document.getElementById("mapa-mun")) mapaMun(document.getElementById("mapa-mun"), m.uf, c);
     if (document.getElementById("mapa-df")) mapaDF(document.getElementById("mapa-df"));

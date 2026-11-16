@@ -278,6 +278,14 @@ base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONT
         'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
+# distâncias por estrada (scripts/calcular_distancias.py): um arquivo por UF em data/rotas/, carregado sob demanda
+if os.path.exists(P('distancias_estrada.json')):
+    _rt = json.load(open(P('distancias_estrada.json'), encoding='utf-8')); _uf_de = {m[0]: m[2] for m in municipios}; _por = collections.defaultdict(dict)
+    for o, d in _rt.items(): _por[_uf_de.get(o, 'XX')][o] = d
+    _dir = os.path.join(os.path.dirname(OUT) or '.', 'rotas'); os.makedirs(_dir, exist_ok=True)
+    for u_, d in _por.items():
+        open(os.path.join(_dir, u_ + '.js'), 'w', encoding='utf-8').write('window.ROTAS=window.ROTAS||{};window.ROTAS.' + u_ + '=' + json.dumps(d, separators=(',', ':')) + ';\n')
+    print('rotas por estrada:', len(_rt), 'municípios em', len(_por), 'arquivos')
 open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em 16/11/2026. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('ok', OUT, os.path.getsize(OUT), 'bytes | UFs', len(uf), '| medicamentos', len(medicamentos), '| indicadores', len(indicadores),
       '| conflitos CEAF', sum(1 for u in uf.values() for a in u.get('ceaf', {}).values() if a['conflito']))
