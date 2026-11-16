@@ -589,6 +589,8 @@
   }
 
   // ---------- roteador ----------
+  let navegacoes = 0;
+  document.addEventListener("click", (ev) => { if (!ev.target.closest(".voltar")) return; if (navegacoes > 1) history.back(); else location.hash = "#/"; });
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
@@ -609,6 +611,9 @@
     else if (parts[0] === "fontes") pgFontes();
     else pgNaoEncontrado();
     if (parts[0] !== "busca") campo.value = "";
+    if (parts.length) { const t = main.querySelector(".trilha"); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior">← Voltar</button>`;
+      if (t) { t.classList.add("trilha-com-voltar"); t.innerHTML = bt + `<span class="trilha-txt">${t.innerHTML}</span>`; } else main.insertAdjacentHTML("afterbegin", `<div class="trilha trilha-com-voltar">${bt}</div>`); }
+    navegacoes++;
     window.scrollTo(0, 0); main.focus({ preventScroll: true });
   }
   document.getElementById("form-busca").addEventListener("submit", (e) => { e.preventDefault(); location.hash = `#/busca?q=${encodeURIComponent(campo.value.trim())}`; });

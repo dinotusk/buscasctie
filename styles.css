@@ -234,3 +234,7 @@ a{color:#0f6b78}
 .ind-card .mini .barra .col i b{font-size:9px;font-weight:600;color:#4b6676}
 .ind-card .mini .barra>span{font-size:10px}
 .ind-card .mini .barras{min-height:96px !important}
+.trilha-com-voltar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.voltar{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #cadce4;color:#123552;font-weight:800;font-size:13px;padding:7px 14px;border-radius:20px;box-shadow:0 2px 6px #24435912}
+.voltar:hover{background:#133c58;color:#fff;border-color:#133c58}
+@media print{.voltar{display:none}}
