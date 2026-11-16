@@ -298,3 +298,8 @@ a{color:#0f6b78}
 .daf-corpo{margin-top:18px}
 @media(max-width:620px){.sub-abas{margin-left:-14px;margin-right:-14px;border-radius:0}}
 .daf-corpo>.leitura,.results>.leitura{margin-bottom:18px}
+.colunas2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.colunas2>div{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media(max-width:900px){.colunas2{grid-template-columns:1fr}}
+.kpis+.colunas2,.kpis+.grid2,.kpis+section{margin-top:16px}
+.bh-compacto .barras-h{gap:5px}.bh-compacto .bh{grid-template-columns:140px 1fr 48px;grid-template-areas:"r t b"}.bh-compacto .bh-t{height:10px}.bh-compacto .bh-r,.bh-compacto .bh b{font-size:12px}
