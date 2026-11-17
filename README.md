@@ -39,5 +39,6 @@ Lista de municípios com código IBGE: [kelvins/municipios-brasileiros](https://
 
 ## Acesso por senha
 
-O site inteiro (páginas e `data/`) exige usuário e senha, verificados no servidor da Vercel por `middleware.js`.
-Usuário: `sctie`. A senha fica na variável de ambiente `SITE_SENHA` do projeto na Vercel; para trocar, altere a variável e reimplante.
+O site inteiro (páginas e `data/`) exige senha, verificada no servidor da Vercel por `middleware.js`, com tela de login própria.
+A senha fica na variável de ambiente `SITE_SENHA` do projeto na Vercel; para trocar, altere a variável e reimplante (as sessões abertas deixam de valer).
+A sessão dura 12 horas; “Sair” no rodapé encerra.
