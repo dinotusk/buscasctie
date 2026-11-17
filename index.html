@@ -6,7 +6,7 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202611171334">
+<link rel="stylesheet" href="styles.css?v=202611171346">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -32,8 +32,9 @@
       <form class="search-form" id="form-busca" role="search">
         <label class="sr-only" for="campo-busca">Buscar indicador, estado, município ou medicamento</label>
         <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-        <input id="campo-busca" type="search" autocomplete="off" placeholder="Ex.: Pará, CEAF, insulina, farmácias, influenza">
+        <input id="campo-busca" type="search" autocomplete="off" placeholder="Ex.: Pará, CEAF, insulina, farmácias, influenza" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
         <button class="search-button" type="submit">Buscar</button>
+        <ul class="sugestoes" id="sugestoes" role="listbox" hidden></ul>
       </form>
       <div class="filters" id="filtros" aria-label="Filtrar por tipo"></div>
     </div>
@@ -52,8 +53,8 @@
     <span id="rodape-base"></span>
   </div>
 </footer>
-<script src="data/base.js?v=202611171334"></script>
+<script src="data/base.js?v=202611171346"></script>
 <script>if (!window.BASE) document.write('<script src="data/base.exemplo.js"><\/script>');</script>
-<script src="app.js?v=202611171334"></script>
+<script src="app.js?v=202611171346"></script>
 </body>
 </html>

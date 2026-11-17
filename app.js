@@ -258,9 +258,18 @@
     ["DECIS", "Fichas organizadas no catálogo", "Receber os primeiros resultados (nenhum dado até 13/11/2026)"],
     ["DGITS", "Séries da Conitec 2022–2025", "Resolver definições das posições de PCDTs e completar lacunas"]];
 
+  const POOL_EXP = (() => { const tit = (x) => x.length > 26 ? x.slice(0, 24).trim() + "…" : x; const pega = (arr, k) => arr.slice().sort(() => Math.random() - 0.5).slice(0, k);
+    return [...UFS.map((u) => B.uf[u].nome), ...PCDT.slice(0, 30).map((x) => tit(x.t)), ...B.medicamentos.slice(0, 40).map((m) => titulo(m.nome.split(" ")[0])), ...Object.keys(B.boletim.condicoes), "CEAF", "CESAF", "farmácias", "influenza", "malária", "Conitec", "DECIT", "aquisições", "PDP",
+      ...MUN.filter((m) => m.pop > 300000).map((m) => m.nome), "Parintins", "Francisco Morato"].filter((v, i, a) => a.indexOf(v) === i); })();
+  function trocaExperimente(animar) {
+    const el = document.querySelector("#experimente .qs-lista"); if (!el) return;
+    const novo = POOL_EXP.slice().sort(() => Math.random() - 0.5).slice(0, window.innerWidth < 620 ? 6 : 8);
+    const pinta = () => { el.innerHTML = novo.map((a) => `<a href="#/busca?q=${encodeURIComponent(a.replace("…", ""))}">${esc(a)}</a>`).join(""); el.classList.remove("saindo"); };
+    if (animar && !matchMedia("(prefers-reduced-motion: reduce)").matches) { el.classList.add("saindo"); setTimeout(pinta, 280); } else pinta();
+  }
   function pgInicio() {
     filtros(null, "");
-    document.getElementById("filtros").innerHTML = `<div class="quick-searches"><span>Experimente:</span>${["Pará", "CEAF", "artrite reumatoide", "insulina", "farmácias", "influenza", "hipertensão", "Parintins"].map((a) => `<a href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join("")}</div>`;
+    document.getElementById("filtros").innerHTML = `<div class="quick-searches" id="experimente"><span>Experimente:</span><span class="qs-lista"></span></div>`; trocaExperimente(); clearInterval(window.__exp); window.__exp = setInterval(() => { if (!document.getElementById("experimente")) return clearInterval(window.__exp); trocaExperimente(true); }, 6500);
     const br = B.boletim; const pm = B.pfpb_mensal; const ult = pm[pm.length - 1];
     const vf = valores("farm"); const of = Object.keys(vf).sort((a, b) => vf[b] - vf[a]);
     const reg = {}; UFS.forEach((u) => { const r = B.uf[u].regiao; reg[r] = reg[r] || [0, 0]; reg[r][0] += B.uf[u].farmacias; reg[r][1] += pop(u); });
@@ -982,7 +991,29 @@
     navegacoes++;
     window.scrollTo(0, 0); main.focus({ preventScroll: true });
   }
-  document.getElementById("form-busca").addEventListener("submit", (e) => { e.preventDefault(); location.hash = `#/busca?q=${encodeURIComponent(campo.value.trim())}`; });
+  // ---------- sugestões enquanto digita ----------
+  const sug = document.getElementById("sugestoes"); let sugItens = [], sugSel = -1;
+  const marca = (t, q) => { const nt = norm(t); const m = new Array(t.length).fill(false);
+    norm(q).split(/\s+/).filter(Boolean).forEach((tt) => { let k = nt.indexOf(tt); while (k >= 0) { for (let j = k; j < k + tt.length && j < t.length; j++) m[j] = true; k = nt.indexOf(tt, k + tt.length); } });
+    let out = "", aberto = false; for (let i = 0; i < t.length; i++) { if (m[i] && !aberto) { out += "<mark>"; aberto = true; } if (!m[i] && aberto) { out += "</mark>"; aberto = false; } out += esc(t[i]); }
+    return out + (aberto ? "</mark>" : ""); };
+  function fechaSug() { sug.hidden = true; sugSel = -1; campo.setAttribute("aria-expanded", "false"); }
+  function mostraSug() {
+    const q = campo.value.trim(); if (q.length < 2) return fechaSug();
+    sugItens = buscar(q).slice(0, 8); if (!sugItens.length) { sug.innerHTML = `<li class="sug-vazio">Nenhuma sugestão para “${esc(q)}”</li>`; sug.hidden = false; return; }
+    sug.innerHTML = sugItens.map((r, i) => `<li role="option" id="sug-${i}" class="${i === sugSel ? "on" : ""}" data-i="${i}"><span class="sug-t">${marca(r.t, q)}</span><span class="sug-sub">${esc(r.sub)}</span><span class="res-tipo t-${norm(r.tipo)}">${esc(r.tipo)}</span></li>`).join("") + `<li class="sug-todos" data-todos="1">Ver todos os resultados para “${esc(q)}”</li>`;
+    sug.hidden = false; campo.setAttribute("aria-expanded", "true"); }
+  campo.addEventListener("input", () => { sugSel = -1; mostraSug(); });
+  campo.addEventListener("focus", () => { if (campo.value.trim().length >= 2) mostraSug(); });
+  campo.addEventListener("keydown", (e) => { if (sug.hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); sugSel = (sugSel + (e.key === "ArrowDown" ? 1 : -1) + sugItens.length + 1) % (sugItens.length + 1); if (sugSel === sugItens.length) sugSel = -1; mostraSug(); if (sugSel >= 0) campo.setAttribute("aria-activedescendant", "sug-" + sugSel); }
+    else if (e.key === "Enter" && sugSel >= 0) { e.preventDefault(); const r = sugItens[sugSel]; fechaSug(); location.hash = r.href; }
+    else if (e.key === "Escape") fechaSug(); });
+  sug.addEventListener("mousedown", (e) => { const li = e.target.closest("li"); if (!li) return; e.preventDefault(); const q = campo.value.trim(); fechaSug();
+    if (li.dataset.todos) location.hash = `#/busca?q=${encodeURIComponent(q)}`; else if (li.dataset.i != null) location.hash = sugItens[+li.dataset.i].href; });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#form-busca")) fechaSug(); });
+  window.addEventListener("hashchange", fechaSug);
+  document.getElementById("form-busca").addEventListener("submit", (e) => { e.preventDefault(); fechaSug(); location.hash = `#/busca?q=${encodeURIComponent(campo.value.trim())}`; });
   document.getElementById("faixa-base").textContent = (B.exemplo ? "⚠ DADOS FICTÍCIOS DE EXEMPLO · " : "") + `${B.indicadores.length} INDICADORES · 27 UFs · ${n(UFS.reduce((s, u) => s + B.uf[u].mun_total, 0))} MUNICÍPIOS · ${B.medicamentos.length} MEDICAMENTOS E ${PCDT.length} PCDTs DO CEAF · ${B.fontes.length} FONTES`;
   document.getElementById("rodape-base").textContent = `Base atualizada em ${B.atualizado_em}`;
   window.addEventListener("hashchange", rota); atualizarContador(); rota();
