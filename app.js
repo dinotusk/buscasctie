@@ -174,17 +174,27 @@
   });
 
   // ---------- etiqueta do mapa (funciona com toque e com mouse) ----------
-  function dica(ev) {
+  function dica(ev, fixar) {
     const p = ev.target.closest && ev.target.closest(".mapa path"); if (!p) return;
     const fig = p.closest(".mapa"), d = fig.querySelector(".mapa-dica"), r = fig.getBoundingClientRect();
+    if (fig.dataset.fixo && !fixar) return; // etiqueta fixada: passar o mouse não troca
     fig.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado")); p.classList.add("tocado");
-    d.innerHTML = `<b>${p.dataset.t}</b><span>${p.dataset.v}</span>${p.dataset.lk === "-" ? "" : `<a class="lk" href="${p.dataset.href || "#/uf/" + p.dataset.uf}">${p.dataset.lk || "Abrir estado"}</a>`}`; d.hidden = false;
-    const x = Math.min(Math.max(ev.clientX - r.left, 80), r.width - 80), y = ev.clientY - r.top;
+    const link = p.dataset.lk === "-" ? "" : `<a class="lk" href="${p.dataset.href || "#/uf/" + p.dataset.uf}">${p.dataset.lk || "Abrir estado"}</a>`;
+    d.innerHTML = `${fixar ? '<button class="dica-x" type="button" aria-label="Fechar">×</button>' : ""}<b>${p.dataset.t}</b><span>${p.dataset.v}</span>${link}${!fixar && ev.pointerType === "mouse" ? '<small class="dica-h">clique para fixar</small>' : ""}`;
+    d.hidden = false; d.classList.toggle("fixa", !!fixar); if (fixar) fig.dataset.fixo = "1";
+    const x = Math.min(Math.max(ev.clientX - r.left, 90), r.width - 90), y = ev.clientY - r.top;
     d.style.left = x + "px"; d.style.top = Math.max(y - 12, 40) + "px";
   }
-  document.addEventListener("click", (ev) => { if (ev.target.closest(".mapa path")) { ev.preventDefault(); dica(ev); } else if (!ev.target.closest(".mapa-dica")) document.querySelectorAll(".mapa-dica").forEach((d) => (d.hidden = true)); });
-  document.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse") dica(ev); });
-  document.addEventListener("pointerout", (ev) => { if (ev.pointerType === "mouse" && ev.target.closest && ev.target.closest(".mapa path") && !(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".mapa path, .mapa-dica"))) { const d = ev.target.closest(".mapa").querySelector(".mapa-dica"); d.hidden = true; ev.target.classList.remove("tocado"); } });
+  function soltaDicas(exceto) { document.querySelectorAll(".mapa").forEach((f) => { if (f === exceto) return; delete f.dataset.fixo; const d = f.querySelector(".mapa-dica"); if (d) d.hidden = true; f.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado")); }); }
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest(".dica-x")) { soltaDicas(); return; }
+    const p = ev.target.closest(".mapa path");
+    if (p) { ev.preventDefault(); const fig = p.closest(".mapa"); soltaDicas(fig); delete fig.dataset.fixo; dica(ev, true); return; }
+    if (!ev.target.closest(".mapa-dica")) soltaDicas();
+  });
+  document.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse") dica(ev, false); });
+  document.addEventListener("pointerout", (ev) => { if (ev.pointerType !== "mouse" || !(ev.target.closest && ev.target.closest(".mapa path"))) return; const fig = ev.target.closest(".mapa"); if (fig.dataset.fixo) return;
+    if (!(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".mapa path, .mapa-dica"))) { fig.querySelector(".mapa-dica").hidden = true; ev.target.classList.remove("tocado"); } });
 
   // ---------- índice de busca ----------
   const INDICE = [];
