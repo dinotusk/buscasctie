@@ -354,10 +354,7 @@ for i in indicadores:
     elif i['id'] in FALTA and i['dado']: disp, falta = 'parcial', FALTA[i['id']]
     elif i['dado']: disp, falta = 'completo', ''
     else: disp, falta = 'sem_dados', 'Nenhum dado recebido pelo Painel até ' + '13/11/2026' + '.'
-    val = 'nao_se_aplica' if disp == 'sem_dados' else 'em_conferencia'
-    vtxt = '' if disp == 'sem_dados' else ('Conferido com o arquivo recebido; validação da área pendente (registro do arquivo DGITS).' if (i['dado'] or '').startswith('dgits:')
-           else 'Valores conferidos pelo Painel com o arquivo de origem; não há registro de validação pela área responsável.')
-    i['meta'] = {'disp': disp, 'falta': falta, 'validacao': val, 'validacao_txt': vtxt, 'periodo': per[0] if per else '', 'unidade': per[1] if per else '', 'cobertura': per[2] if per else '',
+    i['meta'] = {'disp': disp, 'falta': falta, 'periodo': per[0] if per else '', 'unidade': per[1] if per else '', 'cobertura': per[2] if per else '',
                  'comav': m, 'painel_superset': i['situacao'], 'obs_painel': i['obs']}
     i['situacao'] = {'completo': 'com_dados', 'parcial': 'parcial', 'sem_dados': 'sem_dados'}[disp]  # compatibilidade
     i['obs'] = falta or (per[0] if per else i['obs'])
