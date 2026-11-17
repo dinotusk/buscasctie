@@ -108,13 +108,20 @@ _corrige_ll()
 _chave = {(_n(nm), u): c for c, nm, u in _mun}
 _ALIAS = {('JANUARIO CICCO', 'RN'): '2405306', ('AUGUSTO SEVERO', 'RN'): '2401305', ('ITAPAGE', 'CE'): '2306306', ('SANTA TEREZINHA', 'BA'): '2928505',
           ('SAO CAITANO', 'PE'): '2613107', ('FLORINEA', 'SP'): '3516101', ('SAO LUIS DO PARAITINGA', 'SP'): '3550001', ('TABOCAO', 'TO'): '1708254'}
-_far = collections.Counter(); _semcod = []
+# farmácias participantes: registros do cadastro DBDMPOPFARMA (13/11/2026) cujo CNPJ consta da lista oficial do gov.br (02/10/2026);
+# o banco não tem campo de credenciamento, então a lista oficial identifica quais farmácias do cadastro são participantes
+_gov = set()
 for i, r in enumerate(openpyxl.load_workbook(P('participantes_02102026.xlsx'), read_only=True).active.iter_rows(values_only=True)):
     if i < 4 or not r[0]: continue
-    k = (_n(r[4]), str(r[5]).strip()); c = _chave.get(k) or _ALIAS.get(k)
+    _gov.add(''.join(ch for ch in str(r[0]) if ch.isdigit()).zfill(14))
+_c7 = {c[:6]: c for c, _, _ in _mun}
+_far = collections.Counter(); _semcod = []
+for r in csv.DictReader(open(P('cadastro_pfpb_20261113.csv'), encoding='utf-8-sig'), delimiter=';'):
+    if r['NU_CNPJ'].zfill(14) not in _gov: continue
+    c = _c7.get(r['CO_MUNICIPIO_IBGE'][:6])
     if c: _far[c] += 1
-    else: _semcod.append(k)
-assert not _semcod, _semcod
+    else: _semcod.append(r['CO_MUNICIPIO_IBGE'])
+assert not _semcod and sum(_far.values()) == len(_gov) == 27538, (_semcod, sum(_far.values()), len(_gov))
 _pop = {m['ibge']: m['pop'] for m in sem if m.get('ibge')}
 # população de todos os municípios, se o CSV do SQL Lab estiver na pasta de fontes (scripts/consulta_populacao_municipios.sql)
 if os.path.exists(P('populacao_municipios.csv')):
@@ -127,6 +134,8 @@ if os.path.exists(P('populacao_municipios.csv')):
 _pop.update({_chave.get((_n(m['municipio']), m['uf'])): m['pop'] for m in menor})
 municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c), *_ll[c]] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
 assert sum(m[3] for m in municipios) == 27538 and sum(1 for m in municipios if m[3]) == 4983
+for _u in uf:  # farmácias e municípios com farmácia por UF, a partir do mesmo cálculo
+    _l = [m for m in municipios if m[2] == _u]; uf[_u]['farmacias'] = sum(m[3] for m in _l); uf[_u]['mun_com_farmacia'] = sum(1 for m in _l if m[3])
 
 
 # ---- CEAF por PCDT (extração DAF com nomes dos protocolos, 22/09/2026; 2023-2025 idênticos à extração de 04/11/2026)
@@ -264,8 +273,7 @@ for i in indicadores:
 # ---- fontes: extração, período e acesso separados (sem inventar: "não informada" quando não há registro)
 FONTES = [
  {'id': 'boletim', 'nome': 'DBDMPOPFARMA · dados anuais do Farmácia Popular', 'extracao': '08/10/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a setembro', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'lista', 'nome': 'Lista de farmácias participantes do Programa Farmácia Popular (gov.br)', 'extracao': '02/10/2026 (data da lista)', 'periodo': 'Posição em 02/10/2026', 'acesso': 'Pública',
-  'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
+ {'id': 'lista', 'nome': 'DBDMPOPFARMA · farmácias participantes (cadastro filtrado pela lista oficial do gov.br)', 'extracao': '13/11/2026 (cadastro); lista oficial de 02/10/2026', 'periodo': 'Farmácias da lista oficial de 02/10/2026 localizadas no cadastro de 13/11/2026', 'acesso': 'Base interna do DAF; lista oficial pública', 'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
  {'id': 'cadastro', 'nome': 'DBDMPOPFARMA · cadastro de farmácias', 'extracao': '13/11/2026', 'periodo': 'Posição em 13/11/2026', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'oracle', 'nome': 'DBDMPOPFARMA · pessoas atendidas por mês', 'extracao': '03/11/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'extracao': '03/11/2026', 'periodo': '2023 a 2025 (anos completos); 2026: janeiro a agosto completos e setembro parcial', 'acesso': 'Base interna do DAF', 'link': ''},
