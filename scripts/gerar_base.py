@@ -260,21 +260,102 @@ for i in indicadores:
         i['situacao'] = 'parcial'; i['dado'] = 'aq:pdp'; i['obs'] = 'Participação no valor das compras de itens marcados como PDP (painel de Aquisições). A ficha pede produtos PDP em fase III: conferir com o DECIS.'
     if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
 
+# ---- fontes: extração, período e acesso separados (sem inventar: "não informada" quando não há registro)
 FONTES = [
- {'id': 'boletim', 'nome': 'DBMFAR', 'data': 'extração 08/10/2026'},
- {'id': 'lista', 'nome': 'Lista de farmácias participantes · gov.br', 'data': '02/10/2026'},
- {'id': 'cadastro', 'nome': 'Cadastro de farmácias do PFPB', 'data': '12/11/2026'},
- {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês', 'data': '03/11/2026'},
- {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'data': '03/11/2026'},
- {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'data': '22/09/2026'},
- {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas · ComprasGov', 'data': 'SQL Lab 16/11/2026'},
- {'id': 'cesaf', 'nome': 'Planilha de envios CESAF', 'data': 'jul–set/2026'},
- {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'data': '2022–2025'},
- {'id': 'siplam', 'nome': 'Monitoramento SIPLAM · DECIT', 'data': 'até set/2026'},
- {'id': 'ibge', 'nome': 'População IBGE (estimativa)', 'data': '01/07/2026'},
- {'id': 'geoportal', 'nome': 'Geoportal do DF · 37 Regiões Administrativas', 'data': '2026'}]
+ {'id': 'boletim', 'nome': 'DBMFAR', 'extracao': '08/10/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a setembro', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'lista', 'nome': 'Lista de farmácias participantes do Programa Farmácia Popular (gov.br)', 'extracao': '02/10/2026 (data da lista)', 'periodo': 'Posição em 02/10/2026', 'acesso': 'Pública',
+  'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
+ {'id': 'cadastro', 'nome': 'Cadastro de farmácias do PFPB', 'extracao': '12/11/2026', 'periodo': 'Posição em 12/11/2026', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês (PFPB)', 'extracao': '03/11/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'extracao': '03/11/2026', 'periodo': '2023 a 2025 (anos completos); 2026 parcial, mês de corte não identificado na extração', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'extracao': '22/09/2026 (data do arquivo)', 'periodo': '2020 a 2025 (anos completos); 2026 parcial, mês de corte não identificado', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov) · consulta SQL Lab', 'extracao': '16/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
+ {'id': 'cesaf', 'nome': 'Planilha de envios CESAF (GAIA)', 'extracao': 'não informada na planilha', 'periodo': '3º trimestre de 2026 (julho a setembro)', 'acesso': 'Planilha interna do DAF', 'link': ''},
+ {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
+ {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '11/11/2026 (data do arquivo)', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até setembro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
+ {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
+ {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
+ {'id': 'malha', 'nome': 'Contorno dos municípios (IBGE, via geodata-br)', 'extracao': '16/11/2026 (download)', 'periodo': 'Malha municipal', 'acesso': 'Pública', 'link': 'https://github.com/tbrugz/geodata-br'},
+ {'id': 'rotas', 'nome': 'Distância por estrada · OpenRouteService (OpenStreetMap)', 'extracao': 'cálculo de 16/11/2026', 'periodo': 'Malha viária no momento do cálculo', 'acesso': 'Pública (API)', 'link': 'https://openrouteservice.org/'}]
+for f_ in FONTES: f_['data'] = f_['extracao']  # compatibilidade com telas antigas
+
+# ---- metadados centrais de cada indicador (disponibilidade NO SITE, validação, período, metodologia COMAV)
+import difflib, openpyxl as _ox
+def _nn(x): return re.sub(r'[^a-z0-9 ]', '', re.sub(r'\s+', ' ', ''.join(c for c in unicodedata.normalize('NFD', str(x or '').lower()) if unicodedata.category(c) != 'Mn'))).strip()
+_COMAV = {}
+if os.path.exists(P('comav_indicadores.xlsx')):
+    _rows = list(_ox.load_workbook(P('comav_indicadores.xlsx'), read_only=True, data_only=True)['2ª Análise Comav  (2)'].iter_rows(values_only=True))[3:]
+    for r in _rows:
+        for c in (4, 5):
+            if r[c]: _COMAV[_nn(r[c])] = r
+def _comav(nome):
+    k = _nn(nome); m = _COMAV.get(k) or (_COMAV[difflib.get_close_matches(k, list(_COMAV), 1, 0.9)[0]] if difflib.get_close_matches(k, list(_COMAV), 1, 0.9) else None)
+    if not m: return None
+    t = lambda v: re.sub(r'\s+', ' ', str(v)).strip() if v not in (None, '') else ''
+    return {'definicao': t(m[7]), 'formula': t(m[12]), 'formula_comav': t(m[13]), 'onde': t(m[14]), 'origem': t(m[15]), 'link': t(m[16]) if str(m[16] or '').startswith('http') else '',
+            'link_txt': t(m[16]) if not str(m[16] or '').startswith('http') else '', 'fqi': t(m[18]) or t(m[17]), 'coord': t(m[3]), 'obs_comav': t(m[19])}
+PER = {
+ 'pfpb_pessoas': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a setembro. Série mensal: janeiro/2023 a outubro/2026.', 'pessoas atendidas', 'Brasil e UF'),
+ 'cond': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a setembro.', 'pessoas atendidas', 'Brasil'),
+ 'absorventes': ('2024 e 2025 (anos completos); 2026 = acumulado de janeiro a setembro.', 'pessoas atendidas', 'Brasil e UF'),
+ 'municipios': ('Série 2022 a 2026 (DBMFAR; 2026 = jan–set) e posição em 02/10/2026 (lista de participantes).', 'municípios', 'Brasil, UF e município'),
+ 'municipios_regiao': ('2022 a 2025; 2026 = janeiro a setembro.', 'municípios', 'Região'),
+ 'municipios_uf': ('Posição em 02/10/2026.', 'municípios', 'UF'),
+ 'farmacias': ('Posição em 02/10/2026 (lista); série anual 2022 a 2026 (DBMFAR; 2026 = jan–set).', 'farmácias', 'Brasil, UF e município'),
+ 'farmacias_municipio': ('Posição em 02/10/2026.', 'farmácias', 'Município'),
+ 'ceaf': ('Anos completos 2023 a 2025; 2026 parcial, mês de corte não identificado na extração de 03/11/2026.', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf_medicamento': ('Anos completos 2023 a 2025; 2026 parcial, mês de corte não identificado.', 'usuários (pessoas distintas no ano)', 'Brasil'),
+ 'ceaf_med_uf': ('Anos completos 2023 a 2025; 2026 parcial, mês de corte não identificado.', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf_pcdt': ('Anos completos 2020 a 2025; 2026 parcial, mês de corte não identificado (arquivo de 22/09/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
+ 'ceaf_pcdt_uf': ('UF: 2023 a 2025 completos; 2026 parcial, mês de corte não identificado.', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf_pcdt_med': ('Anos completos 2023 a 2025; 2026 parcial, mês de corte não identificado.', 'usuários (pessoas distintas no ano)', 'Brasil'),
+ 'cesaf': ('3º trimestre de 2026 (julho a setembro). Não há outro período para comparação.', 'tratamentos enviados', 'Brasil e UF'),
+ 'decit': ('Meta anual; realizado acumulado até setembro/2026. Anos anteriores: 2024 e 2025.', 'conforme a meta', 'Brasil'),
+ 'dgits': ('Anos completos 2022 a 2025.', 'quantidade no ano', 'Brasil'),
+ 'aq': ('Ano de assinatura do contrato, 2022 a 2025 completos; 2026 até 16/11/2026 (data da consulta).', 'itens / valor contratado', 'Brasil (compra centralizada)'),
+}
+def _per(d):
+    d = d or ''
+    for k in ('pfpb_pessoas', 'absorventes', 'municipios_regiao', 'municipios_uf', 'municipios', 'farmacias_municipio', 'farmacias', 'ceaf_medicamento', 'ceaf_med_uf', 'ceaf_pcdt_med', 'ceaf_pcdt_uf', 'ceaf_pcdt'):
+        if d == k: return PER[k]
+    for k in ('cond', 'ceaf', 'cesaf', 'decit', 'dgits', 'aq'):
+        if d.startswith(k + ':'): return PER[k]
+    return None
+# disponibilidade calculada pelo que o SITE mostra (não pelo status herdado do painel)
+for i in indicadores:
+    if i['id'] == 'SCTIE-040': i['dado'] = 'ceaf_med_uf'
+FALTA = {
+ 'SCTIE-041': 'Falta o recorte por UF: o site mostra PCDT × medicamento só para o Brasil, por ano. A extração por UF existe no Drive (ceaf_pcdt_medicamento_uf_ano.csv), mas ainda não foi incorporada.',
+ 'SCTIE-118': 'O site mostra a participação de todos os itens marcados como PDP nas compras. A ficha pede apenas produtos PDP em fase III: falta a lista de produtos em fase III para aplicar o filtro.',
+}
+SEM_NO_SITE = {
+ 'SCTIE-101': 'Sem valor próprio no site. O site mostra o SCTIE-102 (pessoas atendidas pelo PFPB); falta o DAF confirmar se o 101 é o mesmo indicador.',
+ 'SCTIE-103': 'Exibido no painel do Superset, mas o dado de beneficiários do Bolsa Família não foi incorporado à base do site.',
+ 'SCTIE-110': 'Exibido no painel do Superset, mas a série combinada (hipertensão e diabetes) não foi incorporada à base do site.',
+ 'SCTIE-009': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
+ 'SCTIE-010': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
+ 'SCTIE-011': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
+ 'SCTIE-012': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
+}
+for i in indicadores:
+    m = _comav(i['nome']); per = _per(i['dado'])
+    if i['id'] in SEM_NO_SITE: disp, falta = 'sem_dados', SEM_NO_SITE[i['id']]
+    elif i['id'] in FALTA and i['dado']: disp, falta = 'parcial', FALTA[i['id']]
+    elif i['dado']: disp, falta = 'completo', ''
+    else: disp, falta = 'sem_dados', 'Nenhum dado recebido pelo Painel até ' + '13/11/2026' + '.'
+    val = 'nao_se_aplica' if disp == 'sem_dados' else 'em_conferencia'
+    vtxt = '' if disp == 'sem_dados' else ('Conferido com o arquivo recebido; validação da área pendente (registro do arquivo DGITS).' if (i['dado'] or '').startswith('dgits:')
+           else 'Valores conferidos pelo Painel com o arquivo de origem; não há registro de validação pela área responsável.')
+    i['meta'] = {'disp': disp, 'falta': falta, 'validacao': val, 'validacao_txt': vtxt, 'periodo': per[0] if per else '', 'unidade': per[1] if per else '', 'cobertura': per[2] if per else '',
+                 'comav': m, 'painel_superset': i['situacao'], 'obs_painel': i['obs']}
+    i['situacao'] = {'completo': 'com_dados', 'parcial': 'parcial', 'sem_dados': 'sem_dados'}[disp]  # compatibilidade
+    i['obs'] = falta or (per[0] if per else i['obs'])
+_c = collections.Counter((i['dep'], i['meta']['disp']) for i in indicadores)
+print('disponibilidade no site:', {d: {k: _c[(d, k)] for k in ('completo', 'parcial', 'sem_dados')} for d in ('DAF', 'DECIT', 'DECIS', 'DGITS')}, '| com metodologia COMAV:', sum(1 for i in indicadores if i['meta']['comav']))
+
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
-base = {'atualizado_em': '13/11/2026', 'gerado_em': '16/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
+import datetime as _dt
+base = {'atualizado_em': _dt.date.today().strftime('%d/%m/%Y'), 'gerado_em': _dt.date.today().strftime('%d/%m/%Y'), 'leitura_em': '13/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
         'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)

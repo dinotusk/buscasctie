@@ -27,7 +27,8 @@ Coloque o logo do SUS em `assets/logo-sus.png`. Sem o arquivo, o site funciona n
 ## Cuidados de leitura
 
 - Pessoas distintas por período: não somar meses, anos, grupos ou UFs.
-- CEAF por UF: RJ, GO e SP têm linhas em conflito na origem em alguns anos; o site usa a maior e marca “a conferir”.
+- CEAF por UF: alguns estados têm mais de uma linha para o mesmo ano na origem; o site usa a maior e marca “Divergência na origem” (posições e variações testadas com a soma: não mudam).
+- Status: disponibilidade (completo, parcial, sem dados) separada da validação (em conferência; “validado” só com registro da área).
 - 2026 é parcial.
 
 ## Créditos
