@@ -273,6 +273,7 @@ FONTES = [
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF (GAIA)', 'extracao': 'não informada na planilha', 'periodo': '3º trimestre de 2026 (julho a setembro)', 'acesso': 'Planilha interna do DAF', 'link': ''},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
  {'id': 'qualifar', 'nome': 'Qualifar-SUS · habilitação de municípios (banco do DATASUS)', 'extracao': 'não informada', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
+ {'id': 'popfarma', 'nome': 'Consultas ao DBDMPOPFARMA (Farmácia Popular) · pessoas e mulheres atendidas', 'extracao': 'arquivo de 02/10/2026', 'periodo': 'Competência set/2026; ano 2026 até setembro; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '11/11/2026 (data do arquivo)', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até setembro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
  {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
  {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
@@ -364,8 +365,14 @@ _q = [r for r in csv.DictReader(open(P('qualifar_municipios_datasus.csv'), encod
 qualifar = {'total': len(_q), 'ultima': max(r['DT_HABILITACAO_QUALIFARSUS'] for r in _q)[:10], 'ano': {}, 'uf': {}}
 for r in _q:
     a = r['DT_HABILITACAO_QUALIFARSUS'][:4]; qualifar['ano'][a] = qualifar['ano'].get(a, 0) + 1; qualifar['uf'][r['SG_UF']] = qualifar['uf'].get(r['SG_UF'], 0) + 1
+# PFPB: mulheres atendidas (não é indicador oficial) e total de pessoas da mesma consulta, competência 202609
+import openpyxl as _ox
+def _pf(nome):
+    rows = list(_ox.load_workbook(P(nome), read_only=True, data_only=True).worksheets[0].iter_rows(values_only=True))
+    r = [x for x in rows if x and str(x[0]).isdigit()][0]; return {'comp': str(r[0]), 'mes': r[1], 'acum': r[2], 'ano': r[3]}
+pfpb_mulheres = {'mulheres': _pf('pfpb_mulheres_atendidas_202609.xlsx'), 'total': _pf('pfpb_pessoas_atendidas_202609.xlsx')}
 base = {'atualizado_em': _dt.date.today().strftime('%d/%m/%Y'), 'gerado_em': _dt.date.today().strftime('%d/%m/%Y'), 'leitura_em': '13/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios': municipios, 'qualifar': qualifar, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
+        'municipios': municipios, 'qualifar': qualifar, 'pfpb_mulheres': pfpb_mulheres, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 # distâncias por estrada (scripts/calcular_distancias.py): um arquivo por UF em data/rotas/, carregado sob demanda
