@@ -11,7 +11,7 @@ Não usa Superset nem servidor: são arquivos estáticos (`index.html`, `app.js`
 
 ### Atualizar a base
 
-1. Coloque os arquivos de fonte numa pasta (fora do repositório): consulta da leitura gerencial, CEAF por UF e por medicamento, cadastro de medicamentos, metas DECIT/SIPLAM, cruzamento dos 100 indicadores, `boletim_pfpb.json`, `dados_uf.py`, RAs do DF, o mapa `brasil_uf_svg.json`, a lista de farmácias participantes do gov.br (`participantes_02102026.xlsx`) e a lista de municípios do IBGE (`municipios_ibge.csv` e `estados_ibge.csv`).
+1. Coloque os arquivos de fonte numa pasta (fora do repositório): consulta da leitura gerencial, dados da DBMFAR (`boletim_pfpb.json`), CEAF por UF e por medicamento, cadastro de medicamentos, metas DECIT/SIPLAM, cruzamento dos 100 indicadores, `boletim_pfpb.json`, `dados_uf.py`, RAs do DF, o mapa `brasil_uf_svg.json`, a lista de farmácias participantes do gov.br (`participantes_02102026.xlsx`) e a lista de municípios do IBGE (`municipios_ibge.csv` e `estados_ibge.csv`).
 2. Rode:
 
    ```bash

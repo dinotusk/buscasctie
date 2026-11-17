@@ -66,7 +66,7 @@ for r in csv.DictReader(open(P('decit_siplam_metas_401_402_403_20261111.csv'), e
     decit[r['codigo_meta']][r['ano']] = {'previsto': float(r['previsto_cumulativo']), 'realizado': float(r['realizado_cumulativo']) if r['realizado_cumulativo'] else None}
     decit[r['codigo_meta']]['indicador'] = r['indicador']
 
-# Boletim Farmácia Popular · setembro/2026 (extração 08/10/2026); 2026 parcial até setembro
+# DBMFAR (extração 08/10/2026); 2026 parcial até setembro
 BOL = json.load(open(P('boletim_pfpb.json'), encoding='utf-8'))
 
 
@@ -249,7 +249,7 @@ SIT = {'Com gráfico': 'com_dados', 'Parcial / a confirmar': 'parcial', 'Sem gr�
 indicadores = [{'id': r['indicador_id'], 'dep': r['departamento'], 'nome': r['indicador'], 'situacao': SIT[r['situacao_no_painel']], 'obs': r['onde_ou_observacao'],
                 'dado': DADO.get(r['indicador_id'])} for r in cat]
 for i in indicadores:
-    if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'Boletim Farmácia Popular set/2026 (pessoas atendidas 2024–2026 e por UF).'
+    if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'DBMFAR, extração 08/10/2026 (pessoas atendidas 2024–2026 e por UF).'
     if i['id'] == 'SCTIE-037': i['situacao'] = 'com_dados'; i['obs'] = f'Usuários do CEAF por PCDT ({len(pcdts)} protocolos), 2020–2026, extração DAF de 22/09/2026.'
     if i['id'] == 'SCTIE-038': i['situacao'] = 'com_dados'; i['obs'] = 'Usuários do CEAF por PCDT, ano e UF (2023–2026). Ver a página de cada PCDT.'
     if i['id'] == 'SCTIE-041': i['dado'] = 'ceaf_pcdt_med'; i['obs'] = 'Usuários por PCDT e medicamento, Brasil, 2023–2026 (página de cada PCDT e de cada medicamento). Por UF ainda não incluído no Painel.'
@@ -261,7 +261,7 @@ for i in indicadores:
     if i['id'] == 'SCTIE-039': i['obs'] = 'Usuários por medicamento, 2023–2026 (extração DBDMBNAFAR). Ver busca por medicamento.'
 
 FONTES = [
- {'id': 'boletim', 'nome': 'Boletim Farmácia Popular · setembro/2026', 'data': 'extração 08/10/2026'},
+ {'id': 'boletim', 'nome': 'DBMFAR', 'data': 'extração 08/10/2026'},
  {'id': 'lista', 'nome': 'Lista de farmácias participantes · gov.br', 'data': '02/10/2026'},
  {'id': 'cadastro', 'nome': 'Cadastro de farmácias do PFPB', 'data': '12/11/2026'},
  {'id': 'oracle', 'nome': 'Extração Oracle · pessoas atendidas por mês', 'data': '03/11/2026'},
