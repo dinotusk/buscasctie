@@ -28,10 +28,10 @@ async function sessaoValida(req, senha) {
   if (!exp || !sig || Number(exp) < Date.now()) return false;
   return iguais(sig, await assina(exp, senha));
 }
-const destinoSeguro = (d) => (typeof d === 'string' && d.startsWith('/') && !d.startsWith('//') ? d : '/');
+const destinoSeguro = (d) => (typeof d === 'string' && d.startsWith('/') && !d.startsWith('//') && !d.startsWith('/__') ? d : '/');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-function telaLogin(erro, status = 401) {
+function telaLogin(erro, status = 401, volta = '') {
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel SCTIE · Acesso</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -66,13 +66,13 @@ footer{border-top:1px solid #dce7ec;background:#eaf1f5;padding:18px 0;color:#789
 ${erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : ''}
 <label for="senha">Senha de acesso</label>
 <div class="campo"><input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus><button type="button" class="ver" id="ver" aria-label="Mostrar senha">Mostrar</button></div>
-<input type="hidden" name="volta" id="volta">
+<input type="hidden" name="volta" id="volta" value="${esc(volta)}">
 <button type="submit">Entrar</button>
 <p class="nota">A sessão fica aberta por ${HORAS} horas neste navegador. Em computador compartilhado, use “Sair” no rodapé do Painel.</p>
 </form></main>
 <footer><div class="wrap"><b>PAINEL SCTIE</b> · uso interno da Secretaria</div></footer>
 <script>
-document.getElementById('volta').value = location.pathname + location.search + location.hash;
+if (location.pathname.indexOf('/__') !== 0) document.getElementById('volta').value = location.pathname + location.search + location.hash;
 document.getElementById('ver').onclick = function () { var i = document.getElementById('senha'); var m = i.type === 'password'; i.type = m ? 'text' : 'password'; this.textContent = m ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-label', m ? 'Ocultar senha' : 'Mostrar senha'); };
 </script></body></html>`;
   return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
@@ -90,11 +90,12 @@ export default async function middleware(request) {
   if (url.pathname === '/__entrar' && request.method === 'POST') {
     let dados; try { dados = await request.formData(); } catch (e) { return telaLogin('Não foi possível ler o formulário. Tente de novo.', 400); }
     const tentativa = String(dados.get('senha') || '');
-    if (!iguais(tentativa, senha)) { await new Promise((r) => setTimeout(r, 600)); return telaLogin('Senha incorreta. Confira e tente de novo.'); }
+    if (!iguais(tentativa, senha)) { await new Promise((r) => setTimeout(r, 600)); return telaLogin('Senha incorreta. Confira e tente de novo.', 401, destinoSeguro(String(dados.get('volta') || '/'))); }
     const exp = String(Date.now() + HORAS * 3600 * 1000);
     const valor = `${exp}.${await assina(exp, senha)}`;
     return new Response(null, { status: 303, headers: { Location: destinoSeguro(String(dados.get('volta') || '/')), 'Set-Cookie': `${COOKIE}=${valor}; Path=/; Max-Age=${HORAS * 3600}; HttpOnly; Secure; SameSite=Lax`, 'Cache-Control': 'no-store' } });
   }
+  if (url.pathname.startsWith('/__')) return new Response(null, { status: 303, headers: { Location: '/' } });
   if (await sessaoValida(request, senha)) return; // segue para o arquivo pedido
   // arquivos pedidos pelo próprio site (dados, scripts) sem sessão: só recusa; páginas recebem a tela de login
   const pedePagina = (request.headers.get('accept') || '').includes('text/html');
