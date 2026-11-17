@@ -597,6 +597,7 @@
     if (d === "municipios_regiao") return r(UFS.filter((x) => B.uf[x].regiao === U.regiao).reduce((s2, x) => s2 + B.uf[x].mun_com_farmacia, 0), "região " + U.regiao);
     if (d === "ceaf_pcdt" || d === "ceaf_pcdt_uf") return r(PCDT.filter((x) => ((x.uf[u] || {})["2025"] || 0) > 0).length, "PCDTs com usuários em 2025");
     if (d === "ceaf_pcdt_med") return { tipo: "br" };
+    if (d === "pdm_mun" && B.pdm_mun) { const ms = Object.keys(B.pdm_mun).sort(), ul = ms[ms.length - 1]; return r((B.pdm_mun[ul][u] || 0) / U.mun_total * 100, `dos municípios · ${MES[+ul.slice(5) - 1]}/${ul.slice(0, 4)}`, (v) => n(v, 1) + "%"); }
     if (d === "qualifar" && B.qualifar) return r(B.qualifar.uf[u] || 0, `de ${U.mun_total} municípios · habilitados até 2019`);
     if (d === "ceaf_med_uf") return r(B.medicamentos.filter((m) => ((m.uf || {})[u] || {})["2025"]).length, "medicamentos com usuários em 2025");
     if (d === "ceaf_medicamento") return r(B.medicamentos.filter((m) => ((m.uf || {})[u] || {})["2025"]).length, "medicamentos com usuários em 2025");
@@ -709,6 +710,20 @@
     if (d.startsWith("aq:") && B.aquisicoes) { const Q = B.aquisicoes; const k = d.slice(3); const lb = (a) => (a === "2026" ? "2026*" : a);
       if (k === "pdp") return { valor: Q.ano["2025"].pdp / Q.ano["2025"].valor * 100, unid: "%", ref: "2025", fonte: "aquis", serie: Q.anos.map((a) => [lb(a), Math.round(Q.ano[a].pdp / Q.ano[a].valor * 1000) / 10]), nota: "Percentual do valor contratado em itens marcados como PDP. A ficha pede produtos PDP em fase III: conferir com o DECIS." };
       return { valor: Q.itens_sctie[k]["2025"], ref: "2025", fonte: "aquis", serie: Q.anos.map((a) => [lb(a), Q.itens_sctie[k][a] || 0]), nota: `Itens distintos (código CATMAT) com contrato assinado pela ${k} no ano. Valor contratado em 2025: R$ ${n(((Q.unidade["SCTIE|" + k] || {})["2025"] || 0) / 1e9, 2)} bi.` }; }
+    if (d === "pfpb_bf" && B.pfpb_bf) { const F = B.pfpb_bf, T = (B.pfpb_mulheres || {}).total; const cp = `${MES[+F.comp.slice(4) - 1]}/${F.comp.slice(0, 4)}`;
+      return { valor: F.ano, ref: `jan–${cp}`, fonte: "popfarma", nota: "Pessoas distintas (CPF) com marcação de Bolsa Família no atendimento. Não somar meses.",
+        tabela: tabela(["Período", "Beneficiários do Bolsa Família", "Total de pessoas atendidas", "% do total"], [[cp, n(F.mes), T ? n(T.mes) : "—", T ? n(F.mes / T.mes * 100, 1) + "%" : "—"], [`jan–${cp}`, n(F.ano), T ? n(T.ano) : "—", T ? n(F.ano / T.ano * 100, 1) + "%" : "—"], [`07/06/2023–${cp}`, n(F.acum), "—", "—"]], [1, 2, 3]) + `<p class="e">O acumulado começa em 07/06/2023 (início da marcação); o total de pessoas acumulado começa em jan/2023, por isso não há percentual nessa linha.</p>` }; }
+    if (d === "pfpb_hd" && B.pfpb_hd) { const H = B.pfpb_hd; const as = Object.keys(H).sort();
+      return { valor: H["2025"], ref: "2025", fonte: "oracle_daf", serie: as.map((a) => [a === "2026" ? "2026*" : a, H[a]]), nota: "Pessoas que retiraram medicamentos para hipertensão e também para diabetes no ano. 2026* = janeiro a outubro." }; }
+    if (d === "pdm_mun" && B.pdm_mun) { const P = B.pdm_mun; const ms = Object.keys(P).sort(); const ul = ms[ms.length - 1], an = ms[0]; const lb = (m) => `${MES[+m.slice(5) - 1]}/${m.slice(0, 4)}`;
+      const pc = (m, u) => (P[m][u] || 0) / B.uf[u].mun_total * 100; const vs = {}; UFS.forEach((u) => (vs[u] = pc(ul, u)));
+      const tot = UFS.reduce((s2, u) => s2 + B.uf[u].mun_total, 0), sm = (m) => UFS.reduce((s2, u) => s2 + (P[m][u] || 0), 0);
+      return { valor: sm(ul) / tot * 100, unid: "%", ref: `${lb(ul)} · Brasil`, fonte: "oracle_daf", nota: `${n(sm(ul))} de ${n(tot)} municípios com beneficiárias em ${lb(ul)} (${lb(an)}: ${n(sm(an))}).`,
+        tabela: tabela(["UF", `% ${lb(an)}`, `% ${lb(ul)}`, `Municípios ${lb(ul)}`], UFS.slice().sort((a, b) => vs[b] - vs[a]).map((u) => [esc(B.uf[u].nome), n(pc(an, u), 1) + "%", n(pc(ul, u), 1) + "%", `${n(P[ul][u] || 0)} de ${n(B.uf[u].mun_total)}`]), [1, 2, 3]),
+        extra: cardWrap(`<div class="kind"><span>% DE MUNICÍPIOS COM BENEFICIÁRIAS · ${lb(ul).toUpperCase()}</span><span class="d">${fonteTxt("oracle_daf")}</span></div>${mapa(vs, (v) => n(v, 0) + "%", null, "Percentual de municípios com beneficiárias de absorventes")}`) }; }
+    if (d.startsWith("conitec:") && B.conitec) { const C = B.conitec[d.slice(8)]; if (!C) return null;
+      if (C.posicao != null) return { valor: C.posicao, ref: "posição em 29/10/2026", fonte: "conitec", nota: C.como };
+      const as = Object.keys(C.serie).sort(); return { valor: C.serie["2025"], ref: "2025", fonte: "conitec", serie: as.map((a) => [a === "2026" ? "2026*" : a, C.serie[a]]), nota: C.como + " 2026* = até 29/10/2026." }; }
     if (d === "qualifar" && B.qualifar) { const Q = B.qualifar; const anos = Object.keys(Q.ano).sort(); let ac = 0; const pc = {}; UFS.forEach((u) => { pc[u] = (Q.uf[u] || 0) / B.uf[u].mun_total * 100; });
       return { valor: Q.total, ref: `acumulado até ${Q.ultima.split("-").reverse().join("/")}`, fonte: "qualifar", serie: anos.map((a) => [a, Q.ano[a]]), nota: "Barras: municípios habilitados em cada ano (não acumulado). Só municípios: estados e DF não constam no arquivo.",
         tabela: tabela(["Ano", "Habilitados no ano", "Acumulado"], anos.map((a) => { ac += Q.ano[a]; return [a, n(Q.ano[a]), n(ac)]; }), [1, 2]),

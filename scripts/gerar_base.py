@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """Gera data/base.js (window.BASE) a partir dos arquivos conferidos do projeto.
 Uso: python3 scripts/gerar_base.py <pasta_fontes> <saida.js>
@@ -274,6 +275,8 @@ FONTES = [
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
  {'id': 'qualifar', 'nome': 'Qualifar-SUS · habilitação de municípios (banco do DATASUS)', 'extracao': 'não informada', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
  {'id': 'popfarma', 'nome': 'Consultas ao DBDMPOPFARMA (Farmácia Popular) · pessoas e mulheres atendidas', 'extracao': 'arquivo de 02/10/2026', 'periodo': 'Competência set/2026; ano 2026 até setembro; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'conitec', 'nome': 'Páginas públicas da Conitec (painéis e listas compilados em planilha)', 'extracao': '29/10/2026', 'periodo': '2012 a 2026; PCDT em andamento: posição em 29/10/2026', 'acesso': 'Pública', 'link': 'https://www.gov.br/conitec/pt-br/protocolos-clinicos-e-diretrizes-terapeuticas/pcdt-em-elaboracao'},
+ {'id': 'oracle_daf', 'nome': 'Extração DAF no Oracle (DBDMPOPFARMA) · patologias e dignidade menstrual', 'extracao': '03/11/2026', 'periodo': 'Patologias: 2023 a 2025 e 2026 (jan–out); absorventes: competências mensais', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '11/11/2026 (data do arquivo)', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até setembro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
  {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
  {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
@@ -318,6 +321,10 @@ PER = {
 }
 def _per(d):
     d = d or ''
+    if d == 'pfpb_bf': return ('Competência set/2026; ano 2026 de janeiro a setembro; acumulado desde 07/06/2023.', 'pessoas (CPFs distintos no período)', 'Brasil')
+    if d == 'pfpb_hd': return ('Anos completos 2023 a 2025; 2026: janeiro a outubro (extração de 03/11/2026).', 'pessoas (CPFs distintos no ano)', 'Brasil')
+    if d == 'pdm_mun': return ('Competências set/2025 e set/2026.', '% de municípios da UF', 'UF')
+    if d.startswith('conitec:'): return (('Posição em 29/10/2026 (sem histórico).' if d != 'conitec:1' else 'Anos 2012 a 2025 completos; 2026 até 29/10/2026.'), 'documentos', 'Brasil')
     if d == 'qualifar': return ('Habilitações de 2012 a 2019 (última em 19/12/2019); acumulado.', 'municípios habilitados', 'Brasil e UF')
     for k in ('pfpb_pessoas', 'absorventes', 'municipios_regiao', 'municipios_uf', 'municipios', 'farmacias_municipio', 'farmacias', 'ceaf_medicamento', 'ceaf_med_uf', 'ceaf_pcdt_med', 'ceaf_pcdt_uf', 'ceaf_pcdt'):
         if d == k: return PER[k]
@@ -328,19 +335,18 @@ def _per(d):
 for i in indicadores:
     if i['id'] == 'SCTIE-040': i['dado'] = 'ceaf_med_uf'
     if i['id'] == 'SCTIE-028': i['dado'] = 'qualifar'
+    _novo = {'SCTIE-103': 'pfpb_bf', 'SCTIE-110': 'pfpb_hd', 'SCTIE-116': 'pdm_mun', 'SCTIE-001': 'conitec:1', 'SCTIE-009': 'conitec:7', 'SCTIE-010': 'conitec:8', 'SCTIE-011': 'conitec:9', 'SCTIE-012': 'conitec:10'}
+    if i['id'] in _novo: i['dado'] = _novo[i['id']]
 FALTA = {
+ 'SCTIE-001': 'Aproximação feita a partir das páginas públicas da Conitec: consultas públicas de PCDT, Diretrizes Brasileiras e Protocolos de Uso abertas no ano. Falta a área confirmar o critério de "diretriz submetida".',
+ 'SCTIE-012': 'Interpretação a confirmar: conta os documentos com status "Aprovado*" no painel da Conitec (aprovados e enviados à Secretaria responsável). Só a posição atual; sem histórico.',
+ 'SCTIE-116': 'Numerador: municípios com beneficiárias de absorventes no mês (município de atendimento). Falta a área confirmar o território (atendimento ou residência), o denominador e a vigência; o site usa o total de municípios da UF.',
  'SCTIE-028': 'O site mostra só municípios habilitados (acumulado até a última habilitação, 19/12/2019). Faltam: estados e DF (não constam no arquivo); confirmação de que as habilitações são do eixo estrutura; habilitações após 2019, se houver (fonte oficial da ficha: SIPLAM); data de extração. 2012 e 2013 têm 453 municípios cada, com portarias diferentes: conferir com o DAF.',
  'SCTIE-041': 'Falta o recorte por UF: o site mostra PCDT × medicamento só para o Brasil, por ano. A extração por UF existe no Drive (ceaf_pcdt_medicamento_uf_ano.csv), mas ainda não foi incorporada.',
  'SCTIE-118': 'O site mostra a participação de todos os itens marcados como PDP nas compras. A ficha pede apenas produtos PDP em fase III: falta a lista de produtos em fase III para aplicar o filtro.',
 }
 SEM_NO_SITE = {
  'SCTIE-101': 'Sem valor próprio no site. O site mostra o SCTIE-102 (pessoas atendidas pelo PFPB); falta o DAF confirmar se o 101 é o mesmo indicador.',
- 'SCTIE-103': 'Exibido no painel do Superset, mas o dado de beneficiários do Bolsa Família não foi incorporado à base do site.',
- 'SCTIE-110': 'Exibido no painel do Superset, mas a série combinada (hipertensão e diabetes) não foi incorporada à base do site.',
- 'SCTIE-009': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
- 'SCTIE-010': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
- 'SCTIE-011': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
- 'SCTIE-012': 'Posições recebidas no painel para 2022–2024; 2025 com unidade incompatível. Não incorporado ao site até a área confirmar a definição.',
 }
 for i in indicadores:
     m = _comav(i['nome']); per = _per(i['dado'])
@@ -371,8 +377,22 @@ def _pf(nome):
     rows = list(_ox.load_workbook(P(nome), read_only=True, data_only=True).worksheets[0].iter_rows(values_only=True))
     r = [x for x in rows if x and str(x[0]).isdigit()][0]; return {'comp': str(r[0]), 'mes': r[1], 'acum': r[2], 'ano': r[3]}
 pfpb_mulheres = {'mulheres': _pf('pfpb_mulheres_atendidas_202609.xlsx'), 'total': _pf('pfpb_pessoas_atendidas_202609.xlsx')}
+# novos: Bolsa Família (SCTIE-103), hipertensão e diabetes (110), absorventes por município (116), Conitec (001, 009–012)
+_bf = _pf('pfpb_bolsa_familia_202609.xlsx')
+_hd = {}
+for _f in sorted(os.listdir(P('pfpb_patologias'))):
+    _r = list(csv.DictReader(open(os.path.join(P('pfpb_patologias'), _f), encoding='utf-8-sig'), delimiter=';'))[0]
+    _hd[_r['PERIODO_REFERENCIA'][:4]] = int(_r['QTD_HIPERTENSAO_DIABETES'])
+_pdm = {}
+for _f in sorted(os.listdir(P('pdm'))):
+    for _r in csv.DictReader(open(os.path.join(P('pdm'), _f), encoding='utf-8-sig'), delimiter=';'):
+        _pdm.setdefault(_r['PERIODO_REFERENCIA'][:7], {})[_r['UF']] = int(_r['MUNICIPIOS_COM_BENEFICIARIAS'])
+_cw = list(_ox.load_workbook(P('conitec_indicadores_dgits_20261029.xlsx'), read_only=True, data_only=True)['Resumo'].iter_rows(values_only=True))
+_ch = _cw[2]; conitec = {}
+for _r in _cw[3:14]:
+    conitec[str(_r[0])] = {'nome': _r[1], 'serie': {str(_ch[k]): _r[k] for k in range(5, 20) if isinstance(_r[k], (int, float))}, 'posicao': _r[20] if isinstance(_r[20], (int, float)) else None, 'como': _r[22]}
 base = {'atualizado_em': _dt.date.today().strftime('%d/%m/%Y'), 'gerado_em': _dt.date.today().strftime('%d/%m/%Y'), 'leitura_em': '13/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios': municipios, 'qualifar': qualifar, 'pfpb_mulheres': pfpb_mulheres, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
+        'municipios': municipios, 'qualifar': qualifar, 'pfpb_mulheres': pfpb_mulheres, 'pfpb_bf': _bf, 'pfpb_hd': _hd, 'pdm_mun': _pdm, 'conitec': conitec, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 # distâncias por estrada (scripts/calcular_distancias.py): um arquivo por UF em data/rotas/, carregado sob demanda
