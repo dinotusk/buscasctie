@@ -36,3 +36,8 @@ Coloque o logo do SUS em `assets/logo-sus.png`. Sem o arquivo, o site funciona n
 Mapa dos estados: [SVG Maps · @svg-maps/brazil](https://github.com/VictorCazanave/svg-maps) (Victor Cazanave), licença CC BY 4.0.
 Contorno dos municípios (mapas por estado em `data/mun/`, gerados com `scripts/gerar_mapas_mun.py`): [tbrugz/geodata-br](https://github.com/tbrugz/geodata-br), dados IBGE, licença CC0.
 Lista de municípios com código IBGE: [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros), licença MIT.
+
+## Acesso por senha
+
+O site inteiro (páginas e `data/`) exige usuário e senha, verificados no servidor da Vercel por `middleware.js`.
+Usuário: `sctie`. A senha fica na variável de ambiente `SITE_SENHA` do projeto na Vercel; para trocar, altere a variável e reimplante.
