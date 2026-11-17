@@ -272,6 +272,7 @@ FONTES = [
  {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov) · consulta SQL Lab', 'extracao': '16/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF (GAIA)', 'extracao': 'não informada na planilha', 'periodo': '3º trimestre de 2026 (julho a setembro)', 'acesso': 'Planilha interna do DAF', 'link': ''},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
+ {'id': 'qualifar', 'nome': 'Qualifar-SUS · habilitação de municípios (banco do DATASUS)', 'extracao': 'não informada', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
  {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '11/11/2026 (data do arquivo)', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até setembro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
  {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
  {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
@@ -316,6 +317,7 @@ PER = {
 }
 def _per(d):
     d = d or ''
+    if d == 'qualifar': return ('Habilitações de 2012 a 2019 (última em 19/12/2019); acumulado.', 'municípios habilitados', 'Brasil e UF')
     for k in ('pfpb_pessoas', 'absorventes', 'municipios_regiao', 'municipios_uf', 'municipios', 'farmacias_municipio', 'farmacias', 'ceaf_medicamento', 'ceaf_med_uf', 'ceaf_pcdt_med', 'ceaf_pcdt_uf', 'ceaf_pcdt'):
         if d == k: return PER[k]
     for k in ('cond', 'ceaf', 'cesaf', 'decit', 'dgits', 'aq'):
@@ -324,7 +326,9 @@ def _per(d):
 # disponibilidade calculada pelo que o SITE mostra (não pelo status herdado do painel)
 for i in indicadores:
     if i['id'] == 'SCTIE-040': i['dado'] = 'ceaf_med_uf'
+    if i['id'] == 'SCTIE-028': i['dado'] = 'qualifar'
 FALTA = {
+ 'SCTIE-028': 'O site mostra só municípios habilitados (acumulado até a última habilitação, 19/12/2019). Faltam: estados e DF (não constam no arquivo); confirmação de que as habilitações são do eixo estrutura; habilitações após 2019, se houver (fonte oficial da ficha: SIPLAM); data de extração. 2012 e 2013 têm 453 municípios cada, com portarias diferentes: conferir com o DAF.',
  'SCTIE-041': 'Falta o recorte por UF: o site mostra PCDT × medicamento só para o Brasil, por ano. A extração por UF existe no Drive (ceaf_pcdt_medicamento_uf_ano.csv), mas ainda não foi incorporada.',
  'SCTIE-118': 'O site mostra a participação de todos os itens marcados como PDP nas compras. A ficha pede apenas produtos PDP em fase III: falta a lista de produtos em fase III para aplicar o filtro.',
 }
@@ -355,8 +359,13 @@ print('disponibilidade no site:', {d: {k: _c[(d, k)] for k in ('completo', 'parc
 
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
 import datetime as _dt
+# Qualifar-SUS: municípios habilitados (S), por ano de habilitação e UF; ignora municípios extintos/transferidos (nenhum habilitado)
+_q = [r for r in csv.DictReader(open(P('qualifar_municipios_datasus.csv'), encoding='utf-8-sig'), delimiter=';') if r['ST_HABILITADO_QUALIFARSUS'] == 'S']
+qualifar = {'total': len(_q), 'ultima': max(r['DT_HABILITACAO_QUALIFARSUS'] for r in _q)[:10], 'ano': {}, 'uf': {}}
+for r in _q:
+    a = r['DT_HABILITACAO_QUALIFARSUS'][:4]; qualifar['ano'][a] = qualifar['ano'].get(a, 0) + 1; qualifar['uf'][r['SG_UF']] = qualifar['uf'].get(r['SG_UF'], 0) + 1
 base = {'atualizado_em': _dt.date.today().strftime('%d/%m/%Y'), 'gerado_em': _dt.date.today().strftime('%d/%m/%Y'), 'leitura_em': '13/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
-        'municipios': municipios, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
+        'municipios': municipios, 'qualifar': qualifar, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
 # distâncias por estrada (scripts/calcular_distancias.py): um arquivo por UF em data/rotas/, carregado sob demanda

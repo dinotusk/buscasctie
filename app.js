@@ -16,7 +16,7 @@
   const sinal = (v, d = 0) => (v >= 0 ? "+" : "−") + n(Math.abs(v), d) + "%";
   const UFS = Object.keys(B.uf).sort();
   const fonte = (id) => (B.fontes.find((f) => f.id === id) || { nome: id, data: "" });
-  const fonteTxt = (id) => { const f = fonte(id); return `${esc(f.nome)}${f.data ? " · " + esc(f.data) : ""}`; };
+  const fonteTxt = (id) => { const f = fonte(id); return `${esc(f.nome)}${f.data ? " · " + (/^não/.test(f.data) ? "extração " : "") + esc(f.data) : ""}`; };
 
   // ---------- métricas por UF ----------
   const pop = (u) => B.uf[u].pop;
@@ -593,8 +593,8 @@
     if (d === "municipios_regiao") return r(UFS.filter((x) => B.uf[x].regiao === U.regiao).reduce((s2, x) => s2 + B.uf[x].mun_com_farmacia, 0), "região " + U.regiao);
     if (d === "ceaf_pcdt" || d === "ceaf_pcdt_uf") return r(PCDT.filter((x) => ((x.uf[u] || {})["2025"] || 0) > 0).length, "PCDTs com usuários em 2025");
     if (d === "ceaf_pcdt_med") return { tipo: "br" };
-    if (d === "ceaf_med_uf") { const l = B.medicamentos.filter((m) => m.serie["2025"]).sort((a, b) => b.serie["2025"] - a.serie["2025"]);
-      return { fonte: "dbdmbnafar", tabela: tabela(["Medicamento", "UFs com usuários em 2025", "Usuários 2025 (Brasil)"], l.slice(0, 20).map((m) => [`<a href="#/medicamento/${m.codigo}">${esc(m.nome)}</a>`, n(Object.values(m.uf || {}).filter((z) => z["2025"]).length), n(m.serie["2025"])]), [1, 2]) + `<p class="e">${pl(B.medicamentos.length, "medicamento", "medicamentos")} com série por UF de 2023 a 2026. O detalhe por UF (mapa e tabela) está na página de cada medicamento. <a href="#/medicamentos">Ver todos</a>.</p>`, nota: "Pessoas distintas por medicamento, UF e ano; não somar UFs nem medicamentos." }; }
+    if (d === "qualifar" && B.qualifar) return r(B.qualifar.uf[u] || 0, `de ${U.mun_total} municípios · habilitados até 2019`);
+    if (d === "ceaf_med_uf") return r(B.medicamentos.filter((m) => ((m.uf || {})[u] || {})["2025"]).length, "medicamentos com usuários em 2025");
     if (d === "ceaf_medicamento") return r(B.medicamentos.filter((m) => ((m.uf || {})[u] || {})["2025"]).length, "medicamentos com usuários em 2025");
     if (d.startsWith("cesaf:") && B.cesaf_det) { const x = (B.cesaf_det.uf[u] || {})[d.slice(6)]; return x ? r(x[0], "jul–set/2026", (v) => n(v, 0)) : { tipo: "uf", v: "0", ref: "jul–set/2026" }; }
     if (/^(aq:|decit:|dgits:|cond:)/.test(d)) return { tipo: "br" };
@@ -705,6 +705,12 @@
     if (d.startsWith("aq:") && B.aquisicoes) { const Q = B.aquisicoes; const k = d.slice(3); const lb = (a) => (a === "2026" ? "2026*" : a);
       if (k === "pdp") return { valor: Q.ano["2025"].pdp / Q.ano["2025"].valor * 100, unid: "%", ref: "2025", fonte: "aquis", serie: Q.anos.map((a) => [lb(a), Math.round(Q.ano[a].pdp / Q.ano[a].valor * 1000) / 10]), nota: "Percentual do valor contratado em itens marcados como PDP. A ficha pede produtos PDP em fase III: conferir com o DECIS." };
       return { valor: Q.itens_sctie[k]["2025"], ref: "2025", fonte: "aquis", serie: Q.anos.map((a) => [lb(a), Q.itens_sctie[k][a] || 0]), nota: `Itens distintos (código CATMAT) com contrato assinado pela ${k} no ano. Valor contratado em 2025: R$ ${n(((Q.unidade["SCTIE|" + k] || {})["2025"] || 0) / 1e9, 2)} bi.` }; }
+    if (d === "qualifar" && B.qualifar) { const Q = B.qualifar; const anos = Object.keys(Q.ano).sort(); let ac = 0; const pc = {}; UFS.forEach((u) => { pc[u] = (Q.uf[u] || 0) / B.uf[u].mun_total * 100; });
+      return { valor: Q.total, ref: `acumulado até ${Q.ultima.split("-").reverse().join("/")}`, fonte: "qualifar", serie: anos.map((a) => [a, Q.ano[a]]), nota: "Barras: municípios habilitados em cada ano (não acumulado). Só municípios: estados e DF não constam no arquivo.",
+        tabela: tabela(["Ano", "Habilitados no ano", "Acumulado"], anos.map((a) => { ac += Q.ano[a]; return [a, n(Q.ano[a]), n(ac)]; }), [1, 2]),
+        extra: cardWrap(`<div class="kind"><span>% DOS MUNICÍPIOS HABILITADOS POR UF</span><span class="d">${fonteTxt("qualifar")}</span></div>${mapa(pc, (v) => n(v, 0) + "%", null, "Percentual de municípios habilitados no Qualifar-SUS")}<p class="e">Municípios habilitados ÷ total de municípios da UF.</p>`) }; }
+    if (d === "ceaf_med_uf") { const l = B.medicamentos.filter((m) => m.serie["2025"]).sort((a, b) => b.serie["2025"] - a.serie["2025"]);
+      return { fonte: "dbdmbnafar", tabela: tabela(["Medicamento", "UFs com usuários em 2025", "Usuários 2025 (Brasil)"], l.slice(0, 20).map((m) => [`<a href="#/medicamento/${m.codigo}">${esc(m.nome)}</a>`, n(Object.values(m.uf || {}).filter((z) => z["2025"]).length), n(m.serie["2025"])]), [1, 2]) + `<p class="e">${pl(B.medicamentos.length, "medicamento", "medicamentos")} com série por UF de 2023 a 2026. O detalhe por UF (mapa e tabela) está na página de cada medicamento. <a href="#/medicamentos">Ver todos</a>.</p>`, nota: "Pessoas distintas por medicamento, UF e ano; não somar UFs nem medicamentos." }; }
     if (d === "ceaf_medicamento") return { fonte: "dbdmbnafar", tabela: tabela(["Medicamento", "Grupo", "Usuários 2025"], B.medicamentos.slice(0, 20).map((m) => [`<a href="#/medicamento/${m.codigo}">${esc(m.nome)}</a>`, esc(m.grupo), n(m.serie["2025"])]), [2]) };
     if (d.startsWith("cesaf:")) { const c = B.cesaf[d.slice(6)]; return { valor: c.tratamentos, ref: "jul–set/2026", fonte: "cesaf", nota: `${n(c.unidades)} unidades enviadas · ${pl(c.medicamentos, "medicamento diferente", "medicamentos diferentes")}.`, tabela: tabela(["Programa", "Tratamentos", "Unidades"], Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([p, x]) => [esc(p), n(x.tratamentos), n(x.unidades)]), [1, 2]) }; }
     if (d.startsWith("decit:")) { const m = B.decit[d.slice(6)]; const as = ["2024", "2025", "2026", "2027"]; return { valor: m["2026"].realizado, ref: "2026, até set", fonte: "siplam", unid: d.endsWith("4.01") ? "%" : "", tabela: tabela(["Ano", "Previsto", "Realizado", "% da meta"], as.map((a) => [a, n(m[a].previsto, 2), m[a].realizado == null ? "—" : n(m[a].realizado, 2), m[a].realizado == null ? "—" : n(m[a].realizado / m[a].previsto * 100, 1) + "%"]), [1, 2, 3]) }; }
@@ -725,13 +731,15 @@
   }
   function leituraInd(i, x) {
     const it = [];
-    if (x && x.serie && x.serie.length > 1) {
+    if (x && x.serie && x.serie.length > 1 && i.dado !== "qualifar") {
       const ult = x.serie.filter((p) => !String(p[0]).includes("*")).pop(), pri = x.serie[0];
       if (ult && pri && ult[1] && pri[1] && ult !== pri) { const v = pct(ult[1], pri[1]); it.push({ q: "Está crescendo?", a: `${v >= 0 ? "Sim" : "Não"}: <b>${sinal(v)}</b> entre ${esc(pri[0])} e ${esc(ult[0])}.`, e: `De ${n(pri[1])} para ${n(ult[1])}.` }); }
     }
     if (x && x.mapa) { const k = x.mapa[0]; const vs = valores(k); const o = Object.keys(vs).sort((a, b) => vs[b] - vs[a]); it.push({ q: "Onde é maior e onde é menor?", a: `Maior em <b>${esc(B.uf[o[0]].nome)}</b>, menor em <b>${esc(B.uf[o[o.length - 1]].nome)}</b>.`, e: `${x.mapa[1](vs[o[0]])} contra ${x.mapa[1](vs[o[o.length - 1]])} ${esc(METRICAS[k].unid)}.` }); }
     if (i.dado && i.dado.startsWith("decit:")) { const m = B.decit[i.dado.slice(6)]["2026"]; const ok = m.realizado >= m.previsto; it.push({ q: "A meta de 2026 será cumprida?", a: ok ? "<b>Já foi cumprida.</b>" : `Faltam <b>${n(m.previsto - m.realizado, 2)}</b> para a meta.`, e: `Realizado ${n(m.realizado, 2)} de ${n(m.previsto, 2)} previstos, até setembro de 2026.` }); }
-    if (i.situacao !== "com_dados") it.push({ q: "Por que não há números?", a: i.situacao === "parcial" ? "Aparece só <b>em parte</b>." : "<b>Sem dados no Painel.</b>", e: esc(i.meta.falta || i.obs) });
+    if (i.dado === "qualifar" && B.qualifar) { const Q = B.qualifar, tot = UFS.reduce((s2, u) => s2 + B.uf[u].mun_total, 0); const pc = (u) => (Q.uf[u] || 0) / B.uf[u].mun_total; const o = UFS.filter((u) => u !== "DF").sort((a, b) => pc(b) - pc(a));
+      it.push({ q: "Quantos municípios estão habilitados?", a: `<b>${n(Q.total)}</b> de ${n(tot)} municípios (${n(Q.total / tot * 100, 0)}%).`, e: `Maior proporção: ${esc(B.uf[o[0]].nome)} (${n(pc(o[0]) * 100, 0)}%). Menor: ${esc(B.uf[o[o.length - 1]].nome)} (${n(pc(o[o.length - 1]) * 100, 0)}%). O DF não consta como habilitado. Habilitações de 2012 a 2019.` }); }
+    if (i.situacao !== "com_dados") it.push({ q: i.situacao === "parcial" ? "O que falta?" : "Por que não há números?", a: i.situacao === "parcial" ? "Aparece só <b>em parte</b>." : "<b>Sem dados no Painel.</b>", e: esc(i.meta.falta || i.obs) });
     return it;
   }
 
