@@ -50,7 +50,7 @@ h1{font-size:24px;font-weight:600;margin:8px 0 6px;color:#333}
 p{color:#555;font-size:14px;line-height:1.55;margin:0 0 20px}
 label{display:block;font-size:14px;font-weight:600;color:#333;margin-bottom:6px}
 .campo{display:flex;align-items:center;border:1px solid #888;border-radius:4px;padding:0 4px 0 12px;background:#fff;height:40px}
-.campo:focus-within{border-color:#1351b4;outline:4px dashed #c2850c;outline-offset:4px}
+.campo:focus-within{border-color:#1351b4;box-shadow:0 0 0 1px #1351b4}
 input{flex:1;border:0;outline:0;background:transparent;height:38px;font:inherit;font-size:16px;color:#333;min-width:0}
 .ver{border:0;background:none;color:#1351b4;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:999em}
 .ver:hover{background:rgba(19,81,180,.16)}
