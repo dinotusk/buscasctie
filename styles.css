@@ -590,3 +590,4 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 .br-menu .menu-sep{height:8px;border-bottom:1px solid #ccc;margin-bottom:0}
 body.menu-aberto{overflow:hidden}
 @media print{.br-menu,.header-menu-trigger{display:none!important}}
+.svg-defs{position:absolute}

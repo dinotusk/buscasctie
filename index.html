@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202611181818">
+<link rel="stylesheet" href="styles.css?v=202611181842">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 <header class="br-header" id="topo">
   <div class="container">
@@ -71,7 +72,7 @@
 <main id="conteudo" class="container results" tabindex="-1"></main>
 <footer class="site-footer">
   <div class="container">
-    <div class="footer-marcas"><img src="assets/govbr-logo-branco.png" alt="gov.br" class="footer-gov" width="110" height="40"><img class="logo-sus" src="assets/logo-sus.png" alt="SUS · Sistema Único de Saúde" onerror="this.remove()"></div>
+    <div class="footer-marcas"><img src="assets/govbr-logo-branco.png" alt="gov.br" class="footer-gov" width="110" height="40"><img class="logo-sus" src="assets/logo-sus.png" alt="SUS · Sistema Único de Saúde"></div>
     <div class="footer-inner">
       <span><strong>PAINEL SCTIE</strong> · Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde · uso interno</span>
       <span id="rodape-base"></span>
@@ -79,8 +80,8 @@
     </div>
   </div>
 </footer>
-<script src="data/base.js?v=202611181818"></script>
-<script>if (!window.BASE) document.write('<script src="data/base.exemplo.js"><\/script>');</script>
-<script src="app.js?v=202611181818"></script>
+<script src="data/base.js?v=202611181842"></script>
+<script src="base-fallback.js"></script>
+<script src="app.js?v=202611181842"></script>
 </body>
 </html>
