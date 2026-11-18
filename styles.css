@@ -550,3 +550,19 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 .gl-multi{margin-top:10px}.gl-multi svg{width:100%;height:auto;display:block;overflow:visible}
 .gl-multi .eixo,.gl-multi .eixo-y{font-size:11px;fill:#555}
 .gl-multi .rotulo-serie{font-size:12px;font-weight:700}.gl-multi .rotulo-valor{font-size:11px;fill:#333}
+
+/* rankings: cor sólida do DS e cabeçalho com o nome dos eixos */
+.bh-t i{background:#1351b4!important}
+.bh-cab{border-bottom:1px solid #ccc;padding-bottom:4px;margin-bottom:2px}
+.bh-cab .bh-r,.bh-cab b{font-size:11px!important;font-weight:600;color:#555!important}
+.bh-cab .bh-t{background:none;height:0}
+.bh-cab b{max-width:220px;white-space:normal;line-height:1.2}
+.bh.bh-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.bh-cab .bh-t{display:none}
+.bh-cab b{max-width:none;text-align:right}
+/* rankings com o mesmo desenho das colunas: barra reta, sem trilho, mesma cor */
+.bh-t{background:none!important;border-radius:0!important;height:16px}
+.bh-t i{border-radius:0 2px 2px 0!important;background:#1351b4!important}
+.bh-compacto .bh-t{height:12px}
+.bh:not(.bh-cab) .bh-t{border-left:1px solid #888}
+.barras-h .bh-cab{border-left:0}
