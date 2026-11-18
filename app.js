@@ -101,9 +101,10 @@
   function barrasAgrup(rotulos, series, opts = {}) {
     const mx = Math.max(...series.flatMap((x) => x.vals.map((v) => v || 0))); const [top, passo] = escala(mx, 4); const nl = Math.round(top / passo);
     const grade = Array.from({ length: nl + 1 }, (_, k) => `<div class="gb-linha${k ? "" : " gb-base"}" style="bottom:${k / nl * 100}%"><span>${compacto(k * passo)}</span></div>`).join("");
-    const cols = rotulos.map((r, i) => `<div class="gb-col gb-grupo">${series.map((x) => `<i style="height:${(x.vals[i] || 0) / top * 100}%;background:${x.cor};${String(r).includes("*") ? "opacity:.45" : ""}" title="${esc(x.nome)} · ${esc(String(r))}: ${n(x.vals[i] || 0)}"><b>${compacto(x.vals[i] || 0)}</b></i>`).join("")}</div>`).join("");
+    const cols = rotulos.map((r, i) => `<div class="gb-col gb-grupo">${series.map((x, si) => `<i class="${si ? "gb-listra" : ""}" style="height:${(x.vals[i] || 0) / top * 100}%;background-color:${x.cor};${String(r).includes("*") ? "opacity:.45" : ""}" title="${esc(x.nome)} · ${esc(String(r))}: ${n(x.vals[i] || 0)}"><b>${compacto(x.vals[i] || 0)}</b></i>`).join("")}</div>`).join("");
     const xs = rotulos.map((a) => `<span>${esc(String(a).replace("*", ""))}${String(a).includes("*") ? "<small>parcial</small>" : ""}</span>`).join("");
-    return `<div class="legenda">${series.map((x) => `<span><i style="background:${x.cor}"></i>${esc(x.nome)}</span>`).join("")}</div><div class="gb" style="min-height:${(opts.h || 170) + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div></div><div class="gb-x">${xs}</div></div>`;
+    const tab = `<table class="sr-only"><caption>Valores do gráfico</caption><tr><th scope="col">Período</th>${series.map((x) => `<th scope="col">${esc(x.nome)}</th>`).join("")}</tr>${rotulos.map((r, i) => `<tr><th scope="row">${esc(String(r).replace("*", " (parcial)"))}</th>${series.map((x) => `<td>${n(x.vals[i] || 0)}</td>`).join("")}</tr>`).join("")}</table>`;
+    return `${tab}<div class="legenda" aria-hidden="true">${series.map((x, si) => `<span><i class="${si ? "gb-listra" : ""}" style="background-color:${x.cor}"></i>${esc(x.nome)}</span>`).join("")}</div><div class="gb" aria-hidden="true" style="min-height:${(opts.h || 170) + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div></div><div class="gb-x">${xs}</div></div>`;
   }
   function miniBarras(pts) {
     const ok = pts.filter((p) => !String(p[0]).includes("*") && p[1] != null); const ult = ok[ok.length - 1], pri = ok[0]; const v = ult && pri && pri[1] && ult !== pri ? pct(ult[1], pri[1]) : null;
@@ -122,12 +123,13 @@
     const anos = pts.map((p, i) => p[0].endsWith("-01") ? `<line x1="${x(i)}" x2="${x(i)}" y1="${pt}" y2="${H - pb}" class="grade-v"/><text x="${x(i) + 4}" y="${H - 9}" class="eixo">${p[0].slice(0, 4)}</text>` : "").join("");
     const ult = pts.length - 1; const imax = vs.indexOf(vmax);
     const dados = esc(JSON.stringify(pts.map((p) => [mesTxt(p[0]), p[1]])));
-    return `<div class="grafico-linha" data-pts="${dados}" data-x0="${pl}" data-x1="${W - pr}" data-w="${W}">
+    const tabL = `<table class="sr-only"><caption>${esc(opts.titulo || "Série mensal")}</caption>${pts.map((p) => `<tr><th scope="row">${mesTxt(p[0])}</th><td>${n(p[1])}</td></tr>`).join("")}</table>`;
+    return `${tabL}<div class="grafico-linha" data-pts="${dados}" data-x0="${pl}" data-x1="${W - pr}" data-w="${W}">
       <svg class="linha" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.titulo || "Série mensal")}">
         <defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1351b4" stop-opacity=".28"/><stop offset="1" stop-color="#1351b4" stop-opacity="0"/></linearGradient></defs>
         ${grade}${anos}<path d="${d} L${x(ult)},${H - pb} L${x(0)},${H - pb} Z" fill="url(#gArea)"/><path d="${d}" fill="none" stroke="#155bcb" stroke-width="2.5" stroke-linejoin="round"/>
         ${imax !== ult ? `<circle cx="${x(imax)}" cy="${y(vmax)}" r="4" fill="#fff" stroke="#155bcb" stroke-width="2"/>` : ""}
-        <circle cx="${x(ult)}" cy="${y(vs[ult])}" r="5.5" fill="#ffb400" stroke="#fff" stroke-width="2"/>
+        <circle cx="${x(ult)}" cy="${y(vs[ult])}" r="5.5" fill="#c2850c" stroke="#fff" stroke-width="2"/>
         <text x="${x(ult) - 8}" y="${y(vs[ult]) - 10}" class="rotulo" text-anchor="end">${mesTxt(pts[ult][0])}: ${mi(vs[ult], 2)}</text>
         <line class="guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><circle class="ponto" r="5" fill="#071d41" visibility="hidden"/>
       </svg><div class="linha-dica" hidden></div></div>`;
@@ -172,6 +174,34 @@
   const cardWrap = (inner, cls = "") => `<div class="card ${cls}">${inner}</div>`;
 
   // ---------- cesta do relatório (no navegador) ----------
+  // padrão de gráficos gov.br/ds: nomear eixos e colocar a fonte na área de rodapé do gráfico
+  const GRAF = ".gb:not(.gb-mini), .grafico-linha, .mapa, .barras-h, .tabela-decit";
+  function frase(t) { t = (t || "").replace(/\s*·.*$/, "").trim().toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function ajustaGraficos(raiz) {
+    raiz.querySelectorAll(".gb:not(.gb-mini):not([data-eixos])").forEach((g) => {
+      g.dataset.eixos = "1"; const card = g.closest(".card, .rel-bloco, .seg-box") || g.parentElement;
+      let kind = null; for (const k of card.querySelectorAll(".kind")) { if (k.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) kind = k; }
+      const rot = [...g.querySelectorAll(".gb-x span")].map((e) => (e.firstChild && e.firstChild.textContent || "").trim());
+      const ex = rot.length && rot.every((r) => /^\d{4}$/.test(r)) ? "Ano" : rot.length && rot.every((r) => /^[a-z]{3}(\/\d{2,4})?$/i.test(r)) ? "Mês" : rot.length && rot.every((r) => /tri|^\d{1,2}º/i.test(r)) ? "Período" : "";
+      const ey = kind ? frase(kind.querySelector("span").textContent) : "";
+      if (ey) g.insertAdjacentHTML("afterbegin", `<div class="gb-ey">${esc(ey)}</div>`);
+      if (ex) g.insertAdjacentHTML("beforeend", `<div class="gb-ex">${ex}</div>`);
+    });
+    raiz.querySelectorAll(".grafico-linha:not([data-eixos])").forEach((g) => { g.dataset.eixos = "1"; const card = g.closest(".card") || g.parentElement; let kind = null; for (const k of card.querySelectorAll(".kind")) { if (k.compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING) kind = k; }
+      const ey = kind ? frase(kind.querySelector("span").textContent.split("·").pop()) : ""; if (ey) g.insertAdjacentHTML("afterbegin", `<div class="gb-ey gb-ey-linha">${esc(ey)} (milhões)</div>`); g.insertAdjacentHTML("beforeend", '<div class="gb-ex">Mês</div>'); });
+    raiz.querySelectorAll(".card").forEach((card) => {
+      const filhos = [...card.children];
+      filhos.forEach((k, i) => {
+        if (!k.classList.contains("kind")) return; const d = k.querySelector(":scope > span.d"); if (!d || !d.textContent.trim()) return;
+        let alvo = null; for (let j = i + 1; j < filhos.length; j++) { const f = filhos[j]; if (f.classList.contains("kind")) break; if (f.matches(GRAF) || f.querySelector(GRAF) || f.id === "mapa-mun" || f.id === "mapa-df") { alvo = f; break; } }
+        if (!alvo) return;
+        const notas = []; let nx = alvo.nextElementSibling; while (nx && nx.matches("p.e") && !nx.classList.contains("fonte-graf")) { notas.push(nx); nx = nx.nextElementSibling; }
+        const ancora = notas.length ? notas[notas.length - 1] : alvo;
+        ancora.insertAdjacentHTML("afterend", `<p class="fonte-graf"><b>Fonte:</b> ${d.innerHTML}</p>`); d.remove();
+      });
+    });
+  }
+  let _ajuste = 0; new MutationObserver(() => { cancelAnimationFrame(_ajuste); _ajuste = requestAnimationFrame(() => ajustaGraficos(main)); }).observe(main, { childList: true, subtree: true });
   function cesta() { try { return JSON.parse(localStorage.getItem("busca-sctie-relatorio") || "[]"); } catch (e) { return []; } }
   function salvarCesta(c) { try { localStorage.setItem("busca-sctie-relatorio", JSON.stringify(c)); } catch (e) {} atualizarContador(); }
   function atualizarContador() { const c = cesta().length; const el = document.getElementById("contador-relatorio"); el.textContent = c; el.hidden = !c; }
@@ -430,7 +460,7 @@
       const gMax = ["1A", "1B", "2"].sort((a, b) => c["2025"][b] - c["2025"][a])[0];
       if (sub === "atendimento") corpo = `<section class="kpis kpis-4">${kp("Usuários em 2025", n(c["2025"].total), "pessoas distintas no ano")}${kp("Crescimento", sinal(pct(c["2025"].total, c["2023"].total), 0), "de 2023 a 2025")}${kp("2026 até agora", n(c["2026"].total), "jan–ago completos · set parcial")}${kp("Maior grupo", "Grupo " + gMax, `${n(c["2025"][gMax])} usuários em 2025`)}</section>
         <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS DO CEAF POR ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barras(as.map((a) => [lb(a), c[a].total]), { fmt: (v) => mi(v, 2) })}`)}
-        ${cardWrap(`<div class="kind"><span>USUÁRIOS POR GRUPO E ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barrasAgrup(as.map(lb), [{ nome: "Grupo 1A", cor: "#155bcb", vals: as.map((a) => c[a]["1A"]) }, { nome: "Grupo 1B", cor: "#f2a900", vals: as.map((a) => c[a]["1B"]) }, { nome: "Grupo 2", cor: "#071d41", vals: as.map((a) => c[a]["2"]) }])}<p class="e">Uma pessoa pode estar em mais de um grupo: não somar.</p>`)}
+        ${cardWrap(`<div class="kind"><span>USUÁRIOS POR GRUPO E ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barrasAgrup(as.map(lb), [{ nome: "Grupo 1A", cor: "#155bcb", vals: as.map((a) => c[a]["1A"]) }, { nome: "Grupo 1B", cor: "#c2850c", vals: as.map((a) => c[a]["1B"]) }, { nome: "Grupo 2", cor: "#071d41", vals: as.map((a) => c[a]["2"]) }])}<p class="e">Uma pessoa pode estar em mais de um grupo: não somar.</p>`)}
         ${cardWrap(`<div class="kind"><span>SÉRIE POR GRUPO</span></div>${tabela(["Grupo", ...as.map(lb)], [["Total", ...as.map((a) => n(c[a].total))], ...["1A", "1B", "2"].map((k) => [`Grupo ${k}`, ...as.map((a) => n(c[a][k]))])], [1, 2, 3, 4])}`, "span2")}</section>`;
       if (sub === "uf") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS 2025 POR 100 HAB. IBGE 2026</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${mapa(valores("ceaf"), (v) => n(v, 2) + " por 100 hab.", null, "Usuários do CEAF por 100 habitantes")}`)}
         ${cardWrap(`<div class="kind"><span>RANKING · USUÁRIOS 2025 POR 100 HAB. IBGE 2026</span></div><div class="bh-compacto">${barrasH(Object.entries(valores("ceaf")).sort((a, b) => b[1] - a[1]).map(([u, v]) => [B.uf[u].nome, v]), (v) => n(v, 2))}</div>`)}
@@ -509,8 +539,8 @@
     if (sub === "sctie") { const us = ["CGCEAF", "CGAFB", "CGAFME"]; const vU = (u) => Q.unidade["SCTIE|" + u] || {}; const tS = us.reduce((s2, u) => s2 + sv(vU(u)), 0);
       const L = [{ q: "Quanto a SCTIE comprou?", a: `<b>${bi(tS)}</b>: ${n(tS / tot * 100, 0)}% de todas as compras centralizadas.`, e: us.map((u) => `${u}: ${bi(sv(vU(u)))}`).join(" · ") + "." },
         { q: "Quantos itens cada componente comprou?", a: `Em 2025: <b>${Q.itens_sctie.CGCEAF["2025"]}</b> itens no Especializado, <b>${Q.itens_sctie.CGAFME["2025"]}</b> no Estratégico e <b>${Q.itens_sctie.CGAFB["2025"]}</b> no Básico.`, e: "Itens distintos (código CATMAT) com contrato assinado no ano. Indicadores SCTIE-024, 025 e 026." }];
-      return leitura(L) + `<section class="grid2">${cardWrap(`<div class="kind"><span>VALOR POR UNIDADE DA SCTIE E ANO</span></div>${barrasAgrup(as.map(lb), [{ nome: "CGCEAF", cor: "#155bcb", vals: as.map((a) => vU("CGCEAF")[a] || 0) }, { nome: "CGAFME", cor: "#f2a900", vals: as.map((a) => vU("CGAFME")[a] || 0) }, { nome: "CGAFB", cor: "#071d41", vals: as.map((a) => vU("CGAFB")[a] || 0) }])}`)}
-        ${cardWrap(`<div class="kind"><span>ITENS DIFERENTES COMPRADOS POR ANO</span></div>${barrasAgrup(as.map(lb), [{ nome: "Especializado (CGCEAF)", cor: "#155bcb", vals: as.map((a) => Q.itens_sctie.CGCEAF[a] || 0) }, { nome: "Estratégico (CGAFME)", cor: "#f2a900", vals: as.map((a) => Q.itens_sctie.CGAFME[a] || 0) }, { nome: "Básico (CGAFB)", cor: "#071d41", vals: as.map((a) => Q.itens_sctie.CGAFB[a] || 0) }])}`)}
+      return leitura(L) + `<section class="grid2">${cardWrap(`<div class="kind"><span>VALOR POR UNIDADE DA SCTIE E ANO</span></div>${barrasAgrup(as.map(lb), [{ nome: "CGCEAF", cor: "#155bcb", vals: as.map((a) => vU("CGCEAF")[a] || 0) }, { nome: "CGAFME", cor: "#c2850c", vals: as.map((a) => vU("CGAFME")[a] || 0) }, { nome: "CGAFB", cor: "#071d41", vals: as.map((a) => vU("CGAFB")[a] || 0) }])}`)}
+        ${cardWrap(`<div class="kind"><span>ITENS DIFERENTES COMPRADOS POR ANO</span></div>${barrasAgrup(as.map(lb), [{ nome: "Especializado (CGCEAF)", cor: "#155bcb", vals: as.map((a) => Q.itens_sctie.CGCEAF[a] || 0) }, { nome: "Estratégico (CGAFME)", cor: "#c2850c", vals: as.map((a) => Q.itens_sctie.CGAFME[a] || 0) }, { nome: "Básico (CGAFB)", cor: "#071d41", vals: as.map((a) => Q.itens_sctie.CGAFB[a] || 0) }])}`)}
         ${cardWrap(`<div class="kind"><span>TABELA</span></div>${tabela(["Unidade", ...as.map(lb)], us.flatMap((u) => [[`<b>${u}</b> · valor`, ...as.map((a) => bi(vU(u)[a] || 0))], [`${u} · itens`, ...as.map((a) => n(Q.itens_sctie[u][a] || 0))]]), as.map((_, k) => k + 1))}`, "span2")}</section>${fonte}`; }
     if (sub === "medicamentos") { const t10 = Q.meds.slice(0, 10).reduce((s2, m) => s2 + sum(m[1]), 0);
       const L = [{ q: "Em que remédios vai o dinheiro?", a: `<b>${esc(titulo(Q.meds[0][0]))}</b> lidera: ${bi(sum(Q.meds[0][1]))} desde ${as[0]}.`, e: `Os 10 primeiros somam ${n(t10 / sum(Object.fromEntries(as.map((a) => [a, anoV[a]]))) * 100, 0)}% do valor de ${Q.meds.length} medicamentos.` }];
@@ -522,7 +552,7 @@
       const tudo = (k) => as.reduce((s2, a) => s2 + Q.ano[a][k], 0); const totT = tudo("valor"), qT = tudo("qtd");
       const L = [{ q: "Quanto vem dos laboratórios oficiais?", a: `<b>${n(tudo("labof") / totT * 100, 1)}%</b> do valor e <b>${n(tudo("labof_qtd") / qT * 100, 1)}%</b> da quantidade contratada.`, e: `${bi(tudo("labof"))} de ${as[0]} a ${as[as.length - 1]}. Por ano (valor): ` + as.map((a) => `${lb(a)}: ${n(lab[a] / anoV[a] * 100, 0)}%`).join(" · ") + "." },
         { q: "E as Parcerias para o Desenvolvimento Produtivo (PDP)?", a: `Itens PDP somam <b>${bi(tudo("pdp"))}</b>: ${n(tudo("pdp") / totT * 100, 1)}% do valor e ${n(tudo("pdp_qtd") / qT * 100, 1)}% da quantidade.`, e: `Maior parceiro: ${esc(titulo(pl[0][0]))}, com ${bi(pl[0][1])}.`, w: "Proxy para o SCTIE-118: a ficha pede produtos PDP em fase III. Conferir com o DECIS." }];
-      return leitura(L) + `<section class="grid2">${cardWrap(`<div class="kind"><span>PARTICIPAÇÃO NO VALOR CONTRATADO</span></div>${barrasAgrup(as.map(lb), [{ nome: "Laboratório oficial", cor: "#155bcb", vals: as.map((a) => lab[a] / anoV[a] * 100) }, { nome: "PDP", cor: "#f2a900", vals: as.map((a) => pdp[a] / anoV[a] * 100) }])}<p class="e">Percentual do valor de cada ano.</p>`)}
+      return leitura(L) + `<section class="grid2">${cardWrap(`<div class="kind"><span>PARTICIPAÇÃO NO VALOR CONTRATADO</span></div>${barrasAgrup(as.map(lb), [{ nome: "Laboratório oficial", cor: "#155bcb", vals: as.map((a) => lab[a] / anoV[a] * 100) }, { nome: "PDP", cor: "#c2850c", vals: as.map((a) => pdp[a] / anoV[a] * 100) }])}<p class="e">Percentual do valor de cada ano.</p>`)}
         ${cardWrap(`<div class="kind"><span>PDP POR LABORATÓRIO PARCEIRO</span></div><div class="bh-largo">${barrasH(pl.map(([k2, v]) => [titulo(k2).replace(/ Governador Miguel Arraes S\/a/i, "").replace(/Empresa Brasileira de Hemoderivados e Biotecnologia - /i, ""), v]), bi)}</div>`)}
         ${cardWrap(`<div class="kind"><span>PDP POR LABORATÓRIO E ANO</span></div>${tabela(["Laboratório", ...as.map(lb)], pl.map(([k2]) => [esc(titulo(k2)), ...as.map((a) => Q.pdp[k2][a] ? bi(Q.pdp[k2][a][0]) : "—")]), as.map((_, k) => k + 1))}`, "span2")}</section>${fonte}`; }
     return null;
@@ -1059,6 +1089,7 @@
     if (parts.length) { const t = main.querySelector(".trilha"); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior"><svg viewBox="0 0 320 512" width="10" height="14" fill="currentColor" aria-hidden="true"><path d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"/></svg>Voltar</button>`;
       if (t) { t.classList.add("trilha-com-voltar"); t.innerHTML = bt + `<span class="trilha-txt">${t.innerHTML}</span>`; } else main.insertAdjacentHTML("afterbegin", `<div class="trilha trilha-com-voltar">${bt}</div>`); }
     navegacoes++;
+    ajustaGraficos(main);
     window.scrollTo(0, 0); main.focus({ preventScroll: true });
   }
   // ---------- sugestões enquanto digita ----------

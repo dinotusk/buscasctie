@@ -537,3 +537,13 @@ h2.sec-kicker{font-family:inherit;line-height:1.3;margin-top:0}
 input:focus,input:focus-visible,select:focus,textarea:focus{outline:none!important}
 input:not(.search-form input):focus,select:focus,textarea:focus{border-color:#1351b4;box-shadow:0 0 0 1px #1351b4}
 a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!important}
+/* gráficos no padrão gov.br/ds: eixos nomeados, fonte no rodapé, 2ª série com textura, parcial em azul claro */
+.gb-ey{font-size:11px;font-weight:600;color:#555;margin:0 0 2px -44px}
+.gb-mini .gb-ey{display:none}
+.gb-ex{text-align:center;font-size:11px;font-weight:600;color:#555;margin-top:4px}
+.grafico-linha .gb-ex{margin-top:2px}
+.fonte-graf{font-size:11.662px;color:#555;margin:8px 0 0;line-height:1.45}
+.fonte-graf b{color:#333;font-weight:600}
+.gb-col i.gb-par{background:#adcdff}
+.gb-listra,.legenda i.gb-listra{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,transparent 3px 7px)}
+.gb-ey-linha{margin-left:0}
