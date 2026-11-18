@@ -6,7 +6,7 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202611181808">
+<link rel="stylesheet" href="styles.css?v=202611181818">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
@@ -26,9 +26,12 @@
       </nav>
     </div>
     <div class="header-bottom">
-      <div class="header-info">
-        <div class="header-title">Painel SCTIE</div>
-        <div class="header-subtitle" id="faixa-base">CARREGANDO BASE…</div>
+      <div class="header-menu">
+        <button class="header-menu-trigger" type="button" id="abrir-menu" aria-label="Abrir menu" aria-controls="menu-principal" aria-expanded="false"><svg viewBox="0 0 448 512" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16 132h416c8.837 0 16-7.163 16-16V76c0-8.837-7.163-16-16-16H16C7.163 60 0 67.163 0 76v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16z"/></svg></button>
+        <div class="header-info">
+          <div class="header-title">Painel SCTIE</div>
+          <div class="header-subtitle" id="faixa-base">Carregando base…</div>
+        </div>
       </div>
       <form class="search-form" id="form-busca" role="search">
         <label class="sr-only" for="campo-busca">Buscar indicador, estado, município ou medicamento</label>
@@ -40,6 +43,26 @@
     <div class="filters" id="filtros" role="group" aria-label="Sugestões de busca"></div>
   </div>
 </header>
+<div class="br-menu" id="menu-principal" hidden>
+  <div class="menu-scrim" data-fechar-menu></div>
+  <nav class="menu-painel" aria-label="Menu principal">
+    <div class="menu-topo"><span class="menu-titulo">Painel SCTIE</span><button type="button" class="menu-fechar" data-fechar-menu aria-label="Fechar menu"><svg viewBox="0 0 352 512" width="14" height="18" fill="currentColor" aria-hidden="true"><path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z"/></svg></button></div>
+    <a href="#/">Visão estratégica</a>
+    <div class="menu-grupo">DAF · Assistência Farmacêutica</div>
+    <a class="menu-sub" href="#/dep/DAF/pfpb/atendimento">Farmácia Popular</a>
+    <a class="menu-sub" href="#/dep/DAF/ceaf/atendimento">CEAF</a>
+    <a class="menu-sub" href="#/dep/DAF/cesaf/programas">CESAF</a>
+    <a class="menu-sub" href="#/dep/DAF/aquisicoes/geral">Aquisições</a>
+    <a href="#/dep/DECIT">DECIT · Ciência e Tecnologia</a>
+    <a href="#/dep/DECIS">DECIS · Complexo Econômico-Industrial</a>
+    <a href="#/dep/DGITS">DGITS · Incorporação de Tecnologias</a>
+    <a href="#/catalogo">Catálogo de indicadores</a>
+    <div class="menu-sep"></div>
+    <a href="#/relatorio">Relatório</a>
+    <a href="#/fontes">Fontes e cuidados</a>
+    <a href="/__sair">Sair</a>
+  </nav>
+</div>
 <div class="abas-bar"><div class="container">
 <nav class="abas" id="abas" aria-label="Abas do painel">
       <a href="#/" data-aba="">Visão estratégica</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a><a href="#/catalogo" data-aba="catalogo">Catálogo</a>
@@ -56,8 +79,8 @@
     </div>
   </div>
 </footer>
-<script src="data/base.js?v=202611181808"></script>
+<script src="data/base.js?v=202611181818"></script>
 <script>if (!window.BASE) document.write('<script src="data/base.exemplo.js"><\/script>');</script>
-<script src="app.js?v=202611181808"></script>
+<script src="app.js?v=202611181818"></script>
 </body>
 </html>

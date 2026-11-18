@@ -567,3 +567,26 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 .bh:not(.bh-cab) .bh-t{border-left:1px solid #888}
 .barras-h .bh-cab{border-left:0}
 .sem-cx{background:repeating-linear-gradient(45deg,#adadad 0 1.3px,#f0f0f0 1.3px 4.5px)!important;border:1px solid #888!important}
+
+/* cabeçalho conforme o código do componente br-header: título e subtítulo em caixa normal, botão de menu à esquerda */
+.br-header .header-menu{display:flex;align-items:center;gap:8px}
+.br-header .header-menu-trigger{width:40px;height:40px;border-radius:999em;border:0;background:transparent;color:#1351b4;display:grid;place-items:center;cursor:pointer;flex:none;margin-left:-8px}
+.br-header .header-menu-trigger:hover{background:rgba(19,81,180,.16)}
+.br-header .header-title{text-transform:none!important;font-weight:400;color:#333}
+.br-header .header-subtitle{text-transform:none;letter-spacing:0;font-size:11.662px;font-weight:500;color:#333}
+/* menu lateral (br-menu) */
+.br-menu{position:fixed;inset:0;z-index:200}
+.br-menu .menu-scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.br-menu .menu-painel{position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.3);overflow-y:auto;display:flex;flex-direction:column;padding-bottom:16px}
+.br-menu .menu-topo{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 12px 16px;border-bottom:1px solid #ccc}
+.br-menu .menu-titulo{font-size:16.8px;font-weight:600;color:#333}
+.br-menu .menu-fechar{width:40px;height:40px;border-radius:999em;border:0;background:transparent;color:#1351b4;cursor:pointer;display:grid;place-items:center}
+.br-menu .menu-fechar:hover{background:rgba(19,81,180,.16)}
+.br-menu nav a{display:block;padding:12px 16px;color:#1351b4;text-decoration:none;font-size:14px;font-weight:500;border-bottom:1px solid #e6e6e6}
+.br-menu nav a.menu-sub{padding-left:32px;margin:0}
+.br-menu nav a:hover{background:rgba(19,81,180,.16)}
+.br-menu nav a.on{background:#1351b4;color:#fff;font-weight:600}
+.br-menu .menu-grupo{padding:14px 16px 6px;font-size:11.662px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.4px}
+.br-menu .menu-sep{height:8px;border-bottom:1px solid #ccc;margin-bottom:0}
+body.menu-aberto{overflow:hidden}
+@media print{.br-menu,.header-menu-trigger{display:none!important}}

@@ -226,6 +226,13 @@
     });
   }
   let _ajuste = 0; new MutationObserver(() => { cancelAnimationFrame(_ajuste); _ajuste = requestAnimationFrame(() => ajustaGraficos(main)); }).observe(main, { childList: true, subtree: true });
+  // Menu (componente br-menu do gov.br/ds): abre pelo botão ☰ do cabeçalho; fecha no fundo escurecido, no X, no Esc ou ao escolher uma seção
+  const menuBox = document.getElementById("menu-principal"), menuBtn = document.getElementById("abrir-menu");
+  function abreMenu() { menuBox.hidden = false; menuBtn.setAttribute("aria-expanded", "true"); document.body.classList.add("menu-aberto"); const h = location.hash || "#/"; menuBox.querySelectorAll("nav a").forEach((x) => x.classList.toggle("on", x.getAttribute("href") === h || (h.startsWith(x.getAttribute("href")) && x.getAttribute("href").length > 2))); menuBox.querySelector(".menu-fechar").focus(); }
+  function fechaMenu(volta = true) { if (menuBox.hidden) return; menuBox.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); document.body.classList.remove("menu-aberto"); if (volta) menuBtn.focus(); }
+  menuBtn.addEventListener("click", abreMenu);
+  menuBox.addEventListener("click", (ev) => { if (ev.target.closest("[data-fechar-menu]")) fechaMenu(); else if (ev.target.closest("nav a")) fechaMenu(false); });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fechaMenu(); });
   function cesta() { try { return JSON.parse(localStorage.getItem("busca-sctie-relatorio") || "[]"); } catch (e) { return []; } }
   function salvarCesta(c) { try { localStorage.setItem("busca-sctie-relatorio", JSON.stringify(c)); } catch (e) {} atualizarContador(); }
   function atualizarContador() { const c = cesta().length; const el = document.getElementById("contador-relatorio"); el.textContent = c; el.hidden = !c; }
@@ -1139,7 +1146,7 @@
   document.addEventListener("click", (e) => { if (!e.target.closest("#form-busca")) fechaSug(); });
   window.addEventListener("hashchange", fechaSug);
   document.getElementById("form-busca").addEventListener("submit", (e) => { e.preventDefault(); fechaSug(); location.hash = `#/busca?q=${encodeURIComponent(campo.value.trim())}`; });
-  document.getElementById("faixa-base").textContent = (B.exemplo ? "⚠ DADOS FICTÍCIOS DE EXEMPLO · " : "") + `${B.indicadores.length} INDICADORES · 27 UFs · ${n(UFS.reduce((s, u) => s + B.uf[u].mun_total, 0))} MUNICÍPIOS · ${B.medicamentos.length} MEDICAMENTOS E ${PCDT.length} PCDTs DO CEAF · ${B.fontes.length} FONTES`;
+  document.getElementById("faixa-base").textContent = (B.exemplo ? "⚠ Dados fictícios de exemplo · " : "") + `${B.indicadores.length} indicadores · 27 UFs · ${n(UFS.reduce((s, u) => s + B.uf[u].mun_total, 0))} municípios · ${B.medicamentos.length} medicamentos e ${PCDT.length} PCDTs do CEAF · ${B.fontes.length} fontes`;
   document.getElementById("rodape-base").textContent = `Site gerado em ${B.gerado_em} · período e extração de cada dado em Fontes`;
   window.addEventListener("hashchange", rota); atualizarContador(); rota();
 })();
