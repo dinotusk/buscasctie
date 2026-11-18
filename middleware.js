@@ -5,7 +5,7 @@ export const config = { matcher: '/:path*' };
 
 const COOKIE = 'sctie_sessao';
 const HORAS = 12;
-const LIVRES = ['/assets/logo-sus.png', '/favicon.svg'];
+const LIVRES = ['/assets/logo-sus.png', '/assets/govbr-logo.png', '/assets/govbr-logo-branco.png', '/favicon.svg'];
 
 const enc = new TextEncoder();
 async function assina(txt, senha) {
@@ -41,7 +41,7 @@ body{font-family:Rawline,Raleway,sans-serif;color:#333;background:#f8f8f8;min-he
 .topo{background:#fff;box-shadow:0 1px 6px rgba(51,51,51,.16);padding:14px 0}
 .wrap{width:min(1160px,calc(100% - 32px));margin:auto}
 .marca{display:flex;align-items:center;gap:14px}
-.marca img{height:40px;width:auto}.govbr{font-weight:800;font-size:24px;color:#1351b4;letter-spacing:-.5px}
+.marca img{height:38px;width:auto}.govbr{font-weight:800;font-size:24px;color:#1351b4;letter-spacing:-.5px}
 .div{width:1px;height:28px;background:#ccc}.sign{font-size:14px;font-weight:500;color:#555}
 main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:56px 16px 40px}
 .card{width:min(440px,100%);background:#fff;border-radius:8px;box-shadow:0 1px 6px rgba(51,51,51,.16);padding:32px 28px}
@@ -60,7 +60,7 @@ button[type=submit]:hover{background:#155bcb}button:focus-visible{outline:4px da
 .nota{margin:18px 0 0;font-size:12px;color:#636363}
 footer{background:#071d41;color:#fff;padding:20px 0;font-size:13px}footer b{color:#fff}
 </style></head><body>
-<header class="topo"><div class="wrap marca"><img src="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/images/logo-positive.png" alt="gov.br" onerror="this.outerHTML='<span class=govbr>gov.br</span>'"><span class="div"></span><span class="sign">Ministério da Saúde</span></div></header>
+<header class="topo"><div class="wrap marca"><img src="/assets/govbr-logo.png" alt="gov.br" height="38"><span class="div"></span><span class="sign">Ministério da Saúde</span></div></header>
 <main><form class="card" method="post" action="/__entrar" id="f">
 <div class="k">Acesso restrito</div><h1>Entrar no Painel SCTIE</h1><p>Uso interno da SCTIE. Informe a senha de acesso para continuar.</p>
 ${erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : ''}
@@ -70,7 +70,7 @@ ${erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : ''}
 <button type="submit">Entrar</button>
 <p class="nota">A sessão fica aberta por ${HORAS} horas neste navegador. Em computador compartilhado, use “Sair” no rodapé do Painel.</p>
 </form></main>
-<footer><div class="wrap"><b>PAINEL SCTIE</b> · uso interno da Secretaria</div></footer>
+<footer><div class="wrap"><img src="/assets/govbr-logo-branco.png" alt="gov.br" style="width:110px;display:block;margin-bottom:12px"><b>PAINEL SCTIE</b> · uso interno da Secretaria</div></footer>
 <script>
 if (location.pathname.indexOf('/__') !== 0) document.getElementById('volta').value = location.pathname + location.search + location.hash;
 document.getElementById('ver').onclick = function () { var i = document.getElementById('senha'); var m = i.type === 'password'; i.type = m ? 'text' : 'password'; this.textContent = m ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-label', m ? 'Ocultar senha' : 'Mostrar senha'); };

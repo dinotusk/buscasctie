@@ -6,7 +6,7 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202611181446">
+<link rel="stylesheet" href="styles.css?v=202611181521">
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -14,7 +14,7 @@
   <div class="container">
     <div class="header-top">
       <a class="header-logo" href="#/" aria-label="Painel SCTIE, início">
-        <img src="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/images/logo-positive.png" alt="gov.br" width="102" height="48" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'govbr-txt',textContent:'gov.br'}))">
+        <img src="assets/govbr-logo.png" alt="gov.br" width="104" height="38">
         <span class="br-divider" aria-hidden="true"></span>
         <span class="header-sign">Ministério da Saúde</span>
       </a>
@@ -32,7 +32,7 @@
       <form class="search-form" id="form-busca" role="search">
         <label class="sr-only" for="campo-busca">Buscar indicador, estado, município ou medicamento</label>
         <input id="campo-busca" type="search" autocomplete="off" placeholder="O que você procura? Ex.: Pará, CEAF, insulina" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
-        <button class="search-button" type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+        <button class="search-button" type="submit" aria-label="Buscar"><svg viewBox="0 0 512 512" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"/></svg></button>
         <ul class="sugestoes" id="sugestoes" role="listbox" hidden></ul>
       </form>
     </div>
@@ -47,7 +47,7 @@
 <main id="conteudo" class="container results" tabindex="-1"></main>
 <footer class="site-footer">
   <div class="container">
-    <div class="footer-marcas"><img src="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/images/logo-negative.png" alt="gov.br" class="footer-gov" width="102" height="48" onerror="this.remove()"><img class="logo-sus" src="assets/logo-sus.png" alt="SUS · Sistema Único de Saúde" onerror="this.remove()"></div>
+    <div class="footer-marcas"><img src="assets/govbr-logo-branco.png" alt="gov.br" class="footer-gov" width="110" height="40"><img class="logo-sus" src="assets/logo-sus.png" alt="SUS · Sistema Único de Saúde" onerror="this.remove()"></div>
     <div class="footer-inner">
       <span><strong>PAINEL SCTIE</strong> · Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde · uso interno</span>
       <span id="rodape-base"></span>
@@ -55,8 +55,8 @@
     </div>
   </div>
 </footer>
-<script src="data/base.js?v=202611181446"></script>
+<script src="data/base.js?v=202611181521"></script>
 <script>if (!window.BASE) document.write('<script src="data/base.exemplo.js"><\/script>');</script>
-<script src="app.js?v=202611181446"></script>
+<script src="app.js?v=202611181521"></script>
 </body>
 </html>
