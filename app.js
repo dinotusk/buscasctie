@@ -48,11 +48,11 @@
   function mapa(vals, fmt, destaque, titulo) {
     const vs = Object.values(vals); const lo = Math.min(...vs), hi = Math.max(...vs);
     const paths = Object.entries(B.mapa_uf.uf).map(([u, d]) => {
-      const tem = vals[u] != null; const f = tem ? cor((vals[u] - lo) / (hi - lo || 1)) : "#cccccc";
+      const tem = vals[u] != null; const f = tem ? cor((vals[u] - lo) / (hi - lo || 1)) : "url(#sem-dado)";
       return `<path d="${d}" fill="${f}" class="${u === destaque ? "uf-destaque" : ""}" data-uf="${u}" data-t="${esc(B.uf[u].nome)}" data-v="${tem ? esc(fmt(vals[u])) : "sem dado"}"><title>${esc(B.uf[u].nome)}: ${tem ? fmt(vals[u]) : "sem dado"}</title></path>`;
     }).join("");
     return `<figure class="mapa"><svg viewBox="${B.mapa_uf.viewBox}" role="img" aria-label="${esc(titulo || "Mapa do Brasil por UF")}">${paths}</svg>
-      <figcaption><div class="escala"><span>${fmt(lo)}</span><i></i><span>${fmt(hi)}</span></div><small>Do menor para o maior · cinza: sem dado. Toque ou passe o mouse no estado para ver o valor.</small></figcaption><div class="mapa-dica" hidden></div>
+      <figcaption><div class="escala">${vs.length < Object.keys(B.mapa_uf.uf).length ? '<span class="sem-cx"></span><span style="margin-right:6px">Sem dado</span>' : ""}<span>${fmt(lo)}</span><i></i><span>${fmt(hi)}</span></div><small>Do menor (azul claro) para o maior (azul-escuro); listrado: sem dado. Toque ou passe o mouse no estado para ver o valor.</small></figcaption><div class="mapa-dica" hidden></div>
       <details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["UF", esc(titulo || "Valor")], Object.keys(B.uf).sort((a, b) => (vals[b] ?? -1) - (vals[a] ?? -1)).map((u) => [esc(B.uf[u].nome), vals[u] != null ? esc(fmt(vals[u])) : "sem dado"]), [1])}</details></figure>`;
   }
   function carregaMapaMun(u, cb) {
@@ -67,8 +67,8 @@
       const ms = MUN.filter((x) => x.uf === u); const semCont = ms.filter((x) => !g.p[x.ibge]); const taxa = (x) => x.pop ? x.farm / x.pop * 1e5 : 0;
       let corDe, lo, hi, legenda;
       if (modo === "taxa") { const vs = ms.filter((x) => x.farm && x.pop).map(taxa).sort((a, b) => a - b); lo = vs[0] || 0; hi = vs[Math.floor(vs.length * 0.95)] || 1;
-        corDe = (x) => x.farm ? cor(Math.min(1, (taxa(x) - lo) / (hi - lo || 1))) : "#e6e6e6"; legenda = [n(lo, 1), n(hi, 1) + "+", "Farmácias por 100 mil habitantes (escala até o percentil 95)."]; }
-      else { const mx = Math.max(1, ...ms.map((x) => x.farm)); corDe = (x) => x.farm ? cor(mx > 1 ? Math.log(x.farm) / Math.log(mx) : 0.5) : "#e6e6e6"; legenda = ["1", n(mx), "Farmácias participantes por município (escala logarítmica)."]; }
+        corDe = (x) => x.farm ? cor(Math.min(1, (taxa(x) - lo) / (hi - lo || 1))) : "url(#sem-dado)"; legenda = [n(lo, 1), n(hi, 1) + "+", "Farmácias por 100 mil habitantes (escala até o percentil 95)."]; }
+      else { const mx = Math.max(1, ...ms.map((x) => x.farm)); corDe = (x) => x.farm ? cor(mx > 1 ? Math.log(x.farm) / Math.log(mx) : 0.5) : "url(#sem-dado)"; legenda = ["1", n(mx), "Farmácias participantes por município (escala logarítmica)."]; }
       const paths = ms.filter((x) => g.p[x.ibge]).map((x) => `<path d="${g.p[x.ibge]}" fill="${corDe(x)}" class="${x.ibge === destaque ? "uf-destaque" : ""}" data-t="${esc(x.nome)}" data-v="${x.farm ? n(x.farm) + " farmácia" + (x.farm > 1 ? "s" : "") + (x.pop ? " · " + n(taxa(x), 1) + " por 100 mil" : "") : "sem farmácia"}${x.pop ? " · " + n(x.pop) + " hab." : ""}" data-href="#/municipio/${x.ibge}" data-lk="Abrir município"></path>`).join("");
       el.innerHTML = `<div class="seg" data-seg="mapamun"><button class="${modo === "farm" ? "on" : ""}" data-k="farm">Farmácias</button><button class="${modo === "taxa" ? "on" : ""}" data-k="taxa">Por 100 mil hab.</button></div>
         <figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Municípios de ${esc(B.uf[u].nome)}">${paths}</svg>
@@ -81,7 +81,7 @@
       const g = window.MUNMAP && window.MUNMAP.DF_RA; if (erro || !g) { el.innerHTML = '<p class="e">Mapa indisponível.</p>'; return; }
       const mx = Math.max(...Object.values(B.df_ras));
       const paths = Object.entries(g.p).map(([ra, d]) => { const q = B.df_ras[ra] || 0;
-        return `<path d="${d}" fill="${q ? cor(Math.log(q) / Math.log(mx)) : "#e6e6e6"}" data-t="${esc(titulo(ra))}" data-v="${q ? n(q) + " farmácia" + (q > 1 ? "s ativas" : " ativa") : "nenhuma farmácia ativa"}" data-lk="-"></path>`; }).join("");
+        return `<path d="${d}" fill="${q ? cor(Math.log(q) / Math.log(mx)) : "url(#sem-dado)"}" data-t="${esc(titulo(ra))}" data-v="${q ? n(q) + " farmácia" + (q > 1 ? "s ativas" : " ativa") : "nenhuma farmácia ativa"}" data-lk="-"></path>`; }).join("");
       el.innerHTML = `<figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Regiões Administrativas do DF por farmácias ativas">${paths}</svg>
         <figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Nenhuma</span><span>1</span><i></i><span>${n(mx)}</span></div><small>Farmácias ativas do Farmácia Popular por Região Administrativa (escala logarítmica). Toque na RA para ver o número. Limites: Geoportal do DF.</small></figcaption><div class="mapa-dica" hidden></div><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["Região Administrativa", "Farmácias ativas"], Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [esc(titulo(r)), n(v)]), [1])}</details></figure>`;
     });

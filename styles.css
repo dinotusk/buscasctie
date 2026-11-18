@@ -566,3 +566,4 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 .bh-compacto .bh-t{height:12px}
 .bh:not(.bh-cab) .bh-t{border-left:1px solid #888}
 .barras-h .bh-cab{border-left:0}
+.sem-cx{background:repeating-linear-gradient(45deg,#adadad 0 1.3px,#f0f0f0 1.3px 4.5px)!important;border:1px solid #888!important}
