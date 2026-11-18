@@ -166,7 +166,7 @@
   const indDe = (dado) => B.indicadores.find((i) => i.dado === dado);
   function leitura(itens) {
     if (!itens.length) return "";
-    return `<section class="leitura" aria-label="Leitura gerencial"><div class="sec-kicker">LEITURA GERENCIAL</div><div class="grid3">${itens.map((i) => `<article class="qa"><h3 class="q">${esc(i.q)}</h3><p class="a">${i.a}</p>${i.e ? `<p class="e">${i.e}</p>` : ""}${i.w ? `<p class="w">${i.w}</p>` : ""}</article>`).join("")}</div><p class="nota-leitura">Respostas calculadas a partir dos dados do Painel (gerado em ${esc(B.gerado_em)}). Cada resposta usa o período indicado no próprio texto.</p></section>`;
+    return `<section class="leitura"><h2 class="sec-kicker">LEITURA GERENCIAL</h2><div class="grid3">${itens.map((i) => `<article class="qa"><h3 class="q">${esc(i.q)}</h3><p class="a">${i.a}</p>${i.e ? `<p class="e">${i.e}</p>` : ""}${i.w ? `<p class="w">${i.w}</p>` : ""}</article>`).join("")}</div><p class="nota-leitura">Respostas calculadas a partir dos dados do Painel (gerado em ${esc(B.gerado_em)}). Cada resposta usa o período indicado no próprio texto.</p></section>`;
   }
   const btnRel = (tipo, id, rot) => `<button class="b2" data-rel="${tipo}|${esc(id)}" data-rot="${esc(rot)}">${cesta().some((c) => c.k === tipo + "|" + id) ? "✓ No relatório" : "+ Relatório"}</button>`;
   const cardWrap = (inner, cls = "") => `<div class="card ${cls}">${inner}</div>`;
@@ -308,7 +308,7 @@
         ${kpi("Usuários atendidos no CEAF", n(B.ceaf_brasil["2026"].total), "2026 · jan–ago completos, set parcial", "#/indicador/SCTIE-033")}
         ${kpi("Farmácias credenciadas no Farmácia Popular", n(27538), "DBDMPOPFARMA · 13/11/2026", "#/indicador/SCTIE-114")}</section>
       <p class="refs"><b>Referências:</b> PFPB mensal: ${mesTxt(ult[0])}, ${fonteTxt("oracle")}; acumulado anual: jan–set/2026, ${fonteTxt("boletim")}. <b>Não somar pessoas de meses distintos.</b> CEAF: 2026 parcial. Rede credenciada: posição em 02/10/2026.</p>
-      <div class="sec-kicker" style="margin-top:22px">LEITURA GERENCIAL · PRINCIPAIS ACHADOS</div>
+      <h2 class="sec-kicker" style="margin-top:22px">LEITURA GERENCIAL · PRINCIPAIS ACHADOS</h2>
       ${cardsDep((A = [
         { k: "Farmácia Popular", h: `${hl(mi(ult[1], 2).replace(" mi", " milhões"))} de pessoas atendidas em ${mesTxt(ult[0])}${pm.reduce((a, b) => (b[1] > a[1] ? b : a)) === ult ? ", o maior mês da série" : ""}.`, t: `Em 2025 foram ${n(br.pessoas[3] / 1e6, 1)} milhões no ano (${sinal(pct(br.pessoas[3], br.pessoas[0]), 0)} desde 2022). O repasse cresceu ${sinal(pct(br.repasse[3], br.repasse[0]), 0)} no mesmo período, mais rápido que o atendimento.`, href: "#/indicador/SCTIE-102" },
         { k: "Rede de farmácias", h: `Rede ${hl(n(rt[ro[0]] / rt[ro[ro.length - 1]], 0) + " vezes mais densa")} no ${esc(ro[0])} que no ${esc(ro[ro.length - 1])}.`, t: `${esc(semGrande.municipio)} (${semGrande.uf}), com ${n(semGrande.pop / 1000, 0)} mil habitantes, é a maior cidade sem farmácia participante na lista. ${esc(B.uf[of[0]].nome)}: ${n(vf[of[0]], 1)} por 100 mil hab.; ${esc(B.uf[of[of.length - 1]].nome)}: ${n(vf[of[of.length - 1]], 1)}.`, href: `#/municipio/${(MUN.find((x) => x.nome === semGrande.municipio && x.uf === semGrande.uf) || {}).ibge || ""}` },
@@ -337,7 +337,7 @@
   // ---------- abas por departamento ----------
   const DEPS = { DAF: "Departamento de Assistência Farmacêutica e Insumos Estratégicos", DECIT: "Departamento de Ciência e Tecnologia", DECIS: "Departamento do Complexo Econômico-Industrial da Saúde", DGITS: "Departamento de Gestão e Incorporação de Tecnologias em Saúde" };
   // ---------- DAF com sub-abas (mesma organização do painel) ----------
-  const subAbas = (lista, ativo, base) => `<nav class="sub-abas">${lista.map(([k, t]) => `<a href="${base}/${k}" class="${k === ativo ? "on" : ""}">${t}</a>`).join("")}</nav>`;
+  const subAbas = (lista, ativo, base) => `<nav class="sub-abas" aria-label="${base === "#/dep/DAF" ? "Frentes do DAF" : "Seções desta frente"}">${lista.map(([k, t]) => `<a href="${base}/${k}" class="${k === ativo ? "on" : ""}">${t}</a>`).join("")}</nav>`;
   const FRENTES_DAF = [["pfpb", "Farmácia Popular"], ["ceaf", "CEAF"], ["cesaf", "CESAF"], ["aquisicoes", "Aquisições"], ["outros", "Outros"]];
   const SUBS = {
     pfpb: [["atendimento", "Atendimento e histórico"], ["condicoes", "Condições de saúde"], ["rede", "Rede de farmácias"], ["territorial", "Distribuição territorial · IBGE"], ["df", "DF · Farmácias por RA"], ["indicadores", "Indicadores"]],
@@ -965,7 +965,7 @@
   function blocoRel(k) {
     const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div>${ref ? `<div class="e">${ref}</div>` : ""}${fonte ? `<div class="rel-fonte">Fonte: ${fonte}</div>` : ""}</div>`;
     const lst = (it) => it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(q.q)}</b> ${q.a}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "";
-    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h3>${tit}</h3><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
+    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
     if (t === "ind") { const i = B.indicadores.find((x) => x.id === id); if (!i) return ""; const x = serieInd(i);
       if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${statusInd(i)}</p><p class="e">${esc(i.meta.falta || i.obs || "Sem dados no Painel.")}</p>`, "", []);
       const it = [...leituraDoPainel(i), ...leituraInd(i, x)];
@@ -1000,7 +1000,7 @@
       <aside class="card nao-imprime"><div class="kind"><span>ITENS DO RELATÓRIO</span></div>${itens.length ? `<ul class="itens">${itens.map((c) => `<li>${esc(c.rot)} <button class="link" data-rem="${esc(c.k)}">remover</button></li>`).join("")}</ul>` : `<p class="e">Nenhum item. Use os botões “+ Relatório” nas páginas, ou abra o relatório de um estado.</p>`}
         <div class="acts"><button class="b1" onclick="window.print()">Imprimir ou salvar em PDF</button><button class="b2" id="rel-csv">Baixar Excel (CSV)</button>${itens.length ? '<button class="b2" id="rel-limpar">Limpar</button>' : ""}</div></aside>
       <article class="doc"><header><span class="doc-marca"><img src="assets/logo-sus.png" alt="SUS" onerror="this.remove()"><span class="ms ms-doc">MINISTÉRIO DA<br>SAÚDE</span><b>SCTIE</b></span><span>Gerado em ${new Date().toLocaleDateString("pt-BR")} · Painel gerado em ${esc(B.gerado_em)}</span></header>
-        <h2>${esc(titulo)}</h2><p class="e rel-sub">${itens.length} ${itens.length === 1 ? "item" : "itens"} · período e fonte indicados em cada bloco</p>
+        <h1 class="doc-tit">${esc(titulo)}</h1><p class="e rel-sub">${itens.length} ${itens.length === 1 ? "item" : "itens"} · período e fonte indicados em cada bloco</p>
         ${itens.length ? itens.map((c) => blocoRel(c.k)).join("") : '<p class="e">Sem itens. Use os botões “+ Relatório” nas páginas.</p>'}
         <p class="rodape-doc">Fontes: ${B.fontes.map((f) => `${esc(f.nome)} (${esc(f.extracao || f.data)})`).join("; ")}. Pessoas podem ser atendidas em mais de uma UF; não somar meses, grupos ou UFs.</p></article></div>`;
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => { salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota(); }));

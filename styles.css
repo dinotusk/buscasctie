@@ -445,7 +445,7 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 .br-header .header-links a:hover{background:rgba(19,81,180,.16)}
 .br-header .contador{background:var(--gov-azul);color:#fff;border-radius:999em;font-size:11px;padding:1px 7px;margin-left:4px}
 .br-header .header-bottom{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:6px 0 14px;flex-wrap:wrap}
-.br-header .header-title{font-size:22px;font-weight:600;color:var(--gov-texto);line-height:1.2}
+.br-header .header-title{font-size:20.16px;font-weight:600;color:var(--gov-texto);line-height:1.2}
 .br-header .header-subtitle{font-size:12px;font-weight:500;color:#555;letter-spacing:.4px;margin-top:4px}
 .br-header .search-form{position:relative;display:flex;align-items:center;gap:0;flex:1 1 420px;max-width:600px;background:#fff;border:1px solid #888;border-radius:4px;padding:0 4px 0 14px;box-shadow:none;height:42px}
 .br-header .search-form:focus-within{border-color:var(--gov-azul);outline:4px dashed var(--gov-foco);outline-offset:4px}
@@ -512,3 +512,13 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 .br-header .filter-pills .pill.on,.br-header .filter-pills button[aria-pressed=true]{background:#1351b4;color:#fff;border-color:#1351b4}
 .br-header .filter-label{color:#555}
 .br-header .search-form input:focus,.br-header .search-form input:focus-visible{outline:none!important}
+/* acessibilidade (WCAG 2.1 AA): títulos semânticos com o mesmo visual, contraste e links distinguíveis */
+h2.sec-kicker{font-family:inherit;line-height:1.3;margin-top:0}
+.rel-bloco h2.rel-tit{font-family:Rawline,Raleway,sans-serif;font-size:18px;color:#071d41;margin:2px 0 10px}
+.doc h1.doc-tit{font-family:Rawline,Raleway,sans-serif;color:#071d41;margin:18px 0 12px;font-size:24px}
+@media print{.rel-bloco h2.rel-tit{font-size:15px;margin-bottom:6px}.doc h1.doc-tit{font-size:20px;margin:10px 0 4px}}
+.b-ok{color:#154c21}
+.var b{color:#154c21!important}
+.mb-var.up{color:#154c21}.mb-var.up small{color:#154c21;opacity:1}
+.mb-var.down{color:#8b0a03}.mb-var.down small{color:#8b0a03;opacity:1}
+.trilha a,.e a,p a,li a,td a{text-decoration:underline;text-underline-offset:2px}
