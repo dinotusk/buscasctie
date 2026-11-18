@@ -547,3 +547,6 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 .gb-col i.gb-par{background:#adcdff}
 .gb-listra,.legenda i.gb-listra{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.55) 0 3px,transparent 3px 7px)}
 .gb-ey-linha{margin-left:0}
+.gl-multi{margin-top:10px}.gl-multi svg{width:100%;height:auto;display:block;overflow:visible}
+.gl-multi .eixo,.gl-multi .eixo-y{font-size:11px;fill:#555}
+.gl-multi .rotulo-serie{font-size:12px;font-weight:700}.gl-multi .rotulo-valor{font-size:11px;fill:#333}
