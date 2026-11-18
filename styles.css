@@ -422,3 +422,5 @@ a:focus-visible,summary:focus-visible,select:focus-visible,[tabindex]:focus-visi
 @media(max-width:620px){.ficha dl{grid-template-columns:1fr;gap:2px 0}.ficha dd{margin-bottom:10px}}
 main:focus,main:focus-visible{outline:none}
 .footer-inner .sair{color:#1d6b7a;font-weight:700;text-decoration:none}.footer-inner .sair:hover{text-decoration:underline}
+.fonte-prev{color:#7a8e9b;font-style:italic}
+.badge.b-int{background:#eef3f6;color:#23475d}.badge.b-pub{background:#e3f4ef;color:#11684f}.badge.b-mix{background:#fdf3dc;color:#7a5a00}
