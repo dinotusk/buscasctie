@@ -506,3 +506,9 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 .br-header .govbr-txt{font-weight:800;font-size:24px;color:var(--gov-azul);letter-spacing:-.5px}
 .b1,.b2,button.b1,button.b2{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;line-height:1.2}
 @media(max-width:620px){.br-header .header-links a[href="/__sair"]{display:none}.br-header .header-top{gap:8px}.br-header .header-links{gap:0;flex-wrap:nowrap}}
+/* filtros da busca no cabeçalho branco (br-tag) */
+.br-header .filter-pills .pill,.br-header .filter-pills button{background:#fff;border:1px solid #1351b4;color:#1351b4;font-weight:600;border-radius:999em;padding:5px 14px}
+.br-header .filter-pills .pill:hover{background:#edf5ff}
+.br-header .filter-pills .pill.on,.br-header .filter-pills button[aria-pressed=true]{background:#1351b4;color:#fff;border-color:#1351b4}
+.br-header .filter-label{color:#555}
+.br-header .search-form input:focus,.br-header .search-form input:focus-visible{outline:none!important}
