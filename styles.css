@@ -591,3 +591,5 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 body.menu-aberto{overflow:hidden}
 @media print{.br-menu,.header-menu-trigger{display:none!important}}
 .svg-defs{position:absolute}
+.fonte-prev{color:#636363;font-style:italic}
+.badge.b-int{background:#f0f0f0;color:#333}.badge.b-pub{background:#e3f5e1;color:#154c21}.badge.b-mix{background:#fef0c8;color:#5c410a}

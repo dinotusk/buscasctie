@@ -1293,6 +1293,39 @@
       <section class="grid2">${cardWrap(`<div class="kind"><span>TODOS OS PROGRAMAS</span><span class="d">${fonteTxt("cesaf")}</span></div>${tabela(["Programa", "Tratamentos", "Unidades", "Medicamentos"], Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([k, x]) => [k === p ? `<b>${esc(k)}</b>` : `<a href="#/cesaf/${encodeURIComponent(k)}">${esc(k)}</a>`, n(x.tratamentos), n(x.unidades), x.medicamentos]), [1, 2, 3])}`, "span2")}</section>`;
   }
 
+  // fonte dos dados de cada indicador: a base usada no Painel; sem dados, a fonte indicada na ficha da COMAV
+  function fonteInd(i, html = true) {
+    let x = null;
+    try {
+      x = serieInd(i);
+    } catch (e) {
+      x = null;
+    }
+    const c = (i.meta && i.meta.comav) || {};
+    if (x && x.fonte) {
+      const f = fonte(x.fonte); const t = `${f.nome}${f.extracao || f.data ? ` · extração ${f.extracao || f.data}` : ""}`; return html ? esc(t) : t;
+    }
+    const prev = c.origem || c.onde; const t = prev ? `Fonte indicada na ficha: ${prev}` : "Fonte não informada";
+    return html ? `<span class="fonte-prev">${esc(t)}</span>` : t;
+  }
+  // acesso à fonte: pública (qualquer pessoa consulta) ou interna (base do Ministério); usa o campo "acesso" de cada fonte
+  function acessoInd(i) {
+    let x = null;
+    try {
+      x = serieInd(i);
+    } catch (e) {
+      x = null;
+    }
+    if (!x || !x.fonte) {
+      return "";
+    }
+    const a = (fonte(x.fonte).acesso || "").toLowerCase();
+    if (a.includes("públic") && a.includes("intern")) {
+      return "Interna e pública";
+    }
+    return a.includes("públic") || x.fonte === "ibge" ? "Pública" : "Interna";
+  }
+  const seloAcesso = (t) => (t ? `<span class="badge ${t === "Pública" ? "b-pub" : t === "Interna" ? "b-int" : "b-mix"}">${t}</span>` : "—");
   function pgCatalogo(q) {
     filtros(null, ""); const sit = q.get("sit") || "", dep = q.get("dep") || "";
     const lista = B.indicadores.filter((i) => (!sit || i.situacao === sit) && (!dep || i.dep === dep));
@@ -1305,10 +1338,10 @@
     {q: "Cobertura dos dados por departamento", a: deps.map((d) => `<b>${d}</b>: ${resumo(d)}`).join("<br>"), e: "A ausência de dados no Painel pode ter várias causas (dado não enviado, ainda não incorporado ou sem fonte definida). Não é avaliação de desempenho."}])}
       <div class="filter-pills claro">${[["", "Todos"], ["com_dados", "Completos"], ["parcial", "Parciais"], ["sem_dados", "Sem dados"]].map(([s2, t]) => `<a class="pill ${s2 === sit ? "on" : ""}" href="${link(s2, dep)}">${t} (${cnt(dep, s2)})</a>`).join("")}
         ${["", ...deps].map((d) => `<a class="pill ${d === dep ? "on" : ""}" href="${link(sit, d)}">${d || "Todos os departamentos"}</a>`).join("")}</div>
-      ${cardWrap(`${tabela(["ID", "Departamento", "Indicador oficial", "Disponibilidade", "Período ou o que falta"], lista.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}">${esc(i.nome)}</a>`, stDisp(i), `<small>${esc(i.meta.falta || i.meta.periodo || i.obs)}</small>`]))}<div class="acts"><button type="button" class="b1" id="baixar-catalogo">Baixar esta lista (CSV)</button></div>`)}`;
-    document.getElementById("baixar-catalogo").onclick = () => baixarCSV("catalogo_sctie.csv", [["ID", "Departamento", "Indicador", "Disponibilidade", "Período de referência", "O que falta", "Unidade", "Cobertura", "Fonte indicada (COMAV)", "Área responsável"],
+      ${cardWrap(`${tabela(["ID", "Departamento", "Indicador oficial", "Disponibilidade", "Fonte dos dados", "Acesso", "Período ou o que falta"], lista.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}">${esc(i.nome)}</a>`, stDisp(i), `<small>${fonteInd(i)}</small>`, seloAcesso(acessoInd(i)), `<small>${esc(i.meta.falta || i.meta.periodo || i.obs)}</small>`]))}<div class="acts"><button type="button" class="b1" id="baixar-catalogo">Baixar esta lista (CSV)</button></div>`)}`;
+    document.getElementById("baixar-catalogo").onclick = () => baixarCSV("catalogo_sctie.csv", [["ID", "Departamento", "Indicador", "Disponibilidade", "Fonte dos dados (Painel)", "Acesso à fonte", "Período de referência", "O que falta", "Unidade", "Cobertura", "Fonte indicada (COMAV)", "Área responsável"],
       ...lista.map((i) => {
-        const c = i.meta.comav || {}; return [i.id, i.dep, i.nome, dispTxt(i), i.meta.periodo, i.meta.falta, i.meta.unidade, i.meta.cobertura, c.origem || c.onde || "", c.coord || ""];
+        const c = i.meta.comav || {}; return [i.id, i.dep, i.nome, dispTxt(i), fonteInd(i, false), acessoInd(i) || "—", i.meta.periodo, i.meta.falta, i.meta.unidade, i.meta.cobertura, c.origem || c.onde || "", c.coord || ""];
       })]);
   }
 
