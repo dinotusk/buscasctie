@@ -34,35 +34,35 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function telaLogin(erro, status = 401, volta = '') {
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel SCTIE · Acesso</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/css/rawline.css"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{font-family:'DM Sans',sans-serif;color:#183a51;background:#f2f6fa;min-height:100vh;display:flex;flex-direction:column}
-.topo{position:relative;overflow:hidden;color:#fff;background:linear-gradient(117deg,#11344f 2%,#12445d 51%,#086b77 100%);border-bottom:4px solid #4dced2;padding:22px 0 120px}
-.topo:after{content:"";position:absolute;width:680px;height:680px;right:-220px;top:-300px;background:radial-gradient(circle,#58d0cf33,transparent 70%)}
-.wrap{width:min(1160px,calc(100% - 32px));margin:auto;position:relative;z-index:1}
-.marca{display:flex;align-items:center;gap:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;letter-spacing:.6px;font-size:17px}
-.marca b{color:#87e3e2}.logo{display:flex;align-items:center;gap:10px;margin-left:6px;padding-left:14px;border-left:1px solid #ffffff40}
-.logo img{height:30px;background:#fff;border-radius:6px;padding:3px 6px}.logo span{font-size:10px;letter-spacing:1.4px;line-height:1.25;color:#dcecf1;font-weight:700}
-main{flex:1;display:flex;justify-content:center;margin-top:-90px;padding:0 16px 40px;position:relative;z-index:2}
-.card{width:min(420px,100%);background:#fff;border:1px solid #dce8ee;border-radius:16px;box-shadow:0 18px 50px #0b29332e;padding:30px 28px}
-.k{font-size:11px;letter-spacing:1.3px;font-weight:800;color:#29969e}
-h1{font-family:'Plus Jakarta Sans',sans-serif;font-size:24px;letter-spacing:-.6px;margin:8px 0 6px}
-p{color:#5f7180;font-size:14px;line-height:1.55;margin:0 0 20px}
-label{display:block;font-size:12px;font-weight:700;color:#4b6878;margin-bottom:6px}
-.campo{display:flex;align-items:center;border:1px solid #cadce4;border-radius:10px;padding:0 6px 0 12px;background:#fbfdfe}
-.campo:focus-within{border-color:#1f8fa0;box-shadow:0 0 0 3px #60dadf55}
-input{flex:1;border:0;outline:0;background:transparent;height:46px;font:inherit;font-size:16px;color:#183a51;min-width:0}
-.ver{border:0;background:none;color:#1d6b7a;font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:8px}
-button[type=submit]{width:100%;margin-top:16px;background:#133c58;color:#fff;border:0;border-radius:10px;font:inherit;font-weight:700;font-size:15px;padding:13px;cursor:pointer}
-button[type=submit]:hover{background:#0a5b70}button:focus-visible{outline:3px solid #60dadf;outline-offset:3px}
-.erro{background:#fdecec;color:#9b2c2c;border:1px solid #f3c4c4;border-radius:9px;padding:10px 12px;font-size:13px;margin-bottom:14px}
-.nota{margin:18px 0 0;font-size:12px;color:#78909d}
-footer{border-top:1px solid #dce7ec;background:#eaf1f5;padding:18px 0;color:#78909d;font-size:11px}footer b{color:#1d536b;letter-spacing:.5px}
+body{font-family:Rawline,Raleway,sans-serif;color:#333;background:#f8f8f8;min-height:100vh;display:flex;flex-direction:column}
+.topo{background:#fff;box-shadow:0 1px 6px rgba(51,51,51,.16);padding:14px 0}
+.wrap{width:min(1160px,calc(100% - 32px));margin:auto}
+.marca{display:flex;align-items:center;gap:14px}
+.marca img{height:40px;width:auto}.govbr{font-weight:800;font-size:24px;color:#1351b4;letter-spacing:-.5px}
+.div{width:1px;height:28px;background:#ccc}.sign{font-size:14px;font-weight:500;color:#555}
+main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:56px 16px 40px}
+.card{width:min(440px,100%);background:#fff;border-radius:8px;box-shadow:0 1px 6px rgba(51,51,51,.16);padding:32px 28px}
+.k{font-size:12px;letter-spacing:1px;font-weight:700;color:#1351b4;text-transform:uppercase}
+h1{font-size:24px;font-weight:600;margin:8px 0 6px;color:#333}
+p{color:#555;font-size:14px;line-height:1.55;margin:0 0 20px}
+label{display:block;font-size:14px;font-weight:600;color:#333;margin-bottom:6px}
+.campo{display:flex;align-items:center;border:1px solid #888;border-radius:4px;padding:0 4px 0 12px;background:#fff;height:40px}
+.campo:focus-within{border-color:#1351b4;outline:4px dashed #c2850c;outline-offset:4px}
+input{flex:1;border:0;outline:0;background:transparent;height:38px;font:inherit;font-size:16px;color:#333;min-width:0}
+.ver{border:0;background:none;color:#1351b4;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:999em}
+.ver:hover{background:rgba(19,81,180,.16)}
+button[type=submit]{width:100%;margin-top:20px;background:#1351b4;color:#fff;border:0;border-radius:999em;font:inherit;font-weight:600;font-size:16px;height:40px;cursor:pointer}
+button[type=submit]:hover{background:#155bcb}button:focus-visible{outline:4px dashed #c2850c;outline-offset:4px}
+.erro{background:#fde0db;color:#8b0a03;border-left:4px solid #e52207;border-radius:4px;padding:10px 12px;font-size:14px;margin-bottom:16px}
+.nota{margin:18px 0 0;font-size:12px;color:#636363}
+footer{background:#071d41;color:#fff;padding:20px 0;font-size:13px}footer b{color:#fff}
 </style></head><body>
-<header class="topo"><div class="wrap marca"><span>PAINEL <b>SCTIE</b></span><span class="logo"><img src="/assets/logo-sus.png" alt="SUS" onerror="this.remove()"><span>MINISTÉRIO DA<br>SAÚDE</span></span></div></header>
+<header class="topo"><div class="wrap marca"><img src="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/images/logo-positive.png" alt="gov.br" onerror="this.outerHTML='<span class=govbr>gov.br</span>'"><span class="div"></span><span class="sign">Ministério da Saúde</span></div></header>
 <main><form class="card" method="post" action="/__entrar" id="f">
-<div class="k">ACESSO RESTRITO</div><h1>Entrar no Painel</h1><p>Uso interno da SCTIE. Informe a senha de acesso para continuar.</p>
+<div class="k">Acesso restrito</div><h1>Entrar no Painel SCTIE</h1><p>Uso interno da SCTIE. Informe a senha de acesso para continuar.</p>
 ${erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : ''}
 <label for="senha">Senha de acesso</label>
 <div class="campo"><input id="senha" name="senha" type="password" autocomplete="current-password" required autofocus><button type="button" class="ver" id="ver" aria-label="Mostrar senha">Mostrar</button></div>
