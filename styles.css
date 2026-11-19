@@ -504,7 +504,7 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 @media print{.br-header,.abas-bar,.site-footer{display:none!important}}
 .br-header .govbr-txt{font-weight:800;font-size:24px;color:var(--gov-azul);letter-spacing:-.5px}
 .b1,.b2,button.b1,button.b2{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;line-height:1.2}
-@media(max-width:620px){.br-header .header-links a[href="/__sair"]{display:none}.br-header .header-top{gap:8px}.br-header .header-links{gap:0;flex-wrap:nowrap}}
+@media(max-width:620px){.br-header .header-links a[href="/api/sair"]{display:none}.br-header .header-top{gap:8px}.br-header .header-links{gap:0;flex-wrap:nowrap}}
 /* filtros da busca no cabeçalho branco (br-tag) */
 .br-header .filter-pills .pill,.br-header .filter-pills button{background:#fff;border:1px solid #1351b4;color:#1351b4;font-weight:600;border-radius:999em;padding:5px 14px}
 .br-header .filter-pills .pill:hover{background:#edf5ff}
@@ -592,3 +592,50 @@ body.menu-aberto{overflow:hidden}
 .svg-defs{position:absolute}
 .fonte-prev{color:#636363;font-style:italic}
 .badge.b-int{background:#f0f0f0;color:#333}.badge.b-pub{background:#e3f5e1;color:#154c21}.badge.b-mix{background:#fef0c8;color:#5c410a}
+
+/* ===== Usuário logado, Minha conta e Administração (padrão gov.br/ds) ===== */
+[hidden]{display:none!important}
+.usuario-topo{display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.adm-avatar{width:32px;height:32px;border-radius:50%;background:var(--gov-azul);color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.adm-quem{display:flex;flex-direction:column;line-height:1.2;color:var(--gov-texto);font-size:14px}
+.adm-quem small{color:#636363;font-size:12px}
+.adm-sub{color:#555;margin:0 0 8px}
+.adm-abas{display:flex;gap:4px;border-bottom:1px solid #ccc;margin:20px 0 22px;overflow-x:auto}
+.adm-abas a{padding:12px 16px;color:#555;text-decoration:none;font-weight:500;border-bottom:4px solid transparent;white-space:nowrap}
+.adm-abas a.on{color:var(--gov-azul);font-weight:600;border-bottom-color:var(--gov-azul)}
+.adm-bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 24px;border-radius:100em;font-weight:600;font-size:15px;border:1px solid var(--gov-azul);cursor:pointer;font-family:inherit;text-decoration:none;white-space:nowrap}
+.adm-pri{background:var(--gov-azul);color:#fff}.adm-pri:hover{background:var(--gov-azul-medio)}
+.adm-sec{background:#fff;color:var(--gov-azul)}
+.adm-ter{background:transparent;border-color:transparent;color:var(--gov-azul);padding:0 12px;min-height:32px;font-size:14px}
+.adm-ter:hover{background:rgba(19,81,180,.08)}
+.adm-caixa{background:#fff;border:1px solid #e6e6e6;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:20px;margin-bottom:20px}
+.adm-sem-borda{padding:0}
+.adm-grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.adm-ferr{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.adm-esp{flex:1}
+.adm-campo label,.adm-form label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.adm-campo label{margin-top:0}
+.adm-campo input,.adm-campo select,.adm-form input,.adm-form select,.adm-t select{height:40px;border:1px solid #888;border-radius:4px;padding:0 12px;font:inherit;font-size:15px;background:#fff;color:#333}
+.adm-form input,.adm-form select{width:100%}
+.adm-campo input{min-width:240px}
+.adm-campo input:focus,.adm-form input:focus,.adm-campo select:focus,.adm-form select:focus,.adm-t select:focus{border-color:var(--gov-azul);box-shadow:0 0 0 1px var(--gov-azul);outline:none}
+.adm-dica{font-size:13px;color:#636363;margin:6px 0 0}
+.adm-acoes{display:flex;gap:12px;margin-top:18px}
+.adm-t{width:100%;border-collapse:collapse;font-size:14px}
+.adm-t th{text-align:left;font-weight:600;background:#f0f0f0;padding:12px;border-bottom:1px solid #ccc}
+.adm-t td{padding:10px 12px;border-bottom:1px solid #e6e6e6;vertical-align:middle}
+.adm-t tr[hidden]{display:none}
+.adm-linha-acoes{white-space:nowrap}
+.adm-h2{font-size:20px;color:#071d41;margin:0 0 12px}
+.adm-tag{display:inline-block;padding:3px 10px;border-radius:100em;font-size:12px;font-weight:600}
+.adm-administrador{background:#071d41;color:#fff}.adm-atualizador{background:var(--gov-azul);color:#fff}.adm-consulta{background:#edf5ff;color:#0c326f}
+.adm-ok{color:#168821;font-weight:600}.adm-bloq{color:#e52207;font-weight:600}
+.adm-msg{padding:14px 16px;border-left:6px solid;border-radius:0 4px 4px 0;margin:0 0 16px;font-size:14px;line-height:1.5}
+.adm-msg.adm-ok{background:#e3f5e1;border-color:#168821;color:#333;font-weight:400}
+.adm-msg.adm-erro{background:#fde0db;border-color:#e52207}
+.adm-msg.adm-av{background:#fff5c2;border-color:#ffcd07}
+.adm-senha{font-size:16px;background:#fff;border:1px solid #ccc;padding:2px 8px;border-radius:4px;user-select:all}
+@media(max-width:800px){.adm-grid2{grid-template-columns:1fr}.adm-quem{display:none}.adm-campo input{min-width:0;width:100%}}
+.adm-confirma{background:#fde0db!important;color:#8b0a03!important}
+.adm-caixa .tabela-wrap{overflow-x:auto;max-width:100%;position:relative}
+@media(max-width:620px){.br-header .header-links a[data-so-admin]{display:none!important}.usuario-topo{padding:4px!important}}

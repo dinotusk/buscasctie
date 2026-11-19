@@ -1,8 +1,12 @@
 // Tela de login do Painel SCTIE: guarda a página pedida e mostra/oculta a senha
 (function () {
   const volta = document.getElementById("volta");
-  if (location.pathname.indexOf("/__") !== 0) {
-    volta.value = location.pathname + location.search + location.hash;
+  const parametros = new URLSearchParams(location.search);
+  parametros.delete("erro");
+  parametros.delete("saiu");
+  const busca = parametros.toString();
+  if (location.pathname.indexOf("/api/") !== 0) {
+    volta.value = location.pathname + (busca ? `?${busca}` : "") + location.hash;
   }
   const botao = document.getElementById("ver");
   botao.addEventListener("click", () => {

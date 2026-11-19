@@ -23,7 +23,9 @@
       <nav class="header-links" aria-label="Seções">
         <a href="#/relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a>
         <a href="#/fontes">Fontes</a>
-        <a href="/__sair">Sair</a>
+        <a href="#/admin" data-so-admin hidden>Administração</a>
+        <a href="#/conta" id="usuario-topo" class="usuario-topo" hidden>Minha conta</a>
+        <a href="/api/sair">Sair</a>
       </nav>
     </div>
     <div class="header-bottom">
@@ -61,7 +63,10 @@
     <div class="menu-sep"></div>
     <a href="#/relatorio">Relatório</a>
     <a href="#/fontes">Fontes e cuidados</a>
-    <a href="/__sair">Sair</a>
+    <div class="menu-sep"></div>
+    <a href="#/conta">Minha conta</a>
+    <a href="#/admin" data-so-admin hidden>Administração</a>
+    <a href="/api/sair">Sair</a>
   </nav>
 </div>
 <div class="abas-bar"><div class="container">
@@ -76,12 +81,13 @@
     <div class="footer-inner">
       <span><strong>PAINEL SCTIE</strong> · Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde · uso interno</span>
       <span id="rodape-base"></span>
-      <a class="sair" href="/__sair">Sair</a>
+      <a class="sair" href="/api/sair">Sair</a>
     </div>
   </div>
 </footer>
 <script src="data/base.js?v=202611182323"></script>
 <script src="base-fallback.js"></script>
+<script src="admin.js?v=202611192000"></script>
 <script src="app.js?v=202611182323"></script>
 </body>
 </html>

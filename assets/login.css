@@ -22,3 +22,6 @@ button[type=submit]:hover{background:#155bcb}button:focus-visible{outline:4px da
 .erro{background:#fde0db;color:#8b0a03;border-left:4px solid #e52207;border-radius:4px;padding:10px 12px;font-size:14px;margin-bottom:16px}
 .nota{margin:18px 0 0;font-size:12px;color:#636363}
 footer{background:#071d41;color:#fff;padding:20px 0;font-size:13px}footer b{color:#fff}
+
+.ok{background:#e3f5e1;border-left:4px solid #168821;color:#333;padding:10px 12px;border-radius:0 4px 4px 0;font-size:14px;margin:0 0 16px}
+.espaco{margin-top:16px}

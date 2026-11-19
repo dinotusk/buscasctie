@@ -1498,6 +1498,8 @@
     else if (parts[0] === "catalogo") pgCatalogo(q);
     else if (parts[0] === "relatorio") pgRelatorio(q);
     else if (parts[0] === "fontes") pgFontes();
+    else if (parts[0] === "admin" && window.PainelAdmin) window.PainelAdmin.pagina(main, parts[1]);
+    else if (parts[0] === "conta" && window.PainelAdmin) window.PainelAdmin.conta(main);
     else pgNaoEncontrado();
     if (parts[0] !== "busca") campo.value = "";
     if (parts.length) {
