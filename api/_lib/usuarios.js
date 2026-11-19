@@ -78,7 +78,9 @@ export async function alteraUsuarios(muda) {
       await salvaUsuarios(lista, etag);
       return resultado;
     } catch (erro) {
-      console.error(`usuarios.json: gravação recusada na tentativa ${tentativa}:`, erro.name, erro.message);
+      const {head} = await import("@vercel/blob");
+      const info = await head((process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" ? "previa/" : "") + ARQ_USUARIOS).catch((e) => ({etag: `head falhou: ${e.message}`}));
+      console.error(`usuarios.json: gravação recusada na tentativa ${tentativa}:`, erro.message, "| etag lido:", etag, "| etag no armazenamento:", info.etag);
       await espera(400 * tentativa);
     }
   }
