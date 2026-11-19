@@ -25,7 +25,8 @@ export async function ler(arquivo) {
   if (globalThis.PAINEL_ARMAZEM) {
     return globalThis.PAINEL_ARMAZEM.ler(caminho);
   }
-  const resposta = await fetch(`${URL_LOJA()}/${caminho}?t=${Date.now()}`, {
+  // "cache=0" lê direto da origem (sem a cópia em cache), como a própria biblioteca @vercel/blob faz com useCache: false
+  const resposta = await fetch(`${URL_LOJA()}/${caminho}?cache=0`, {
     cache: "no-store",
     headers: {authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`}
   });
