@@ -1,46 +1,69 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202611191230">
+<link rel="stylesheet" href="styles.css?v=202611182323">
 </head>
 <body>
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
 <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
-<header class="hero" id="topo">
-  <div class="hero-decoration" aria-hidden="true"></div>
-  <div class="container hero-content">
-    <div class="masthead">
-      <a class="brand" href="#/" aria-label="Painel SCTIE, início">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></span>
-        PAINEL <strong>SCTIE</strong>
+<header class="br-header" id="topo">
+  <div class="container">
+    <div class="header-top">
+      <a class="header-logo" href="#/" aria-label="Painel SCTIE, início">
+        <img src="assets/govbr-logo.png" alt="gov.br" width="104" height="38">
+        <span class="br-divider" aria-hidden="true"></span>
+        <span class="header-sign">Ministério da Saúde</span>
       </a>
-      <span class="assinatura">
-        <img class="logo-sus" src="assets/logo-sus.png" alt="SUS · Sistema Único de Saúde" onerror="this.remove()">
-        <span class="ms">MINISTÉRIO DA<br>SAÚDE</span>
-      </span>
-      <nav class="topnav" aria-label="Seções">
+      <nav class="header-links" aria-label="Seções">
         <a href="#/relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a>
         <a href="#/fontes">Fontes</a>
+        <a href="/__sair">Sair</a>
       </nav>
     </div>
-    <div class="hero-copy">
-      <div class="eyebrow" id="faixa-base">CARREGANDO BASE…</div>
+    <div class="header-bottom">
+      <div class="header-menu">
+        <button class="header-menu-trigger" type="button" id="abrir-menu" aria-label="Abrir menu" aria-controls="menu-principal" aria-expanded="false"><svg viewBox="0 0 448 512" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16 132h416c8.837 0 16-7.163 16-16V76c0-8.837-7.163-16-16-16H16C7.163 60 0 67.163 0 76v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16z"/></svg></button>
+        <div class="header-info">
+          <div class="header-title">Painel SCTIE</div>
+          <div class="header-subtitle" id="faixa-base">Carregando base…</div>
+        </div>
+      </div>
       <form class="search-form" id="form-busca" role="search">
         <label class="sr-only" for="campo-busca">Buscar indicador, estado, município ou medicamento</label>
-        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
-        <input id="campo-busca" type="search" autocomplete="off" placeholder="Ex.: Pará, CEAF, insulina, farmácias, influenza" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
-        <button class="search-button" type="submit">Buscar</button>
+        <input id="campo-busca" type="search" autocomplete="off" placeholder="O que você procura? Ex.: Pará, CEAF, insulina" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
+        <button class="search-button" type="submit" aria-label="Buscar"><svg viewBox="0 0 512 512" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"/></svg></button>
         <ul class="sugestoes" id="sugestoes" role="listbox" hidden></ul>
       </form>
-      <div class="filters" id="filtros" aria-label="Filtrar por tipo"></div>
     </div>
-
+    <div class="filters" id="filtros" role="group" aria-label="Sugestões de busca"></div>
   </div>
 </header>
+<div class="br-menu" id="menu-principal" hidden>
+  <div class="menu-scrim" data-fechar-menu></div>
+  <nav class="menu-painel" aria-label="Menu principal">
+    <div class="menu-topo"><span class="menu-titulo">Painel SCTIE</span><button type="button" class="menu-fechar" data-fechar-menu aria-label="Fechar menu"><svg viewBox="0 0 352 512" width="14" height="18" fill="currentColor" aria-hidden="true"><path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z"/></svg></button></div>
+    <a href="#/">Visão estratégica</a>
+    <div class="menu-grupo">DAF · Assistência Farmacêutica</div>
+    <a class="menu-sub" href="#/dep/DAF/pfpb/atendimento">Farmácia Popular</a>
+    <a class="menu-sub" href="#/dep/DAF/ceaf/atendimento">CEAF</a>
+    <a class="menu-sub" href="#/dep/DAF/cesaf/programas">CESAF</a>
+    <a class="menu-sub" href="#/dep/DAF/aquisicoes/geral">Aquisições</a>
+    <a href="#/dep/DECIT">DECIT · Ciência e Tecnologia</a>
+    <a href="#/dep/DECIS">DECIS · Complexo Econômico-Industrial</a>
+    <a href="#/dep/DGITS">DGITS · Incorporação de Tecnologias</a>
+    <a href="#/catalogo">Catálogo de indicadores</a>
+    <div class="menu-sep"></div>
+    <a href="#/relatorio">Relatório</a>
+    <a href="#/fontes">Fontes e cuidados</a>
+    <a href="/__sair">Sair</a>
+  </nav>
+</div>
 <div class="abas-bar"><div class="container">
 <nav class="abas" id="abas" aria-label="Abas do painel">
       <a href="#/" data-aba="">Visão estratégica</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a><a href="#/catalogo" data-aba="catalogo">Catálogo</a>
@@ -48,14 +71,17 @@
 </div></div>
 <main id="conteudo" class="container results" tabindex="-1"></main>
 <footer class="site-footer">
-  <div class="container footer-inner">
-    <span><strong>PAINEL SCTIE</strong> · uso interno da Secretaria</span>
-    <span id="rodape-base"></span>
-    <a class="sair" href="/__sair">Sair</a>
+  <div class="container">
+    <div class="footer-marcas"><img src="assets/govbr-logo-branco.png" alt="gov.br" class="footer-gov" width="110" height="40"><img class="logo-sus" src="assets/logo-sus.png" alt="SUS · Sistema Único de Saúde"></div>
+    <div class="footer-inner">
+      <span><strong>PAINEL SCTIE</strong> · Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde · uso interno</span>
+      <span id="rodape-base"></span>
+      <a class="sair" href="/__sair">Sair</a>
+    </div>
   </div>
 </footer>
-<script src="data/base.js?v=202611191230"></script>
-<script>if (!window.BASE) document.write('<script src="data/base.exemplo.js"><\/script>');</script>
-<script src="app.js?v=202611191230"></script>
+<script src="data/base.js?v=202611182323"></script>
+<script src="base-fallback.js"></script>
+<script src="app.js?v=202611182323"></script>
 </body>
 </html>
