@@ -5,7 +5,7 @@ export const config = {matcher: '/:path*'};
 
 const COOKIE = 'sctie_sessao';
 const HORAS = 12;
-const LIVRES = ['/assets/logo-sus.png', '/assets/govbr-logo.png', '/assets/govbr-logo-branco.png', '/assets/login.css', '/assets/login.js', '/favicon.svg'];
+const LIVRES = ['/assets/logo-sus.png', '/assets/govbr-logo.png', '/assets/govbr-logo-branco.png', '/assets/login.css', '/assets/login.js', '/assets/fonts.css', '/favicon.svg'];
 
 const enc = new TextEncoder();
 async function assina(txt, senha) {
@@ -34,7 +34,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt
 function telaLogin(erro, status = 401, volta = '') {
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="ie=edge"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Painel SCTIE · Acesso</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/css/rawline.css"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/login.css"></head><body>
 <header class="topo"><div class="wrap marca"><img src="/assets/govbr-logo.png" alt="gov.br" height="38"><span class="div"></span><span class="sign">Ministério da Saúde</span></div></header>
 <main><form class="card" method="post" action="/__entrar" id="f">
@@ -53,7 +53,7 @@ ${erro ? `<div class="erro" role="alert">${esc(erro)}</div>` : ''}
 
 export default async function middleware(request) {
   const url = new URL(request.url);
-  if (LIVRES.includes(url.pathname)) return;
+  if (LIVRES.includes(url.pathname) || /^\/assets\/fonts\/rawline-[0-9a-z]+\.woff2$/.test(url.pathname)) return;
   const senha = process.env.SITE_SENHA;
   if (!senha) return new Response('Acesso indisponível: senha não configurada.', {status: 503, headers: {'Content-Type': 'text/plain; charset=utf-8'}});
 
