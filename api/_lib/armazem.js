@@ -36,7 +36,9 @@ export async function ler(arquivo) {
   if (!resposta.ok) {
     throw new Error(`armazenamento: leitura de ${caminho} falhou (${resposta.status})`);
   }
-  return {dados: await resposta.json(), etag: resposta.headers.get("etag")};
+  // Com o arquivo comprimido no caminho, a versão vem marcada como "fraca" (W/"..."); a gravação espera só "..."
+  const etag = (resposta.headers.get("etag") || "").replace(/^W\//, "");
+  return {dados: await resposta.json(), etag: etag || null};
 }
 
 // Grava JSON. Com etag, só grava se ninguém alterou o arquivo desde a leitura.
