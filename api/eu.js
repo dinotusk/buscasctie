@@ -1,7 +1,7 @@
 // GET /api/eu · dados do usuário logado (nome, perfil, se precisa trocar a senha)
 // POST /api/eu · troca a própria senha {atual, nova}
 import {cookieApaga, leSessao} from "./_lib/sessao.js";
-import {carregaUsuarios, confere, embaralha, ipDe, publico, registra, salvaUsuarios, senhaFraca} from "./_lib/usuarios.js";
+import {alteraUsuarios, carregaUsuarios, confere, embaralha, ipDe, publico, registra, senhaFraca} from "./_lib/usuarios.js";
 
 const json = (dados, status = 200, extra = {}) => Response.json(dados, {headers: {"cache-control": "no-store", ...extra}, status});
 
@@ -11,7 +11,7 @@ export default {
     if (!sessao) {
       return json({erro: "sessão expirada"}, 401);
     }
-    const {lista, etag} = await carregaUsuarios();
+    const {lista} = await carregaUsuarios();
     const u = (lista || []).find((x) => x.usuario === sessao.u);
     if (!u || u.ativo === false) {
       return json({erro: "usuário sem acesso"}, 401, {"set-cookie": cookieApaga()});
@@ -35,9 +35,19 @@ export default {
     if (corpo.nova === corpo.atual) {
       return json({erro: "A nova senha precisa ser diferente da atual."}, 400);
     }
-    u.senha = await embaralha(String(corpo.nova));
-    u.trocarSenha = false;
-    await salvaUsuarios(lista, etag);
+    const novaSenha = await embaralha(String(corpo.nova));
+    const r = await alteraUsuarios((l) => {
+      const x = l.find((y) => y.usuario === u.usuario);
+      if (!x) {
+        return {erro: "Usuário não encontrado."};
+      }
+      x.senha = novaSenha;
+      x.trocarSenha = false;
+      return {ok: true};
+    });
+    if (r.erro) {
+      return json({erro: r.erro}, 503);
+    }
     await registra({acao: "trocouSenha", ip: ipDe(request), usuario: u.usuario});
     return json({ok: true});
   }

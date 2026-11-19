@@ -61,6 +61,30 @@ export async function carregaUsuarios() {
 
 export const salvaUsuarios = (lista, etag) => gravar(ARQ_USUARIOS, {atualizadoEm: new Date().toISOString(), usuarios: lista}, etag);
 
+const espera = (ms) => new Promise((ok) => {
+  setTimeout(ok, ms);
+});
+
+// Lê a lista, aplica a mudança e grava. Se outra gravação chegou antes (ou a leitura veio atrasada),
+// lê de novo e reaplica a mudança, até 4 vezes. "muda" recebe a lista e devolve {erro} ou o resultado.
+export async function alteraUsuarios(muda) {
+  for (let tentativa = 1; tentativa <= 4; tentativa++) {
+    const {lista, etag} = await carregaUsuarios();
+    const resultado = await muda(lista || []);
+    if (!resultado || resultado.erro) {
+      return resultado;
+    }
+    try {
+      await salvaUsuarios(lista, etag);
+      return resultado;
+    } catch (erro) {
+      console.error(`usuarios.json: gravação recusada na tentativa ${tentativa}:`, erro.name, erro.message);
+      await espera(400 * tentativa);
+    }
+  }
+  return {erro: "Não foi possível gravar agora. Tente de novo em alguns segundos."};
+}
+
 // Dados que podem sair do servidor (nunca o hash da senha)
 export const publico = (u) => ({
   area: u.area || "",

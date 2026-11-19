@@ -2,7 +2,7 @@
 // GET  → lista de usuários (sem senhas)
 // POST → {acao: "criar" | "alterar" | "redefinir", usuario, nome, area, perfil, ativo}
 import {leSessao} from "../_lib/sessao.js";
-import {PERFIS, carregaUsuarios, embaralha, ipDe, publico, registra, salvaUsuarios, senhaTemporaria, usuarioValido} from "../_lib/usuarios.js";
+import {PERFIS, alteraUsuarios, carregaUsuarios, embaralha, ipDe, publico, registra, senhaTemporaria, usuarioValido} from "../_lib/usuarios.js";
 
 const json = (dados, status = 200) => Response.json(dados, {headers: {"cache-control": "no-store"}, status});
 const texto = (v, max) => String(v || "").replace(/[<>]/g, "").trim().slice(0, max);
@@ -86,7 +86,7 @@ async function executa(lista, c, eu) {
 export default {
   async fetch(request) {
     const sessao = await leSessao(request);
-    const {lista, etag} = await carregaUsuarios();
+    const {lista} = await carregaUsuarios();
     const eu = (lista || []).find((x) => x.usuario === sessao?.u);
     if (!eu || eu.ativo === false || eu.perfil !== "administrador") {
       return json({erro: "Acesso restrito ao perfil Administrador."}, 403);
@@ -99,18 +99,18 @@ export default {
     }
 
     const c = await request.json().catch(() => ({}));
-    const resultado = await executa(lista, c, eu);
+    const resultado = await alteraUsuarios(async (l) => {
+      const r = await executa(l, c, eu);
+      if (!r.erro) {
+        r.alvo.alteradoEm = new Date().toISOString();
+        r.alvo.alteradoPor = eu.usuario;
+      }
+      return r;
+    });
     if (resultado.erro) {
       return json({erro: resultado.erro}, 400);
     }
     const {alvo, detalhe, temporaria} = resultado;
-    alvo.alteradoEm = new Date().toISOString();
-    alvo.alteradoPor = eu.usuario;
-    try {
-      await salvaUsuarios(lista, etag);
-    } catch {
-      return json({erro: "Outra pessoa alterou a lista ao mesmo tempo. Atualize a página e tente de novo."}, 409);
-    }
     await registra({acao: `usuario${c.acao[0].toUpperCase()}${c.acao.slice(1)}`, alvo: alvo.usuario, detalhe, ip: ipDe(request), usuario: eu.usuario});
     return json({ok: true, usuario: publico(alvo), ...(temporaria ? {senhaTemporaria: temporaria} : {})});
   }
