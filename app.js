@@ -1461,6 +1461,7 @@
         <li>Farmácias participantes (DBDMPOPFARMA, 13/11/2026, credenciadas conforme a lista oficial do gov.br de 02/10/2026: ${n(27538)}) e farmácias em funcionamento (DBDMPOPFARMA, ${B.cad_func.data}: ${n(B.cad_func.farmacias)}) são conceitos diferentes: credenciada não significa em funcionamento.</li>
         <li>Presença de farmácia não equivale a acesso ou disponibilidade de medicamento.</li>
         <li>Taxas por habitante usam a estimativa populacional do IBGE para 2026.</li></ul>`)}
+      ${(B.ajustesManuais || []).length ? cardWrap(`<div class="kind"><span>AJUSTES MANUAIS EM USO</span></div><p class="sub">Números corrigidos à mão pela equipe do Painel, por cima da base. Cada ajuste tem motivo, autor e data.</p>${tabela(["Campo", "Valor da base", "Valor em uso", "Motivo", "Por", "Data"], B.ajustesManuais.map((a) => [esc(a.campo), nulo(a.original) ? "vazio" : n(a.original, Number.isInteger(a.original) ? 0 : 2), nulo(a.valor) ? "vazio" : `<b>${n(a.valor, Number.isInteger(a.valor) ? 0 : 2)}</b>`, esc(a.motivo), esc(a.autor), esc(new Date(a.quando).toLocaleDateString("pt-BR"))]))}`) : ""}
       <p class="sub">Mapa dos estados: ${esc(B.mapa_uf.fonte)}.</p>`;
   }
   function pgNaoEncontrado() {

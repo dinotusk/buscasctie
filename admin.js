@@ -9,6 +9,8 @@
   };
   const ACOES = {
     administradorInicialCriado: "Administrador inicial criado",
+    ajusteDesfeito: "Desfez ajuste de dado",
+    ajusteManual: "Ajustou dado",
     entrou: "Entrou",
     loginNegado: "Tentativa negada",
     saiu: "Saiu",
@@ -18,6 +20,7 @@
     usuarioCriar: "Criou usuário",
     usuarioRedefinir: "Redefiniu senha"
   };
+  const GESTAO = ["atualizador", "administrador"];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"\"": "&quot;", "&": "&amp;", "'": "&#39;", "<": "&lt;", ">": "&gt;"})[c]);
   const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"}) : "—");
   const tag = (p) => `<span class="adm-tag adm-${esc(p)}">${esc(PERFIL_NOME[p] || p)}</span>`;
@@ -43,8 +46,8 @@
       chip.setAttribute("aria-label", `Minha conta: ${eu.nome}, perfil ${PERFIL_NOME[eu.perfil]}`);
       chip.hidden = false;
     }
-    document.querySelectorAll("[data-so-admin]").forEach((el) => {
-      el.hidden = eu.perfil !== "administrador";
+    document.querySelectorAll("[data-gestao]").forEach((el) => {
+      el.hidden = !GESTAO.includes(eu.perfil);
     });
   }
 
@@ -117,26 +120,108 @@ ${eu.trocarSenha ? aviso("av", "<b>Crie sua senha pessoal para continuar.</b> Vo
   }
 
   // ---------------- Administração ----------------
+  // Abas conforme o perfil: Ajustes de dados (Atualizador e Administrador); Usuários e Registro (Administrador)
   function pagina(main, aba) {
     if (!eu) {
       main.innerHTML = "<p>Carregando…</p>";
       setTimeout(() => pagina(main, aba), 400);
       return;
     }
-    if (eu.perfil !== "administrador") {
-      main.innerHTML = `${cabecalho("Administração", "", "Administração")}${aviso("erro", "Esta área é restrita ao perfil Administrador.")}`;
+    if (!GESTAO.includes(eu.perfil)) {
+      main.innerHTML = `${cabecalho("Administração", "", "Administração")}${aviso("erro", "Esta área é restrita aos perfis Atualizador e Administrador.")}`;
       return;
     }
-    const atual = aba === "registro" ? "registro" : "usuarios";
-    main.innerHTML = `${cabecalho("Administração do Painel", "Gerencie quem acessa o Painel e acompanhe os acessos.", "Administração")}
-<nav class="adm-abas" aria-label="Seções da administração"><a href="#/admin" class="${atual === "usuarios" ? "on" : ""}"${atual === "usuarios" ? " aria-current=\"page\"" : ""}>Usuários</a><a href="#/admin/registro" class="${atual === "registro" ? "on" : ""}"${atual === "registro" ? " aria-current=\"page\"" : ""}>Registro de acessos</a></nav>
+    const admin = eu.perfil === "administrador";
+    const abas = [...admin ? [["usuarios", "Usuários", "#/admin"]] : [], ["ajustes", "Ajustes de dados", "#/admin/ajustes"], ...admin ? [["registro", "Registro de acessos", "#/admin/registro"]] : []];
+    const atual = abas.some(([id]) => id === aba) ? aba : abas[0][0];
+    main.innerHTML = `${cabecalho("Administração do Painel", admin ? "Gerencie quem acessa o Painel, corrija dados e acompanhe os acessos." : "Corrija dados do Painel. Cada ajuste fica registrado e pode ser desfeito.", "Administração")}
+<nav class="adm-abas" aria-label="Seções da administração">${abas.map(([id, nome, link]) => `<a href="${link}" class="${id === atual ? "on" : ""}"${id === atual ? " aria-current=\"page\"" : ""}>${nome}</a>`).join("")}</nav>
 <div id="adm-corpo"><p>Carregando…</p></div>`;
     const corpo = document.getElementById("adm-corpo");
     if (atual === "registro") {
       registro(corpo);
+    } else if (atual === "ajustes") {
+      ajustes(corpo, "");
     } else {
       usuarios(corpo);
     }
+  }
+
+  // ---------------- Ajustes de dados (correções feitas à mão) ----------------
+  const valorTxt = (v) => ((v ?? null) === null ? "vazio" : Number(v).toLocaleString("pt-BR", {maximumFractionDigits: 2}));
+
+  async function ajustes(corpo, bloco, mensagem = "") {
+    let dados;
+    try {
+      dados = await api(`/api/gestao/ajustes?bloco=${encodeURIComponent(bloco)}`);
+    } catch (erro) {
+      corpo.innerHTML = aviso("erro", esc(erro.message));
+      return;
+    }
+    const situacao = (a) => {
+      if (a.ativo) {
+        return "<span class=\"adm-ok\">Em uso</span>";
+      }
+      return a.desfeitoEm ? `Desfeito por ${esc(a.desfeitoPor)}` : `Substituído por ${esc(a.substituidoPor)}`;
+    };
+    corpo.innerHTML = `<div id="aj-aviso">${mensagem}</div>
+${aviso("info", "Use para <b>corrigir um número</b> que está errado ou desatualizado. O valor da base não é apagado: o ajuste fica por cima, com motivo, autor e data, e pode ser desfeito. Todos os ajustes em uso aparecem na página <a href=\"#/fontes\">Fontes</a>.")}
+<div class="adm-ferr"><div class="adm-campo"><label for="aj-bloco">Parte dos dados</label><select id="aj-bloco"><option value="">Escolha…</option>${dados.blocos.map((b) => `<option value="${esc(b.id)}"${b.id === bloco ? " selected" : ""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
+${bloco ? `<section class="adm-caixa" aria-labelledby="t-campos"><h2 class="adm-h2" id="t-campos">${esc((dados.blocos.find((b) => b.id === bloco) || {}).nome)}</h2>
+<label for="aj-motivo" class="adm-rot">Motivo do ajuste <small>(obrigatório; vale para o campo que você salvar)</small></label>
+<input id="aj-motivo" class="adm-motivo" maxlength="300" placeholder="Ex.: valor corrigido conforme planilha do DECIT de 20/11/2026">
+<div class="tabela-wrap" tabindex="0" role="region" aria-label="Campos que podem ser ajustados"><table class="adm-t"><caption class="sr-only">Campos que podem ser ajustados</caption>
+<thead><tr><th scope="col">Campo</th><th scope="col">Valor em uso</th><th scope="col">Novo valor</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
+${dados.campos.map((f, i) => `<tr><td>${esc(f.rotulo)}${f.ajuste ? `<br><small class="adm-ajustado">ajustado por ${esc(f.ajuste.autor)} · antes: ${valorTxt(f.ajuste.original)}</small>` : ""}</td>
+<td>${valorTxt(f.valor)}</td>
+<td><label class="sr-only" for="aj-v${i}">Novo valor para ${esc(f.rotulo)}</label><input id="aj-v${i}" class="adm-num" inputmode="decimal" placeholder="${esc(f.valor ?? "")}"></td>
+<td class="adm-linha-acoes"><button type="button" class="adm-bt adm-ter" data-salvar="${i}">Salvar</button>${f.ajuste ? `<button type="button" class="adm-bt adm-ter" data-desfazer="${esc(f.ajuste.id)}">Desfazer</button>` : ""}</td></tr>`).join("")}
+</tbody></table></div></section>` : ""}
+<section class="adm-caixa" aria-labelledby="t-hist"><h2 class="adm-h2" id="t-hist">Histórico de ajustes</h2>
+${dados.ajustes.length ? `<div class="tabela-wrap" tabindex="0" role="region" aria-label="Histórico de ajustes"><table class="adm-t"><caption class="sr-only">Histórico de ajustes</caption>
+<thead><tr><th scope="col">Data</th><th scope="col">Por</th><th scope="col">Campo</th><th scope="col">Antes → depois</th><th scope="col">Motivo</th><th scope="col">Situação</th></tr></thead><tbody>
+${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)}</td><td>${esc(a.rotulo)}</td><td>${valorTxt(a.original)} → <b>${valorTxt(a.valor)}</b></td><td>${esc(a.motivo)}</td><td>${situacao(a)}</td></tr>`).join("")}
+</tbody></table></div>` : "<p>Nenhum ajuste feito até agora.</p>"}</section>`;
+
+    const avisa = (html) => {
+      document.getElementById("aj-aviso").innerHTML = html;
+      document.getElementById("aj-aviso").scrollIntoView({block: "center"});
+    };
+    const envia = async (corpoReq, sucesso) => {
+      try {
+        await api("/api/gestao/ajustes", {body: JSON.stringify(corpoReq), method: "POST"});
+        await ajustes(corpo, bloco, aviso("ok", sucesso));
+        document.getElementById("aj-aviso").scrollIntoView({block: "center"});
+      } catch (erro) {
+        avisa(aviso("erro", esc(erro.message)));
+      }
+    };
+    document.getElementById("aj-bloco").onchange = (ev) => ajustes(corpo, ev.target.value);
+    corpo.onclick = (ev) => {
+      const b = ev.target.closest("button");
+      if (!b) {
+        return;
+      }
+      if (b.dataset.salvar) {
+        const f = dados.campos[Number(b.dataset.salvar)];
+        const bruto = document.getElementById(`aj-v${b.dataset.salvar}`).value.trim();
+        const valor = bruto === "-" ? "" : bruto.replace(/\./g, "").replace(",", ".");
+        if (!bruto) {
+          avisa(aviso("erro", "Digite o novo valor no campo (ou um traço “-” para deixar vazio)."));
+          return;
+        }
+        envia({acao: "ajustar", bloco, caminho: f.caminho, motivo: document.getElementById("aj-motivo").value, valor},
+          `Ajuste salvo: <b>${esc(f.rotulo)}</b>. O Painel mostra o novo valor em até 15 segundos.`);
+      } else if (b.dataset.desfazer) {
+        if (b.dataset.confirmar !== "1") {
+          b.dataset.confirmar = "1";
+          b.textContent = "Confirmar?";
+          b.classList.add("adm-confirma");
+          return;
+        }
+        envia({acao: "desfazer", id: b.dataset.desfazer}, "Ajuste desfeito: o campo volta ao valor da base.");
+      }
+    };
   }
 
   async function usuarios(corpo, mensagem = "") {

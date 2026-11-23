@@ -639,3 +639,10 @@ body.menu-aberto{overflow:hidden}
 .adm-confirma{background:#fde0db!important;color:#8b0a03!important}
 .adm-caixa .tabela-wrap{overflow-x:auto;max-width:100%;position:relative}
 @media(max-width:620px){.br-header .header-links a[data-so-admin]{display:none!important}.usuario-topo{padding:4px!important}}
+.adm-rot{display:block;font-weight:600;font-size:14px;margin:4px 0}
+.adm-rot small{font-weight:400;color:#636363}
+.adm-motivo{width:100%;height:40px;border:1px solid #888;border-radius:4px;padding:0 12px;font:inherit;font-size:15px;margin-bottom:16px}
+.adm-num{width:140px;height:36px;border:1px solid #888;border-radius:4px;padding:0 10px;font:inherit;font-size:15px}
+.adm-motivo:focus,.adm-num:focus{border-color:var(--gov-azul);box-shadow:0 0 0 1px var(--gov-azul);outline:none}
+.adm-ajustado{color:#8a5a00}
+.adm-msg.adm-info{background:#edf5ff;border-color:var(--gov-azul)}

@@ -59,6 +59,17 @@ async function confereUsuario(usuario) {
   return resumo;
 }
 
+// Áreas que exigem perfil: devolve a mensagem de recusa, ou "" se o perfil pode entrar
+function areaRestrita(caminho, perfil) {
+  if (caminho.startsWith("/api/admin/") && perfil !== "administrador") {
+    return "Acesso restrito ao perfil Administrador.";
+  }
+  if (caminho.startsWith("/api/gestao/") && !["atualizador", "administrador"].includes(perfil)) {
+    return "Acesso restrito aos perfis Atualizador e Administrador.";
+  }
+  return "";
+}
+
 export default async function middleware(request) {
   const url = new URL(request.url);
   if (LIVRES.includes(url.pathname) || /^\/assets\/fonts\/rawline-[0-9a-z]+\.woff2$/.test(url.pathname)) {
@@ -85,7 +96,7 @@ export default async function middleware(request) {
   }
 
   // Páginas, dados e áreas restritas: confere se o usuário continua ativo e com o perfil
-  const sensivel = url.pathname === "/" || url.pathname === "/index.html" || url.pathname.startsWith("/data/") || url.pathname.startsWith("/api/admin/");
+  const sensivel = url.pathname === "/" || url.pathname === "/index.html" || url.pathname.startsWith("/data/") || url.pathname === "/api/base" || url.pathname.startsWith("/api/admin/") || url.pathname.startsWith("/api/gestao/");
   if (sensivel) {
     let atual;
     try {
@@ -97,8 +108,9 @@ export default async function middleware(request) {
       const sem = new URL(url); sem.search = "?erro=negado";
       return pedePagina && !ehApi ? telaLogin(sem, 401, {"set-cookie": cookieApaga()}) : new Response("Acesso restrito.", {headers: {"set-cookie": cookieApaga()}, status: 401});
     }
-    if (url.pathname.startsWith("/api/admin/") && atual.perfil !== "administrador") {
-      return Response.json({erro: "Acesso restrito ao perfil Administrador."}, {status: 403});
+    const restrito = areaRestrita(url.pathname, atual.perfil);
+    if (restrito) {
+      return Response.json({erro: restrito}, {status: 403});
     }
   }
   // segue para o arquivo ou a função pedida

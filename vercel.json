@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/base.js": {"includeFiles": "data/base.js"},
+    "api/gestao/ajustes.js": {"includeFiles": "data/base.js"}
+  }
+}
