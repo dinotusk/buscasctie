@@ -646,3 +646,26 @@ body.menu-aberto{overflow:hidden}
 .adm-motivo:focus,.adm-num:focus{border-color:var(--gov-azul);box-shadow:0 0 0 1px var(--gov-azul);outline:none}
 .adm-ajustado{color:#8a5a00}
 .adm-msg.adm-info{background:#edf5ff;border-color:var(--gov-azul)}
+
+/* ===== Tabelas no padrão do componente Table do DS gov.br (@govbr-ds/core 3.7) =====
+   cabeçalho --gray-5 semibold; linhas 14px medium com borda --gray-20; destaque da linha (hover);
+   barra de título 16,8px semibold; coluna ordenada --blue-warm-vivid-80 */
+.tbl{font-size:14px;color:#333}
+.tbl th{background:#f0f0f0;color:#333;font-size:14px;font-weight:600;letter-spacing:0;padding:8px 16px;border-bottom:1px solid #ccc;vertical-align:bottom}
+.tbl td{font-weight:500;padding:8px 16px;border-bottom:1px solid #ccc}
+.tbl tbody tr:hover td{background-image:linear-gradient(rgba(51,51,51,.16),rgba(51,51,51,.16))}
+.tbl th[aria-sort=ascending],.tbl th[aria-sort=descending]{color:#0c326f;background:#d6dce7}
+.tbl-ord{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;text-align:inherit}
+.tbl th.n .tbl-ord{flex-direction:row-reverse}
+.tbl-ord:hover{color:#1351b4}
+.tbl-ord:focus-visible{outline:4px dashed #c2850c;outline-offset:2px}
+.tbl-ord-ico{flex:none;color:#888}
+.tbl th[aria-sort=ascending] .tbl-ord-ico,.tbl th[aria-sort=descending] .tbl-ord-ico{color:#0c326f}
+.tbl-barra{display:flex;align-items:center;gap:8px;padding:8px 0 8px;margin-bottom:4px}
+.tbl-titulo{flex:1;font-size:16.8px;font-weight:600;color:#333;line-height:1.35}
+.tbl-titulo small{display:block;font-size:13px;font-weight:400;color:#636363}
+.tbl-acoes{display:flex;gap:4px}
+.tbl-acao{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#1351b4;cursor:pointer}
+.tbl-acao:hover{background:rgba(19,81,180,.16)}
+@media(max-width:620px){.tbl th,.tbl td{padding:8px 10px}}
+@media print{.tbl-acoes,.tbl-ord-ico{display:none!important}.tbl tbody tr:hover td{background-image:none}}

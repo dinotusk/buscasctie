@@ -244,7 +244,96 @@
   function frase(texto) {
     const t = (texto || "").replace(/\s*·.*$/, "").trim(); const p = t.split(/(\s+)/).map((w) => (SIGLAS.test(w.replace(/[^\p{L}]/gu, "")) ? w : w.toLowerCase())).join(""); return p.charAt(0).toUpperCase() + p.slice(1);
   }
+  // ---------- Tabelas no padrão do componente Table do DS gov.br ----------
+  // Barra de título com o título e ações (baixar CSV), título acessível (caption), ordenação pelo cabeçalho
+  // (crescente, decrescente, original) e destaque da linha. Vale para todas as tabelas, sem mudar quem as monta.
+  const ICO_CSV = '<svg viewBox="0 0 512 512" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M216 0h80c13.3 0 24 10.7 24 24v168h87.7c17.8 0 26.7 21.5 14.1 34.1L269.7 378.3c-7.5 7.5-19.8 7.5-27.3 0L90.1 226.1c-12.6-12.6-3.7-34.1 14.1-34.1H192V24c0-13.3 10.7-24 24-24zm296 376v112c0 13.3-10.7 24-24 24H24c-13.3 0-24-10.7-24-24V376c0-13.3 10.7-24 24-24h146.7l49 49c20.1 20.1 52.5 20.1 72.6 0l49-49H488c13.3 0 24 10.7 24 24z"/></svg>';
+  const ICO_ORD = {
+    ascending: '<path d="M279 224H41c-21.4 0-32.1-25.9-17-41L143 64c9.4-9.4 24.6-9.4 33.9 0l119 119c15.2 15.1 4.5 41-16.9 41z"/>',
+    descending: '<path d="M41 288h238c21.4 0 32.1 25.9 17 41L177 448c-9.4 9.4-24.6 9.4-33.9 0L24 329c-15.1-15.1-4.4-41 17-41z"/>',
+    none: '<path d="M41 288h238c21.4 0 32.1 25.9 17 41L177 448c-9.4 9.4-24.6 9.4-33.9 0L24 329c-15.1-15.1-4.4-41 17-41zm255-105L177 64c-9.4-9.4-24.6-9.4-33.9 0L24 183c-15.1 15.1-4.4 41 17 41h238c21.4 0 32.1-25.9 17-41z"/>'
+  };
+  const icoOrd = (estado) => `<svg class="tbl-ord-ico" viewBox="0 0 320 512" width="10" height="14" fill="currentColor" aria-hidden="true">${ICO_ORD[estado]}</svg>`;
+  // Número em formato brasileiro ("1.234,5", "12%", "3,4 mi"); null quando a célula não é número
+  function numeroCelula(txt) {
+    const t = txt.replace(/\s+/g, " ").trim();
+    const m = /^[^\d-]*(-?[\d.]+(?:,\d+)?)\s*(mil|mi|bi)?\b/i.exec(t);
+    if (!m || !/\d/.test(m[1])) return null;
+    const mult = {bi: 1e9, mi: 1e6, mil: 1e3}[(m[2] || "").toLowerCase()] || 1;
+    return Number(m[1].replace(/\./g, "").replace(",", ".")) * mult;
+  }
+  function ordena(th) {
+    const tabelaEl = th.closest("table"); const [corpo] = tabelaEl.tBodies; if (!corpo) return;
+    const col = [...th.parentElement.children].indexOf(th);
+    const atual = th.getAttribute("aria-sort") || "none";
+    const proximo = {ascending: "descending", descending: "none", none: "ascending"}[atual];
+    tabelaEl.querySelectorAll("thead th[aria-sort]").forEach((x) => {
+      x.setAttribute("aria-sort", "none"); x.querySelector(".tbl-ord-ico").outerHTML = icoOrd("none");
+    });
+    th.setAttribute("aria-sort", proximo); th.querySelector(".tbl-ord-ico").outerHTML = icoOrd(proximo);
+    const linhas = [...corpo.rows];
+    const celula = (tr) => (tr.cells[col] ? tr.cells[col].textContent : "");
+    const numerica = linhas.filter((tr) => numeroCelula(celula(tr)) !== null).length >= linhas.length / 2;
+    const chave = (tr) => (numerica ? numeroCelula(celula(tr)) : celula(tr).trim());
+    linhas.sort((a, b) => {
+      if (proximo === "none") return a.dataset.ordem - b.dataset.ordem;
+      const x = chave(a); const y = chave(b);
+      const vx = nulo(x) || x === ""; const vy = nulo(y) || y === "";
+      if (vx || vy) return vx - vy; // vazios sempre no fim
+      const r = numerica ? x - y : String(x).localeCompare(String(y), "pt-BR", {numeric: true});
+      return proximo === "ascending" ? r : -r;
+    }).forEach((tr) => corpo.appendChild(tr));
+  }
+  function tituloDaTabela(t, kind) {
+    if (kind) return frase((kind.querySelector("span") || kind).textContent);
+    const det = t.closest("details");
+    if (det) return det.querySelector("summary").textContent.trim();
+    // sem título logo acima: usa o último título do mesmo bloco que vem antes da tabela
+    const bloco = t.closest(".card, .rel-bloco, section, main") || document.body;
+    const antes = [...bloco.querySelectorAll(".kind, .rel-tit, h1, h2, h3")].filter((h) => h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const h = antes.pop();
+    if (h) return h.classList.contains("kind") ? frase((h.querySelector("span") || h).textContent) : h.textContent.trim();
+    const pagina = document.querySelector("main h1");
+    return pagina ? pagina.textContent.trim() : "";
+  }
+  function cabecalhoOrdenavel(t) {
+    const [corpo] = t.tBodies;
+    [...(corpo ? corpo.rows : [])].forEach((tr, k) => {
+      tr.dataset.ordem = k;
+    });
+    if (!corpo || corpo.rows.length < 3) return;
+    t.querySelectorAll("thead th").forEach((th) => {
+      const rotulo = th.innerHTML; th.setAttribute("aria-sort", "none");
+      th.innerHTML = `<button type="button" class="tbl-ord" title="Ordenar">${rotulo}${icoOrd("none")}</button>`;
+      th.querySelector("button").onclick = () => ordena(th);
+    });
+  }
+  // Barra de título: troca o cabeçalho do card pelo título da tabela e, se o card não tiver, o botão de baixar CSV
+  function barraDeTitulo(t, kind, titulo, i) {
+    const card = kind.closest(".card, .rel-bloco") || kind.parentElement;
+    const temCSV = card.querySelector("[id^='csv-'], [id^='baixar-'], #rel-csv");
+    const nome = `${titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 60) || "tabela"}.csv`;
+    const extra = kind.querySelector(":scope > span.d");
+    const barra = document.createElement("div"); barra.className = "tbl-barra";
+    barra.innerHTML = `<span class="tbl-titulo">${esc(titulo)}${extra && extra.textContent.trim() ? `<small>${extra.innerHTML}</small>` : ""}</span>${temCSV ? "" : `<span class="tbl-acoes nao-imprime"><button type="button" class="tbl-acao" id="tbl-csv-${i}" aria-label="Baixar a tabela “${esc(titulo)}” em CSV" title="Baixar em CSV">${ICO_CSV}</button></span>`}`;
+    kind.replaceWith(barra);
+    const bt = barra.querySelector(".tbl-acao");
+    if (bt) bt.onclick = () => baixarCSV(nome, [[...t.tHead.rows[0].cells].map((c) => c.textContent.trim()), ...[...t.tBodies[0].rows].map((tr) => [...tr.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim()))]);
+  }
+  function ajustaTabelas(raiz) {
+    raiz.querySelectorAll("table.tbl:not([data-ds])").forEach((t, i) => {
+      t.dataset.ds = "1";
+      const wrap = t.closest(".tabela-wrap") || t;
+      const ant = wrap.previousElementSibling;
+      const kind = ant && ant.classList.contains("kind") ? ant : null;
+      const titulo = tituloDaTabela(t, kind);
+      if (titulo && !t.caption) t.createCaption().outerHTML = `<caption class="sr-only">${esc(titulo)}</caption>`;
+      cabecalhoOrdenavel(t);
+      if (kind && titulo && !t.closest("details")) barraDeTitulo(t, kind, titulo, i);
+    });
+  }
   function ajustaGraficos(raiz) {
+    ajustaTabelas(raiz);
     raiz.querySelectorAll(".gb:not(.gb-mini):not([data-eixos])").forEach((g) => {
       g.dataset.eixos = "1"; const card = g.closest(".card, .rel-bloco, .seg-box") || g.parentElement;
       let kind = null; for (const k of card.querySelectorAll(".kind")) {
