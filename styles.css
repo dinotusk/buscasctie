@@ -669,3 +669,14 @@ body.menu-aberto{overflow:hidden}
 .tbl-acao:hover{background:rgba(19,81,180,.16)}
 @media(max-width:620px){.tbl th,.tbl td{padding:8px 10px}}
 @media print{.tbl-acoes,.tbl-ord-ico{display:none!important}.tbl tbody tr:hover td{background-image:none}}
+
+/* ===== Destaques (antiga "leitura gerencial"): cards brancos no padrão DS, sem caixa azul ===== */
+.leitura{background:transparent;border:0;border-radius:0;padding:0}
+.leitura-tit{font-size:20.16px;font-weight:600;color:#333;margin:4px 0 12px;letter-spacing:0;text-transform:none}
+.qa{background:#fff;border:0;border-radius:4px;box-shadow:0 1px 6px rgba(51,51,51,.16);padding:16px}
+.qa .q{font-size:14px;font-weight:600;color:#333;margin:0 0 8px;letter-spacing:0}
+.qa .a{font-size:16px;color:#333;line-height:1.5}
+.qa .a b{color:#071d41}
+.qa .e{color:#555}
+.qa .w{color:#333;background:#fff5c2;border-left:4px solid #ffcd07;border-radius:0 4px 4px 0;padding:6px 10px}
+.nota-leitura{font-size:12px;color:#636363;margin:10px 0 0}
