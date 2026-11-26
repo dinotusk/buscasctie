@@ -693,3 +693,8 @@ body.menu-aberto{overflow:hidden}
 body{font-variant-numeric:lining-nums}
 /* Tabela só para leitor de tela: fixa na tela para não aumentar a altura da página (o "height:1px" do sr-only não vale para display:table) */
 table.sr-only{position:fixed!important;top:0;left:0}
+/* Rodapé sempre no pé da página, mesmo com pouco conteúdo ou enquanto os dados carregam */
+body{display:flex;flex-direction:column;min-height:100vh}
+body>#conteudo{flex:1 0 auto;margin-top:0;margin-bottom:0}
+body>header,body>footer{flex-shrink:0}
+.carregando{margin:48px 0;text-align:center;color:#555;font-size:16px}
