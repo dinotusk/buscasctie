@@ -691,3 +691,5 @@ body.menu-aberto{overflow:hidden}
 .nota-leitura,.trilha{font-size:13px}
 .card-meta{font-size:13px}
 body{font-variant-numeric:lining-nums}
+/* Tabela só para leitor de tela: fixa na tela para não aumentar a altura da página (o "height:1px" do sr-only não vale para display:table) */
+table.sr-only{position:fixed!important;top:0;left:0}
