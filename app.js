@@ -798,7 +798,7 @@
         return [{q: "Protocolos com mais usuários", a: `Os <b>5 maiores</b> somam ${n(o.slice(0, 5).reduce((s2, x) => s2 + v(x, "2025"), 0) / t * 100, 0)}% dos registros de usuários por PCDT em 2025.`, e: o.slice(0, 5).map((x) => esc(x.t)).join(" · "), w: "Uma pessoa pode constar em mais de um PCDT. Essa proporção não representa pessoas distintas."}, {q: "Maior crescimento", a: `<b>${esc(cr.t)}</b>: ${sinal(pct(v(cr, "2025"), v(cr, "2023")), 0)} entre 2023 e 2025.`, e: "Entre protocolos com pelo menos mil usuários em 2023."}];
       },
       "cesaf/programas": () => leituraCesaf()};
-    if (L[`${frente}/${sub}`] && corpo) corpo = leitura(L[`${frente}/${sub}`]().filter(Boolean), {f: {pfpb: "boletim", ceaf: "dbdmbnafar", cesaf: "cesaf"}[frente] || null}) + corpo;
+    if (L[`${frente}/${sub}`] && corpo) corpo = leitura(L[`${frente}/${sub}`]().filter(Boolean), {f: {"pfpb/rede": "lista", "pfpb/df": "cadastro", "ceaf/pcdts": "pcdt"}[`${frente}/${sub}`] || {pfpb: "boletim", ceaf: "dbdmbnafar", cesaf: "cesaf"}[frente] || null}) + corpo;
     if (frente === "aquisicoes" && B.aquisicoes) corpo = pgAquisicoes(sub) || corpo;
     if (sub === "indicadores") {
       const com = indsF.filter((i) => i.situacao === "com_dados"), par = indsF.filter((i) => i.situacao === "parcial"), sem = indsF.filter((i) => i.situacao === "sem_dados");
