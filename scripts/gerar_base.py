@@ -185,7 +185,7 @@ if os.path.exists(P('cesaf_gaia_3tri26.xlsx')):
     print('CESAF detalhado: confere com os totais;', len(cesaf_det['med']), 'medicamentos,', len(cesaf_det['uf']), 'UFs')
 
 
-# ---- aquisições centralizadas de medicamentos (ComprasGov · painel de Aquisições, SQL Lab 16/11/2026)
+# ---- aquisições centralizadas de medicamentos (ComprasGov · painel de Aquisições, SQL Lab 30/11/2026)
 aquis = None
 if os.path.exists(P('aquisicoes_totais.csv')):
     _t = open(P('aquisicoes_totais.csv'), encoding='utf-8-sig').read(); _sp = ';' if _t.split('\n', 1)[0].count(';') > _t.split('\n', 1)[0].count(',') else ','
@@ -278,7 +278,7 @@ FONTES = [
  {'id': 'oracle', 'nome': 'DBDMPOPFARMA · pessoas atendidas por mês', 'extracao': '03/11/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'extracao': '03/11/2026', 'periodo': '2023 a 2025 (anos completos); 2026: janeiro a agosto completos e setembro parcial', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'extracao': '22/09/2026 (data do arquivo)', 'periodo': '2020 a 2025 (anos completos); 2026 parcial, mês de corte não identificado', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov) · consulta SQL Lab', 'extracao': '16/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
+ {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov) · consulta SQL Lab', 'extracao': '30/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF (GAIA)', 'extracao': 'não informada na planilha', 'periodo': '3º trimestre de 2026 (julho a setembro)', 'acesso': 'Planilha interna do DAF', 'link': ''},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
  {'id': 'qualifar', 'nome': 'Qualifar-SUS · habilitação de municípios (banco do DATASUS)', 'extracao': 'não informada', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
@@ -325,7 +325,7 @@ PER = {
  'cesaf': ('3º trimestre de 2026 (julho a setembro). Não há outro período para comparação.', 'tratamentos enviados', 'Brasil e UF'),
  'decit': ('Meta anual; realizado acumulado até setembro/2026. Anos anteriores: 2024 e 2025.', 'conforme a meta', 'Brasil'),
  'dgits': ('Anos completos 2022 a 2025.', 'quantidade no ano', 'Brasil'),
- 'aq': ('Ano de assinatura do contrato, 2022 a 2025 completos; 2026 até 16/11/2026 (data da consulta).', 'itens / valor contratado', 'Brasil (compra centralizada)'),
+ 'aq': ('Ano de assinatura do contrato, 2022 a 2025 completos; 2026 até 30/11/2026 (data da consulta).', 'itens / valor contratado', 'Brasil (compra centralizada)'),
 }
 def _per(d):
     d = d or ''
