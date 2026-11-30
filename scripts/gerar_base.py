@@ -67,7 +67,7 @@ for r in csv.DictReader(open(P('decit_siplam_metas_401_402_403_20261111.csv'), e
     decit[r['codigo_meta']][r['ano']] = {'previsto': float(r['previsto_cumulativo']), 'realizado': float(r['realizado_cumulativo']) if r['realizado_cumulativo'] else None}
     decit[r['codigo_meta']]['indicador'] = r['indicador']
 
-# DBDMPOPFARMA (extração 08/10/2026); 2026 parcial até setembro
+# DBDMPOPFARMA (boletim de outubro/2026, extração 06/11/2026); 2026 parcial até outubro
 BOL = json.load(open(P('boletim_pfpb.json'), encoding='utf-8'))
 
 
@@ -259,7 +259,7 @@ SIT = {'Com gráfico': 'com_dados', 'Parcial / a confirmar': 'parcial', 'Sem gr�
 indicadores = [{'id': r['indicador_id'], 'dep': r['departamento'], 'nome': r['indicador'], 'situacao': SIT[r['situacao_no_painel']], 'obs': r['onde_ou_observacao'],
                 'dado': DADO.get(r['indicador_id'])} for r in cat]
 for i in indicadores:
-    if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'DBDMPOPFARMA, extração 08/10/2026 (pessoas atendidas 2024–2026 e por UF).'
+    if i['id'] == 'SCTIE-104': i['situacao'] = 'com_dados'; i['obs'] = 'DBDMPOPFARMA, extração 06/11/2026 (pessoas atendidas 2024–2026 e por UF).'
     if i['id'] == 'SCTIE-037': i['situacao'] = 'com_dados'; i['obs'] = f'Usuários do CEAF por PCDT ({len(pcdts)} protocolos), 2020–2026, extração DAF de 22/09/2026.'
     if i['id'] == 'SCTIE-038': i['situacao'] = 'com_dados'; i['obs'] = 'Usuários do CEAF por PCDT, ano e UF (2023–2026). Ver a página de cada PCDT.'
     if i['id'] == 'SCTIE-041': i['dado'] = 'ceaf_pcdt_med'; i['obs'] = 'Usuários por PCDT e medicamento, Brasil, 2023–2026 (página de cada PCDT e de cada medicamento). Por UF ainda não incluído no Painel.'
@@ -272,7 +272,7 @@ for i in indicadores:
 
 # ---- fontes: extração, período e acesso separados (sem inventar: "não informada" quando não há registro)
 FONTES = [
- {'id': 'boletim', 'nome': 'DBDMPOPFARMA · dados anuais do Farmácia Popular', 'extracao': '08/10/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a setembro', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'boletim', 'nome': 'DBDMPOPFARMA · dados anuais do Farmácia Popular', 'extracao': '06/11/2026', 'atualizado': '30/11/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a outubro', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'lista', 'nome': 'DBDMPOPFARMA · farmácias participantes (cadastro filtrado pela lista oficial do gov.br)', 'extracao': '13/11/2026 (cadastro); lista oficial de 02/10/2026', 'periodo': 'Farmácias da lista oficial de 02/10/2026 localizadas no cadastro de 13/11/2026', 'acesso': 'Base interna do DAF; lista oficial pública', 'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
  {'id': 'cadastro', 'nome': 'DBDMPOPFARMA · cadastro de farmácias', 'extracao': '13/11/2026', 'periodo': 'Posição em 13/11/2026', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'oracle', 'nome': 'DBDMPOPFARMA · pessoas atendidas por mês', 'extracao': '03/11/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
@@ -308,13 +308,13 @@ def _comav(nome):
     return {'definicao': t(m[7]), 'formula': t(m[12]), 'formula_comav': t(m[13]), 'onde': t(m[14]), 'origem': t(m[15]), 'link': t(m[16]) if str(m[16] or '').startswith('http') else '',
             'link_txt': t(m[16]) if not str(m[16] or '').startswith('http') else '', 'fqi': t(m[18]) or t(m[17]), 'coord': t(m[3]), 'obs_comav': t(m[19])}
 PER = {
- 'pfpb_pessoas': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a setembro. Série mensal: janeiro/2023 a outubro/2026.', 'pessoas atendidas', 'Brasil e UF'),
- 'cond': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a setembro.', 'pessoas atendidas', 'Brasil'),
- 'absorventes': ('2024 e 2025 (anos completos); 2026 = acumulado de janeiro a setembro.', 'pessoas atendidas', 'Brasil e UF'),
- 'municipios': ('Série 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–set) e posição em 02/10/2026 (lista de participantes).', 'municípios', 'Brasil, UF e município'),
- 'municipios_regiao': ('2022 a 2025; 2026 = janeiro a setembro.', 'municípios', 'Região'),
+ 'pfpb_pessoas': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a outubro. Série mensal: janeiro/2023 a outubro/2026.', 'pessoas atendidas', 'Brasil e UF'),
+ 'cond': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a outubro.', 'pessoas atendidas', 'Brasil'),
+ 'absorventes': ('2024 e 2025 (anos completos); 2026 = acumulado de janeiro a outubro.', 'pessoas atendidas', 'Brasil e UF'),
+ 'municipios': ('Série 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–out) e posição em 02/10/2026 (lista de participantes).', 'municípios', 'Brasil, UF e município'),
+ 'municipios_regiao': ('2022 a 2025; 2026 = janeiro a outubro.', 'municípios', 'Região'),
  'municipios_uf': ('Posição em 02/10/2026.', 'municípios', 'UF'),
- 'farmacias': ('Posição em 02/10/2026 (lista); série anual 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–set).', 'farmácias', 'Brasil, UF e município'),
+ 'farmacias': ('Posição em 02/10/2026 (lista); série anual 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–out).', 'farmácias', 'Brasil, UF e município'),
  'farmacias_municipio': ('Posição em 02/10/2026.', 'farmácias', 'Município'),
  'ceaf': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
  'ceaf_medicamento': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
