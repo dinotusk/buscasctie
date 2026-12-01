@@ -4,7 +4,7 @@
   const PERFIL_NOME = {administrador: "Administrador", atualizador: "Atualizador", consulta: "Consulta"};
   const PERFIL_DESC = {
     administrador: "Tudo do Atualizador + gerenciar usuários e ver o registro de acessos",
-    atualizador: "Tudo do Consulta + publicar dados (próxima etapa)",
+    atualizador: "Consulta e correção de indicadores nos blocos autorizados",
     consulta: "Ver páginas, gráficos, mapas e relatórios"
   };
   const ACOES = {
@@ -25,6 +25,8 @@
   const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", {dateStyle: "short", timeStyle: "short"}) : "—");
   const tag = (p) => `<span class="adm-tag adm-${esc(p)}">${esc(PERFIL_NOME[p] || p)}</span>`;
   let eu = null;
+  let pedidoSessao = null;
+  let sessaoFalhou = false;
 
   async function api(caminho, opcoes = {}) {
     const resposta = await fetch(caminho, {credentials: "same-origin", headers: {"content-type": "application/json"}, ...opcoes});
@@ -32,9 +34,11 @@
       location.href = "/";
       throw new Error("sessão expirada");
     }
-    const dados = await resposta.json().catch(() => ({}));
+    const dados = await resposta.json().catch(() => null);
     if (!resposta.ok) {
-      throw new Error(dados.erro || "Não foi possível concluir. Tente de novo.");
+      const erro = new Error(dados?.erro || "Não foi possível concluir. Tente de novo.");
+      erro.status = resposta.status;
+      throw erro;
     }
     return dados;
   }
@@ -51,33 +55,54 @@
     });
   }
 
-  // Quem ainda usa senha temporária só navega depois de criar a senha pessoal
-  function prendeNaConta() {
-    if (eu && eu.trocarSenha && location.hash !== "#/conta") {
-      location.hash = "#/conta";
+  async function iniciar(tentarNovamente = false) {
+    if (eu || (sessaoFalhou && !tentarNovamente)) return eu;
+    if (!pedidoSessao) {
+      pedidoSessao = api("/api/eu", {signal: AbortSignal.timeout(10000)}).then((usuario) => {
+        if (typeof usuario?.usuario !== "string" || typeof usuario.nome !== "string") {
+          throw new Error("Resposta inválida ao consultar a sessão.");
+        }
+        eu = usuario;
+        sessaoFalhou = false;
+        mostraUsuario();
+        window.dispatchEvent(new Event("painel-sessao"));
+        return eu;
+      }).catch(() => {
+        sessaoFalhou = true;
+        return null;
+      }).finally(() => {
+        pedidoSessao = null;
+      });
     }
-  }
-
-  async function iniciar() {
-    try {
-      eu = await api("/api/eu");
-      mostraUsuario();
-      prendeNaConta();
-      window.addEventListener("hashchange", prendeNaConta);
-    } catch (erro) {
-      console.warn("Painel: não foi possível ler o usuário", erro.message);
-    }
+    return pedidoSessao;
   }
 
   const cabecalho = (titulo, sub, trilha) => `<nav class="trilha" aria-label="Você está em"><a href="#/">Início</a> › ${trilha}</nav>
 <h1 class="titulo-pagina">${titulo}</h1><p class="adm-sub">${sub}</p>`;
   const aviso = (tipo, html) => `<div class="adm-msg adm-${tipo}" role="${tipo === "erro" ? "alert" : "status"}">${html}</div>`;
 
+  function esperaSessao(main, titulo, renderiza) {
+    const rota = location.hash;
+    main.innerHTML = `${cabecalho(titulo, "", titulo)}<div class="adm-sessao"></div>`;
+    const estado = main.querySelector(".adm-sessao");
+    async function carrega(tentarNovamente) {
+      estado.innerHTML = '<p role="status">Carregando a sessão…</p>';
+      const usuario = await iniciar(tentarNovamente);
+      if (!estado.isConnected || location.hash !== rota) return;
+      if (usuario) {
+        renderiza();
+        return;
+      }
+      estado.innerHTML = `${aviso("erro", "Não foi possível consultar sua sessão.")}<button type="button" class="adm-bt adm-pri">Tentar novamente</button>`;
+      estado.querySelector("button").onclick = () => carrega(true);
+    }
+    carrega(false);
+  }
+
   // ---------------- Minha conta ----------------
   function conta(main) {
     if (!eu) {
-      main.innerHTML = "<p>Carregando…</p>";
-      setTimeout(() => conta(main), 400);
+      esperaSessao(main, "Minha conta", () => conta(main));
       return;
     }
     main.innerHTML = `${cabecalho("Minha conta", "Seus dados de acesso ao Painel.", "Minha conta")}
@@ -112,7 +137,7 @@ ${eu.trocarSenha ? aviso("av", "<b>Crie sua senha pessoal para continuar.</b> Vo
         const eraTemporaria = eu.trocarSenha;
         eu.trocarSenha = false;
         ev.target.reset();
-        msg.innerHTML = aviso("ok", eraTemporaria ? "Senha criada. <a href=\"#/\">Ir para o Painel</a>" : "Senha alterada.");
+        msg.innerHTML = aviso("ok", eraTemporaria ? 'Senha criada. <a href="/">Ir para o Painel</a>' : "Senha alterada.");
       } catch (erro) {
         msg.innerHTML = aviso("erro", esc(erro.message));
       }
@@ -123,8 +148,7 @@ ${eu.trocarSenha ? aviso("av", "<b>Crie sua senha pessoal para continuar.</b> Vo
   // Abas conforme o perfil: Ajustes de dados (Atualizador e Administrador); Usuários e Registro (Administrador)
   function pagina(main, aba) {
     if (!eu) {
-      main.innerHTML = "<p>Carregando…</p>";
-      setTimeout(() => pagina(main, aba), 400);
+      esperaSessao(main, "Administração", () => pagina(main, aba));
       return;
     }
     if (!GESTAO.includes(eu.perfil)) {
@@ -159,6 +183,7 @@ ${eu.trocarSenha ? aviso("av", "<b>Crie sua senha pessoal para continuar.</b> Vo
       return;
     }
     const situacao = (a) => {
+      if (a.pendente) return "Revisar para a base atual";
       if (a.ativo) {
         return "<span class=\"adm-ok\">Em uso</span>";
       }
@@ -169,7 +194,7 @@ ${aviso("info", "Use para <b>corrigir um número</b> que está errado ou desatua
 <div class="adm-ferr"><div class="adm-campo"><label for="aj-bloco">Parte dos dados</label><select id="aj-bloco"><option value="">Escolha…</option>${dados.blocos.map((b) => `<option value="${esc(b.id)}"${b.id === bloco ? " selected" : ""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
 ${bloco ? `<section class="adm-caixa" aria-labelledby="t-campos"><h2 class="adm-h2" id="t-campos">${esc((dados.blocos.find((b) => b.id === bloco) || {}).nome)}</h2>
 <label for="aj-motivo" class="adm-rot">Motivo do ajuste <small>(obrigatório; vale para o campo que você salvar)</small></label>
-<input id="aj-motivo" class="adm-motivo" maxlength="300" placeholder="Ex.: valor corrigido conforme planilha do DECIT de 20/11/2026">
+<input id="aj-motivo" class="adm-motivo" maxlength="300" placeholder="Ex.: valor conferido com a planilha de origem">
 <div class="tabela-wrap" tabindex="0" role="region" aria-label="Campos que podem ser ajustados"><table class="adm-t"><caption class="sr-only">Campos que podem ser ajustados</caption>
 <thead><tr><th scope="col">Campo</th><th scope="col">Valor em uso</th><th scope="col">Novo valor</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
 ${dados.campos.map((f, i) => `<tr><td>${esc(f.rotulo)}${f.ajuste ? `<br><small class="adm-ajustado">ajustado por ${esc(f.ajuste.autor)} · antes: ${valorTxt(f.ajuste.original)}</small>` : ""}</td>
@@ -189,11 +214,16 @@ ${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)
     };
     const envia = async (corpoReq, sucesso) => {
       try {
-        await api("/api/gestao/ajustes", {body: JSON.stringify(corpoReq), method: "POST"});
+        await api("/api/gestao/ajustes", {body: JSON.stringify({...corpoReq, versao: dados.versao}), method: "POST"});
         await ajustes(corpo, bloco, aviso("ok", sucesso));
-        document.getElementById("aj-aviso").scrollIntoView({block: "center"});
+        corpo.querySelector("#aj-aviso")?.scrollIntoView({block: "center"});
       } catch (erro) {
-        avisa(aviso("erro", esc(erro.message)));
+        const mensagem = aviso("erro", esc(erro.message));
+        if (erro.status === 409) {
+          await ajustes(corpo, bloco, mensagem);
+        } else if (corpo.isConnected) {
+          avisa(mensagem);
+        }
       }
     };
     document.getElementById("aj-bloco").onchange = (ev) => ajustes(corpo, ev.target.value);
@@ -365,6 +395,6 @@ ${lista.slice(0, 500).map((e) => `<tr><td>${dataHora(e.quando)}</td><td>${esc(e.
     carrega();
   }
 
-  window.PainelAdmin = {conta, pagina};
+  window.PainelAdmin = {conta, iniciaSessao: iniciar, pagina, usuario: () => eu?.usuario};
   iniciar();
 })();

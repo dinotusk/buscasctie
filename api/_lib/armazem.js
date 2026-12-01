@@ -1,11 +1,25 @@
-// Acesso ao armazenamento privado do Painel (Vercel Blob, loja privada).
-// controle/usuarios.json  → usuários, perfis e senhas embaralhadas (hash)
-// registro/AAAA-MM-DD.json → registro de acessos e ações do dia
-// (na prévia, tudo fica dentro de previa/)
-//
-// Leitura: chamada HTTP direta com a chave (funciona no middleware e nas funções).
-// Gravação: biblioteca @vercel/blob (somente nas funções).
-// Nos testes, globalThis.PAINEL_ARMAZEM substitui o Blob por um armazenamento em memória.
+// O adaptador do SDK S3 é inicializado pelo servidor Node. O middleware da Vercel usa o Blob.
+let armazemS3;
+
+export function registrarS3(adaptador) {
+  armazemS3 = adaptador;
+}
+
+export function tipoDeArmazenamento() {
+  const tipo = process.env.PAINEL_ARMAZENAMENTO ?? "vercel";
+  if (tipo !== "s3" && tipo !== "vercel") {
+    throw new Error("PAINEL_ARMAZENAMENTO deve ser s3 ou vercel.");
+  }
+  return tipo;
+}
+
+function adaptadorAtivo() {
+  if (tipoDeArmazenamento() === "s3") {
+    if (!armazemS3) throw new Error("Armazenamento S3 não configurado.");
+    return armazemS3;
+  }
+  return globalThis.PAINEL_ARMAZEM;
+}
 
 const URL_LOJA = () => {
   const token = process.env.BLOB_READ_WRITE_TOKEN || "";
@@ -21,14 +35,14 @@ const PASTA = () => (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "produ
 
 // Devolve {dados, etag} ou {dados: null, etag: null} se o arquivo não existe
 export async function ler(arquivo) {
+  const adaptador = adaptadorAtivo();
+  if (adaptador) return adaptador.ler(armazemS3 === adaptador ? arquivo : PASTA() + arquivo);
   const caminho = PASTA() + arquivo;
-  if (globalThis.PAINEL_ARMAZEM) {
-    return globalThis.PAINEL_ARMAZEM.ler(caminho);
-  }
   // "cache=0" lê direto da origem (sem a cópia em cache), como a própria biblioteca @vercel/blob faz com useCache: false
   const resposta = await fetch(`${URL_LOJA()}/${caminho}?cache=0`, {
     cache: "no-store",
-    headers: {authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`}
+    headers: {authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`},
+    signal: AbortSignal.timeout(5000)
   });
   if (resposta.status === 404) {
     return {dados: null, etag: null};
@@ -38,20 +52,22 @@ export async function ler(arquivo) {
   }
   // Com o arquivo comprimido no caminho, a versão vem marcada como "fraca" (W/"..."); a gravação espera só "..."
   const etag = (resposta.headers.get("etag") || "").replace(/^W\//, "");
-  return {dados: await resposta.json(), etag: etag || null};
+  if (!etag) {
+    throw new Error(`armazenamento: leitura de ${caminho} sem versão`);
+  }
+  return {dados: await resposta.json(), etag};
 }
 
 // Grava JSON. Com etag, só grava se ninguém alterou o arquivo desde a leitura.
 export async function gravar(arquivo, dados, etag) {
+  const adaptador = adaptadorAtivo();
+  if (adaptador) return adaptador.gravar(armazemS3 === adaptador ? arquivo : PASTA() + arquivo, dados, etag);
   const caminho = PASTA() + arquivo;
-  if (globalThis.PAINEL_ARMAZEM) {
-    return globalThis.PAINEL_ARMAZEM.gravar(caminho, dados, etag);
-  }
   const {put} = await import("@vercel/blob");
   const opcoes = {
     access: "private",
     addRandomSuffix: false,
-    allowOverwrite: true,
+    allowOverwrite: Boolean(etag),
     cacheControlMaxAge: 60,
     contentType: "application/json"
   };

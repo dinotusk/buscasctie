@@ -1,0 +1,11 @@
+data/base.js
+data/base.exemplo.js
+.env*
+.venv/
+tests/
+.github/
+__pycache__/
+docs/
+servidor/
+scripts/
+README.md

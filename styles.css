@@ -386,16 +386,14 @@ p .lk,.e .lk{display:inline-flex}
 .sugestoes{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;list-style:none;margin:0;padding:6px;background:#fff;border:1px solid #e6e6e6;border-radius:12px;box-shadow:0 14px 38px #06243a33;max-height:420px;overflow:auto}
 .sugestoes[hidden]{display:none}
 .sugestoes li{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t tp" "sub tp";gap:1px 12px;padding:9px 12px;border-radius:8px;cursor:pointer;color:#071d41}
-.sugestoes li.on,.sugestoes li:hover{background:#edf5ff}
+.sugestoes li[aria-selected=true],.sugestoes li:hover{background:#edf5ff}
 .sug-t{grid-area:t;font-weight:600;font-size:14px}.sug-t mark{background:none;color:#155bcb;font-weight:800}
 .sug-sub{grid-area:sub;font-size:12px;color:#636363}
 .sugestoes .res-tipo{grid-area:tp;align-self:center;font-size:10px}
 .sugestoes .sug-todos{display:block;border-top:1px solid #f0f0f0;border-radius:0 0 8px 8px;margin-top:4px;font-size:13px;font-weight:700;color:#1351b4}
-.sugestoes .sug-vazio{display:block;color:#636363;font-size:13px;cursor:default}
-/* experimente: troca suave */
+.status-busca{padding:12px;color:#636363;font-size:13px}
+.status-busca:empty{overflow:hidden;clip-path:inset(50%);width:1px;height:1px;padding:0;border:0}
 .qs-lista{display:contents}
-#experimente .qs-lista a{transition:opacity .28s ease,transform .28s ease}
-#experimente .qs-lista.saindo a{opacity:0;transform:translateY(4px)}
 @media(max-width:620px){.sugestoes{left:-6px;right:-6px}.sugestoes li{grid-template-columns:1fr;grid-template-areas:"t" "sub" "tp"}.sugestoes .res-tipo{justify-self:start}}
 /* lista de sugestões por cima do cabeçalho e das abas */
 html,body{overflow-x:clip}
@@ -440,8 +438,10 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 .br-header .br-divider{width:1px;height:28px;background:var(--gov-borda)}
 .br-header .header-sign{font-size:14px;font-weight:500;color:#555}
 .br-header .header-links{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-.br-header .header-links a{color:var(--gov-azul);font-weight:600;font-size:14px;text-decoration:none;padding:8px 14px;border-radius:999em}
-.br-header .header-links a:hover{background:rgba(19,81,180,.16)}
+.logout{margin:0}
+.logout button{border:0;background:transparent;font:inherit;color:inherit}
+.br-header .header-links a,.br-header .logout button{color:var(--gov-azul);font-weight:600;font-size:14px;text-decoration:none;padding:8px 14px;border-radius:999em}
+.br-header .header-links a:hover,.br-header .logout button:hover{background:rgba(19,81,180,.16)}
 .br-header .contador{background:var(--gov-azul);color:#fff;border-radius:999em;font-size:11px;padding:1px 7px;margin-left:4px}
 .br-header .header-bottom{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:6px 0 14px;flex-wrap:wrap}
 .br-header .header-title{font-size:20.16px;font-weight:600;color:var(--gov-texto);line-height:1.2}
@@ -504,7 +504,7 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 @media print{.br-header,.abas-bar,.site-footer{display:none!important}}
 .br-header .govbr-txt{font-weight:800;font-size:24px;color:var(--gov-azul);letter-spacing:-.5px}
 .b1,.b2,button.b1,button.b2{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;line-height:1.2}
-@media(max-width:620px){.br-header .header-links a[href="/api/sair"]{display:none}.br-header .header-top{gap:8px}.br-header .header-links{gap:0;flex-wrap:nowrap}}
+@media(max-width:620px){.br-header .header-links .logout{display:none}.br-header .header-top{gap:8px}.br-header .header-links{gap:0;flex-wrap:nowrap}}
 /* filtros da busca no cabeçalho branco (br-tag) */
 .br-header .filter-pills .pill,.br-header .filter-pills button{background:#fff;border:1px solid #1351b4;color:#1351b4;font-weight:600;border-radius:999em;padding:5px 14px}
 .br-header .filter-pills .pill:hover{background:#edf5ff}
@@ -574,16 +574,17 @@ a:focus:not(:focus-visible),button:focus:not(:focus-visible){outline:none!import
 .br-header .header-title{text-transform:none!important;font-weight:400;color:#333}
 .br-header .header-subtitle{text-transform:none;letter-spacing:0;font-size:11.662px;font-weight:500;color:#333}
 /* menu lateral (br-menu) */
-.br-menu{position:fixed;inset:0;z-index:200}
+.br-menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent}
+.br-menu::backdrop{background:transparent}
 .br-menu .menu-scrim{position:absolute;inset:0;background:rgba(0,0,0,.6)}
 .br-menu .menu-painel{position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.3);overflow-y:auto;display:flex;flex-direction:column;padding-bottom:16px}
 .br-menu .menu-topo{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 12px 16px;border-bottom:1px solid #ccc}
 .br-menu .menu-titulo{font-size:16.8px;font-weight:600;color:#333}
 .br-menu .menu-fechar{width:40px;height:40px;border-radius:999em;border:0;background:transparent;color:#1351b4;cursor:pointer;display:grid;place-items:center}
 .br-menu .menu-fechar:hover{background:rgba(19,81,180,.16)}
-.br-menu nav a{display:block;padding:12px 16px;color:#1351b4;text-decoration:none;font-size:14px;font-weight:500;border-bottom:1px solid #e6e6e6}
+.br-menu nav a,.br-menu .logout button{display:block;width:100%;padding:12px 16px;color:#1351b4;text-decoration:none;font-size:14px;font-weight:500;border-bottom:1px solid #e6e6e6;text-align:left}
 .br-menu nav a.menu-sub{padding-left:32px;margin:0}
-.br-menu nav a:hover{background:rgba(19,81,180,.16)}
+.br-menu nav a:hover,.br-menu .logout button:hover{background:rgba(19,81,180,.16)}
 .br-menu nav a.on{background:#1351b4;color:#fff;font-weight:600}
 .br-menu .menu-grupo{padding:14px 16px 6px;font-size:11.662px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.4px}
 .br-menu .menu-sep{height:8px;border-bottom:1px solid #ccc;margin-bottom:0}
@@ -698,6 +699,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
 body>#conteudo{flex:1 0 auto;margin-top:0;margin-bottom:0}
 body>header,body>footer{flex-shrink:0}
 .carregando{margin:48px 0;text-align:center;color:#555;font-size:16px}
+.aviso-demo{padding:10px 14px;margin-top:12px;margin-bottom:12px;border-left:4px solid #c2850c;background:#fff5c2;color:#333;font-weight:700}
 .sub-tit{font-size:16px;font-weight:600;color:#071d41;margin:18px 0 6px}
 /* Conector tracejado com a variação entre anos completos */
 .gb-plot{position:relative}
