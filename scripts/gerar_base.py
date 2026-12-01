@@ -289,7 +289,7 @@ FONTES = [
  {'id': 'popfarma', 'nome': 'DBDMPOPFARMA · pessoas, mulheres e Bolsa Família', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Competência out/2026; ano 2026 até outubro; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'conitec', 'nome': 'Páginas públicas da Conitec (painéis e listas compilados em planilha)', 'extracao': '29/10/2026', 'periodo': '2012 a 2026; PCDT em andamento: posição em 29/10/2026', 'acesso': 'Pública', 'link': 'https://www.gov.br/conitec/pt-br/protocolos-clinicos-e-diretrizes-terapeuticas/pcdt-em-elaboracao'},
  {'id': 'oracle_daf', 'nome': 'DBDMPOPFARMA · patologias e dignidade menstrual', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Patologias: 2023 a 2025 e 2026 (jan–out); absorventes: outubro/2026 comparado a outubro/2025', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '11/11/2026 (data do arquivo)', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até setembro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
+ {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '01/12/2026 (consolidação recebida do DECIT)', 'atualizado': '01/12/2026', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até outubro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
  {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
  {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
  {'id': 'malha', 'nome': 'Contorno dos municípios (IBGE, via geodata-br)', 'extracao': '16/11/2026 (download)', 'periodo': 'Malha municipal', 'acesso': 'Pública', 'link': 'https://github.com/tbrugz/geodata-br'},
@@ -327,7 +327,7 @@ PER = {
  'ceaf_pcdt_uf': ('UF: 2023 a 2025 completos; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
  'ceaf_pcdt_med': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
  'cesaf': ('3º trimestre de 2026 (julho a setembro). Não há outro período para comparação.', 'tratamentos enviados', 'Brasil e UF'),
- 'decit': ('Meta anual; realizado acumulado até setembro/2026. Anos anteriores: 2024 e 2025.', 'conforme a meta', 'Brasil'),
+ 'decit': ('Meta anual; realizado acumulado até outubro/2026. Anos anteriores: 2024 e 2025.', 'conforme a meta', 'Brasil'),
  'dgits': ('Anos completos 2022 a 2025.', 'quantidade no ano', 'Brasil'),
  'aq': ('Ano de assinatura do contrato, 2022 a 2025 completos; 2026 até 30/11/2026 (data da consulta).', 'itens / valor contratado', 'Brasil (compra centralizada)'),
 }
