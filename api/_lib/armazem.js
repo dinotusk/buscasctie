@@ -1,22 +1,23 @@
-// O adaptador do SDK S3 é inicializado pelo servidor Node. O middleware da Vercel usa o Blob.
-let armazemS3;
+// O servidor Node registra o adaptador de pasta local ou de S3. O middleware da Vercel usa o Blob.
+let armazemExterno;
 
-export function registrarS3(adaptador) {
-  armazemS3 = adaptador;
+export function registrarArmazenamento(adaptador) {
+  armazemExterno = adaptador;
 }
+export const registrarS3 = registrarArmazenamento;
 
 export function tipoDeArmazenamento() {
   const tipo = process.env.PAINEL_ARMAZENAMENTO ?? "vercel";
-  if (tipo !== "s3" && tipo !== "vercel") {
-    throw new Error("PAINEL_ARMAZENAMENTO deve ser s3 ou vercel.");
+  if (!["pasta", "s3", "vercel"].includes(tipo)) {
+    throw new Error("PAINEL_ARMAZENAMENTO deve ser pasta, s3 ou vercel.");
   }
   return tipo;
 }
 
 function adaptadorAtivo() {
-  if (tipoDeArmazenamento() === "s3") {
-    if (!armazemS3) throw new Error("Armazenamento S3 não configurado.");
-    return armazemS3;
+  if (tipoDeArmazenamento() !== "vercel") {
+    if (!armazemExterno) throw new Error("Armazenamento do servidor não configurado.");
+    return armazemExterno;
   }
   return globalThis.PAINEL_ARMAZEM;
 }
@@ -36,7 +37,7 @@ const PASTA = () => (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "produ
 // Devolve {dados, etag} ou {dados: null, etag: null} se o arquivo não existe
 export async function ler(arquivo) {
   const adaptador = adaptadorAtivo();
-  if (adaptador) return adaptador.ler(armazemS3 === adaptador ? arquivo : PASTA() + arquivo);
+  if (adaptador) return adaptador.ler(armazemExterno === adaptador ? arquivo : PASTA() + arquivo);
   const caminho = PASTA() + arquivo;
   // "cache=0" lê direto da origem (sem a cópia em cache), como a própria biblioteca @vercel/blob faz com useCache: false
   const resposta = await fetch(`${URL_LOJA()}/${caminho}?cache=0`, {
@@ -61,7 +62,7 @@ export async function ler(arquivo) {
 // Grava JSON. Com etag, só grava se ninguém alterou o arquivo desde a leitura.
 export async function gravar(arquivo, dados, etag) {
   const adaptador = adaptadorAtivo();
-  if (adaptador) return adaptador.gravar(armazemS3 === adaptador ? arquivo : PASTA() + arquivo, dados, etag);
+  if (adaptador) return adaptador.gravar(armazemExterno === adaptador ? arquivo : PASTA() + arquivo, dados, etag);
   const caminho = PASTA() + arquivo;
   const {put} = await import("@vercel/blob");
   const opcoes = {

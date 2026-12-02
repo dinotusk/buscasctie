@@ -1,7 +1,7 @@
 // Somente os pontos de entrada Node importam este módulo.
 import {addAbortSignal} from "node:stream";
 import {S3Client, GetObjectCommand, PutObjectCommand} from "@aws-sdk/client-s3";
-import {registrarS3} from "./armazem.js";
+import {registrarArmazenamento} from "./armazem.js";
 
 function nomeObjeto(ambiente, arquivo) {
   if (!/^[a-zA-Z0-9._:/-]+$/.test(arquivo) || arquivo.split("/").some((parte) => !parte || parte === "." || parte === "..")) {
@@ -68,5 +68,5 @@ export function configurarArmazenamentoS3() {
     followRegionRedirects: false,
     maxAttempts: 2
   });
-  registrarS3(criarArmazenamentoS3(cliente, S3_BUCKET, PAINEL_AMBIENTE));
+  registrarArmazenamento(criarArmazenamentoS3(cliente, S3_BUCKET, PAINEL_AMBIENTE));
 }

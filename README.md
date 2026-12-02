@@ -82,14 +82,14 @@ Os contornos estaduais são de Victor Cazanave, sob CC BY 4.0. Os contornos muni
 
 ## Hospedagem interna
 
-O ponto de entrada `npm start` executa o serviço HTTP em Node.js 24. Configure `PAINEL_ORIGEM` com a origem HTTPS pública, `PAINEL_ARMAZENAMENTO=s3`, `PAINEL_AMBIENTE=homologacao` ou `producao`, `S3_ENDPOINT` HTTPS, `S3_REGION` e `S3_BUCKET`. O SDK usa a cadeia padrão de credenciais AWS. A identidade do serviço precisa ler e gravar somente o prefixo do ambiente no bucket privado, inclusive com operações condicionais.
+O ponto de entrada `npm start` executa o serviço HTTP em Node.js 24 LTS. Configure `PAINEL_ORIGEM` com a origem HTTPS pública, `SESSAO_SEGREDO` (32 caracteres ou mais) e `PAINEL_AMBIENTE=homologacao` ou `producao`. O armazenamento padrão é a pasta local (`PAINEL_ARMAZENAMENTO=pasta`, com `PAINEL_PASTA`, padrão `/srv/painel-sctie/armazem`), que deve estar no backup e acessível só ao usuário do serviço. Para usar S3, configure `PAINEL_ARMAZENAMENTO=s3`, `S3_ENDPOINT` HTTPS, `S3_REGION` e `S3_BUCKET`; o SDK usa a cadeia padrão de credenciais AWS e precisa ler e gravar somente o prefixo do ambiente, inclusive com operações condicionais.
 
 O serviço escuta em `127.0.0.1:3000` por padrão. `HOST` e `PORT` configuram o endereço interno. O proxy reverso termina HTTPS, encaminha as rotas e substitui os cabeçalhos de IP do cliente. Configure compressão e limites de requisição nesse proxy. Preserve o cookie Secure ao testar login em homologação.
 
 Para carregar o armazenamento interno, com o ambiente e as credenciais configurados:
 
 ```sh
-node scripts/publicar_base.js /diretorio-restrito/base.js --publicar --destino s3:homologacao
+node scripts/publicar_base.js /diretorio-restrito/base.js --publicar --destino pasta:homologacao
 npm start
 ```
 

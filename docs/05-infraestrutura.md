@@ -24,9 +24,11 @@ Esta medição sustenta a manutenção da busca no navegador com carregamento ge
 
 ## Recursos e homologação
 
-A implantação institucional requer um runtime Node.js, entrada HTTPS com proxy reverso, armazenamento de objetos privado com operações condicionais e ambiente para executar as cargas Python. O serviço demanda conectividade privada com o armazenamento e acesso do navegador às rotas da aplicação. A SCTIE prepara as extrações separadamente. A autenticação local, os registros e a política de uso de credenciais devem ser pactuados com o DATASUS.
+Capacidade inicial proposta: **2 vCPU, 2 GB de memória e 10 GB de disco**, com Node.js 24 LTS e Apache HTTP Server 2.4. Em medição local, o serviço ocupou 53 MB de memória em repouso e até 272 MB com 50 acessos simultâneos; com Apache e sistema operacional, o pico fica perto de 1 GB. No disco, aplicação e bibliotecas ocupam cerca de 100 MB, e cada edição publicada, cerca de 6 MB. A compressão no Apache (`mod_deflate`) reduz a transferência da base em cerca de 70%. O login usa derivação de senha (PBKDF2) de propósito custosa; por isso, 2 vCPU fixos em vez de 1.
 
-Antes de fixar vCPU, RAM, banda, réplicas e disponibilidade, levantar o número de usuários ativos, os picos de acessos simultâneos e o tempo de resposta esperado. Registrar também a retenção, a frequência de atualização e os objetivos de recuperação. O ensaio deve contemplar:
+A implantação institucional requer um runtime Node.js, entrada HTTPS com proxy reverso, uma pasta local de dados incluída no backup (ou armazenamento de objetos privado com operações condicionais) e ambiente para executar as cargas Python. O serviço demanda conectividade privada com o armazenamento e acesso do navegador às rotas da aplicação. A SCTIE prepara as extrações separadamente. A autenticação local, os registros e a política de uso de credenciais devem ser pactuados com o DATASUS.
+
+Para confirmar ou ajustar a capacidade inicial e definir banda, réplicas e disponibilidade, levantar o número de usuários ativos, os picos de acessos simultâneos e o tempo de resposta esperado. Registrar também a retenção, a frequência de atualização e os objetivos de recuperação. O ensaio deve contemplar:
 
 1. Login e sessão de consulta, abertura inicial e navegação até mapa e relatório, com cache frio e quente, em desktop e conexão móvel representativa.
 2. Carga concorrente com a mistura observada de consultas, leituras geográficas e logins. Medir latência mediana e p95, erros, CPU, memória de pico e consumo de rede. Identificar em que ponto o objetivo acordado deixa de ser atendido.

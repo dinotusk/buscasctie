@@ -65,7 +65,26 @@ export async function carregaUsuarios() {
   return {etag, lista: dados.usuarios};
 }
 
-export const salvaUsuarios = (lista, etag) => gravar(ARQ_USUARIOS, {atualizadoEm: new Date().toISOString(), usuarios: lista}, etag);
+// Leitura para autorizar acessos: guardada por poucos segundos neste processo.
+// Bloqueios, revogações e trocas de senha feitos aqui valem na hora; em outros processos, em até RECENTE_MS.
+const RECENTE_MS = 5000;
+let recente = null;
+
+export async function carregaUsuariosRecentes() {
+  if (recente && recente.ate > Date.now()) {
+    return recente.resultado;
+  }
+  const resultado = await carregaUsuarios();
+  recente = {ate: Date.now() + RECENTE_MS, resultado};
+  return resultado;
+}
+
+export async function salvaUsuarios(lista, etag) {
+  recente = null;
+  const resposta = await gravar(ARQ_USUARIOS, {atualizadoEm: new Date().toISOString(), usuarios: lista}, etag);
+  recente = null;
+  return resposta;
+}
 
 export function sessaoAtiva(usuario, sessao) {
   return usuario.ativo !== false && Array.isArray(usuario.sessoes) && usuario.sessoes.some(({id, exp}) => id === sessao.id && exp === sessao.exp && exp > Date.now());

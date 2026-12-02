@@ -1,13 +1,15 @@
 # 07 · Implantação e atualização dos dados
 
-O ambiente de referência do código usa Vercel e Blob privado. O repositório também prevê execução do servidor Node atrás de proxy HTTPS e armazenamento em S3 privado. A implantação institucional depende da homologação dessa configuração no DATASUS, inclusive da conectividade e das permissões no endpoint de armazenamento fornecido. Os comandos e variáveis estão no [README do projeto](../README.md).
+O protótipo roda na Vercel com Blob privado. No DATASUS, o Painel roda como servidor Node.js atrás do Apache HTTP Server com HTTPS, gravando numa pasta local do servidor (padrão) ou, se o DATASUS preferir, num bucket S3 privado. Os comandos e variáveis estão no [README do projeto](../README.md).
 
 ## Preparar a homologação
 
-1. Definir o domínio, a rede dos usuários, o ambiente de execução Node e o serviço privado de objetos. Separar homologação e produção, com credenciais próprias.
-2. Configurar proxy HTTPS, segredos de sessão, armazenamento e credenciais do primeiro administrador. Concluir a troca da senha temporária e verificar o procedimento de recuperação de acesso.
-3. Validar o código com os testes do repositório e publicar em homologação uma edição autorizada. Conferir acesso pelos três perfis, expiração e encerramento da sessão, bloqueio de conta, registro de acessos, consulta, exportação e ajuste de dados.
-4. Testar indisponibilidade do cadastro e da edição ativa, restauração de uma edição anterior, acesso por teclado e tecnologias assistivas e comportamento em dispositivos e redes representativos. Registrar evidências e resultados para o DATASUS.
+1. Definir o domínio, a rede dos usuários e o servidor: 2 vCPU, 2 GB de memória e 10 GB de disco, com Node.js 24 LTS e Apache HTTP Server 2.4. Separar homologação e produção.
+2. No Apache, ativar HTTPS, o repasse para `http://127.0.0.1:3000` e a compressão das respostas (`mod_deflate`), que reduz a base de cerca de 1,2 MB para perto de 0,3 MB na rede.
+3. Instalar o código com `npm ci --omit=dev` e criar a pasta de dados do serviço (padrão `/srv/painel-sctie/armazem`), acessível só ao usuário do serviço. Configurar `PAINEL_ARMAZENAMENTO=pasta`, `PAINEL_PASTA`, `PAINEL_AMBIENTE`, `PAINEL_ORIGEM` e `SESSAO_SEGREDO`.
+4. Configurar as credenciais do primeiro administrador (`ADMIN_INICIAL` e `SITE_SENHA`). Concluir a troca da senha temporária e verificar o procedimento de recuperação de acesso.
+5. Validar o código com os testes do repositório e publicar em homologação uma edição autorizada. Conferir acesso pelos três perfis, expiração e encerramento da sessão, bloqueio de conta, registro de acessos, consulta, exportação e ajuste de dados.
+6. Testar indisponibilidade do cadastro e da edição ativa, restauração de uma edição anterior, acesso por teclado e tecnologias assistivas e comportamento em dispositivos e redes representativos. Registrar evidências e resultados para o DATASUS.
 
 ## Gerar e publicar uma edição
 
@@ -20,4 +22,4 @@ O cálculo de distâncias é uma tarefa separada de preparação. Quando precisa
 
 ## Voltar a uma edição anterior
 
-Preservar em armazenamento restrito os arquivos das edições aprovadas. Se a validação posterior à publicação falhar, republicar o arquivo aprovado anterior e conferir a versão, a competência e os ajustes em uso. A reversão do código depende do procedimento do ambiente de execução e deve ser testada separadamente. Antes de abrir o acesso aos usuários, registrar o responsável, o canal de suporte e o procedimento de escalonamento.
+Incluir a pasta de dados do serviço na rotina de backup do servidor. Preservar em armazenamento restrito os arquivos das edições aprovadas. Se a validação posterior à publicação falhar, republicar o arquivo aprovado anterior e conferir a versão, a competência e os ajustes em uso. A reversão do código depende do procedimento do ambiente de execução e deve ser testada separadamente. Antes de abrir o acesso aos usuários, registrar o responsável, o canal de suporte e o procedimento de escalonamento.

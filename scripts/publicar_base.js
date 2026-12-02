@@ -47,9 +47,12 @@ export async function publicar(base) {
 
 export async function configurarDestino(destino) {
   const tipo = tipoDeArmazenamento();
-  const ambiente = tipo === "s3" ? process.env.PAINEL_AMBIENTE : process.env.VERCEL_ENV;
+  const ambiente = tipo === "vercel" ? process.env.VERCEL_ENV : process.env.PAINEL_AMBIENTE;
   if (destino !== `${tipo}:${ambiente}`) throw new Error("O destino solicitado diverge do armazenamento ou ambiente configurado.");
-  if (tipo === "s3") {
+  if (tipo === "pasta") {
+    const {configurarArmazenamentoPasta} = await import("../api/_lib/armazem-pasta.js");
+    configurarArmazenamentoPasta();
+  } else if (tipo === "s3") {
     const {configurarArmazenamentoS3} = await import("../api/_lib/armazem-s3.js");
     configurarArmazenamentoS3();
   } else if (!["preview", "production"].includes(ambiente) || !process.env.BLOB_READ_WRITE_TOKEN) {

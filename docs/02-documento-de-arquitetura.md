@@ -6,7 +6,7 @@
 |---|---|---|
 | Navegador | HTML, CSS, JavaScript, SVG e fontes locais | Busca, fichas, navegação por fragmentos, mapas e relatórios |
 | Requisições HTTP | Servidor Node.js ou middleware e funções Vercel em JavaScript | Login, sessão, autorização, consulta da edição, ajustes, gestão das contas e auditoria |
-| Persistência | Adaptadores para S3 privado e Vercel Blob privado | Edições da base, ponteiro de publicação, usuários, sessões, ajustes e eventos |
+| Persistência | Pasta local do servidor (padrão no DATASUS), S3 privado (opcional) ou Vercel Blob privado (protótipo) | Edições da base, ponteiro de publicação, usuários, sessões, ajustes e eventos |
 | Preparação | Gerador Python e publicador Node.js | Agregar as extrações institucionais, validar a estrutura e ativar a edição |
 
 O navegador solicita os dados agregados em `GET /api/base`. Com a sessão validada, a função lê a edição ativa, aplica os ajustes válidos para ela e responde com a representação que o painel consome. A resposta identifica o conteúdo por ETag. O serviço pode reutilizar por até 15 segundos a representação montada. A interface informa indisponibilidade quando a base falha.
@@ -19,9 +19,9 @@ A sessão usa cookie assinado e registro de sessão associado à conta. Os contr
 
 ## Hospedagem proposta no DATASUS
 
-A proposta original prevê rede institucional, HTTPS, Nginx ou Apache e um bucket compatível com S3. Para executar esta revisão nesse ambiente, o servidor web precisa encaminhar as rotas de API e proteger o acesso aos arquivos de dados. Esta revisão inclui o servidor HTTP Node em `servidor/`, o controle de acesso compartilhado e o adaptador S3 em `api/_lib/armazem-s3.js`. A equipe deve configurar e homologar o runtime e o endpoint institucional. Servir a pasta de arquivos estáticos isoladamente deixa login, publicação, consulta da base e gestão indisponíveis.
+A proposta prevê rede institucional, HTTPS no Apache HTTP Server e um servidor Node.js em 127.0.0.1. O servidor web encaminha todas as rotas para o Node, que controla o acesso a páginas, APIs e arquivos de dados. O servidor HTTP está em `servidor/` e grava, por padrão, numa pasta local do servidor (`api/_lib/armazem-pasta.js`), sem banco de dados e sem bibliotecas adicionais. Se o DATASUS preferir armazenamento de objetos, o adaptador S3 (`api/_lib/armazem-s3.js`) usa a biblioteca oficial da AWS, carregada só nesse caso. A equipe deve configurar e homologar o runtime e o endpoint institucional. Servir a pasta de arquivos estáticos isoladamente deixa login, publicação, consulta da base e gestão indisponíveis.
 
-O adaptador S3 usa objetos privados, credenciais restritas ao servidor, leitura do ETag, criação condicional e atualização condicionada à versão lida. A compatibilidade dessas operações requer confirmação no serviço institucional. A SCTIE e o DATASUS devem testar escrita concorrente, indisponibilidade do cadastro, expiração e revogação de sessões, publicação e reversão da edição. O [plano de implantação](07-plano-de-implantacao.md) e os [requisitos de infraestrutura](05-infraestrutura.md) orientam a validação.
+A pasta local atende um processo Node por pasta: as gravações passam por uma fila, conferem a versão lida e trocam o arquivo de uma vez, com permissão restrita ao usuário do serviço. Para mais de um servidor atrás de balanceador, usar o S3. O adaptador S3 usa objetos privados, credenciais restritas ao servidor, leitura do ETag, criação condicional e atualização condicionada à versão lida. A compatibilidade dessas operações requer confirmação no serviço institucional. A SCTIE e o DATASUS devem testar escrita concorrente, indisponibilidade do cadastro, expiração e revogação de sessões, publicação e reversão da edição. O [plano de implantação](07-plano-de-implantacao.md) e os [requisitos de infraestrutura](05-infraestrutura.md) orientam a validação.
 
 ## Código e verificação
 
