@@ -1,9 +1,9 @@
-# 09 · Informações para o chamado de hospedagem
+# 09 – Informações para o chamado de hospedagem
 
-**Sistema:** Painel SCTIE.
-**Área demandante:** Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde (SCTIE/MS).
-**Solicitação:** avaliação de hospedagem para uso interno.
-**Responsáveis técnicos e de negócio:** a SCTIE indicará no chamado.
+Sistema: Painel SCTIE.
+Área demandante: Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde (SCTIE/MS).
+Solicitação: avaliação de hospedagem para uso interno.
+Responsáveis técnicos e de negócio: a SCTIE indicará no chamado.
 
 | Tema do parecer | Informação para abertura da demanda |
 | --- | --- |

@@ -1,4 +1,4 @@
-# 03 · Modelo de dados e persistência
+# 03 – Modelo de dados e persistência
 
 ## Conjuntos tratados
 

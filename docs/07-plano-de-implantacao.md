@@ -1,4 +1,4 @@
-# 07 · Implantação e atualização dos dados
+# 07 – Implantação e atualização dos dados
 
 O protótipo roda na Vercel com Blob privado. No DATASUS, o Painel roda como servidor Node.js atrás do Apache HTTP Server com HTTPS, gravando numa pasta local do servidor (padrão) ou, se o DATASUS preferir, num bucket S3 privado. Os comandos e variáveis estão no [README do projeto](../README.md).
 

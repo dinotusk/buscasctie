@@ -1,4 +1,4 @@
-# 10 · Pontos a confirmar com o DATASUS
+# 10 – Pontos a confirmar com o DATASUS
 
 | Tema | Confirmação necessária |
 | --- | --- |

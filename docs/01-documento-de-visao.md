@@ -1,4 +1,4 @@
-# 01 · Visão do Painel SCTIE
+# 01 – Visão do Painel SCTIE
 
 ## Finalidade e público
 

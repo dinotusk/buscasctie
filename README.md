@@ -35,7 +35,7 @@ Configure as variáveis no ambiente da implantação. Use credenciais distintas 
 
 | Variável | Uso |
 |---|---|
-| `BLOB_READ_WRITE_TOKEN` | Token do armazenamento **privado** do ambiente |
+| `BLOB_READ_WRITE_TOKEN` | Token do armazenamento privado do ambiente |
 | `SESSAO_SEGREDO` | Segredo aleatório de pelo menos 32 caracteres para assinatura da sessão |
 | `ADMIN_INICIAL` | Identificador do primeiro administrador de um cadastro vazio |
 | `SITE_SENHA` | Senha temporária de implantação desse administrador |
@@ -78,7 +78,7 @@ python scripts/calcular_distancias.py --recalcular-sem-rota /diretorio-restrito/
 
 Nas execuções seguintes, omita a opção para continuar do último lote. A distância liga sedes municipais entre os destinos avaliados. A rede de farmácias usa uma lista de participantes com data de referência própria.
 
-Os contornos estaduais são de Victor Cazanave, sob CC BY 4.0. Os contornos municipais são derivados de dados do IBGE distribuídos pelo projeto geodata-br, sob CC0. O cadastro municipal usado pelo gerador é distribuído sob licença MIT. [SVG Maps Brasil](https://github.com/VictorCazanave/svg-maps) · [geodata-br](https://github.com/tbrugz/geodata-br) · [Municípios brasileiros](https://github.com/kelvins/municipios-brasileiros)
+Os contornos estaduais são de Victor Cazanave, sob CC BY 4.0. Os contornos municipais são derivados de dados do IBGE distribuídos pelo projeto geodata-br, sob CC0. O cadastro municipal usado pelo gerador é distribuído sob licença MIT. [SVG Maps Brasil](https://github.com/VictorCazanave/svg-maps) – [geodata-br](https://github.com/tbrugz/geodata-br) – [Municípios brasileiros](https://github.com/kelvins/municipios-brasileiros)
 
 ## Hospedagem interna
 

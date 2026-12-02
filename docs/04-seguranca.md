@@ -1,4 +1,4 @@
-# 04 · Segurança e controle de acesso
+# 04 – Segurança e controle de acesso
 
 ## Perfis
 

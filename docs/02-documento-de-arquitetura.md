@@ -1,4 +1,4 @@
-# 02 · Arquitetura do Painel SCTIE
+# 02 – Arquitetura do Painel SCTIE
 
 ## Aplicação disponível nesta revisão
 
