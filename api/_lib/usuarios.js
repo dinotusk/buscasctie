@@ -56,10 +56,43 @@ export function senhaTemporaria() {
 
 export async function carregaUsuarios() {
   const {dados, etag} = await ler(ARQ_USUARIOS);
-  return {etag, lista: dados && Array.isArray(dados.usuarios) ? dados.usuarios : null};
+  if (dados === null) {
+    return {etag, lista: null};
+  }
+  if (!Array.isArray(dados.usuarios) || !etag) {
+    throw new Error("Cadastro de usuários inválido");
+  }
+  return {etag, lista: dados.usuarios};
 }
 
-export const salvaUsuarios = (lista, etag) => gravar(ARQ_USUARIOS, {atualizadoEm: new Date().toISOString(), usuarios: lista}, etag);
+// Leitura para autorizar acessos: guardada por poucos segundos neste processo.
+// Bloqueios, revogações e trocas de senha feitos aqui valem na hora; em outros processos, em até RECENTE_MS.
+const RECENTE_MS = 5000;
+let recente = null;
+
+export async function carregaUsuariosRecentes() {
+  if (recente && recente.ate > Date.now()) {
+    return recente.resultado;
+  }
+  const resultado = await carregaUsuarios();
+  recente = {ate: Date.now() + RECENTE_MS, resultado};
+  return resultado;
+}
+
+export async function salvaUsuarios(lista, etag) {
+  recente = null;
+  const resposta = await gravar(ARQ_USUARIOS, {atualizadoEm: new Date().toISOString(), usuarios: lista}, etag);
+  recente = null;
+  return resposta;
+}
+
+export function sessaoAtiva(usuario, sessao) {
+  return usuario.ativo !== false && Array.isArray(usuario.sessoes) && usuario.sessoes.some(({id, exp}) => id === sessao.id && exp === sessao.exp && exp > Date.now());
+}
+
+export function registraSessao(usuario, sessao) {
+  usuario.sessoes = [...(usuario.sessoes || []).filter(({exp}) => exp > Date.now()), sessao];
+}
 
 const espera = (ms) => new Promise((ok) => {
   setTimeout(ok, ms);
@@ -70,19 +103,20 @@ const espera = (ms) => new Promise((ok) => {
 export async function alteraUsuarios(muda) {
   for (let tentativa = 1; tentativa <= 4; tentativa++) {
     const {lista, etag} = await carregaUsuarios();
-    const resultado = await muda(lista || []);
+    const usuarios = lista || [];
+    const resultado = await muda(usuarios);
     if (!resultado || resultado.erro) {
       return resultado;
     }
     try {
-      await salvaUsuarios(lista, etag);
+      await salvaUsuarios(usuarios, etag);
       return resultado;
     } catch (erro) {
       console.error(`usuarios.json: gravação recusada na tentativa ${tentativa}:`, erro.message);
       await espera(400 * tentativa);
     }
   }
-  return {erro: "Não foi possível gravar agora. Tente de novo em alguns segundos."};
+  return {erro: "Não foi possível gravar agora. Tente de novo em alguns segundos.", status: 503};
 }
 
 // Dados que podem sair do servidor (nunca o hash da senha)
@@ -120,7 +154,7 @@ export async function registra(evento) {
       return;
     } catch (erro) {
       if (tentativa === 3) {
-        console.error("registro de acesso não gravado", erro.message, JSON.stringify(evento));
+        console.error("registro de acesso não gravado", erro.message);
       }
     }
   }

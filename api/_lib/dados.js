@@ -1,10 +1,5 @@
-// Dados do Painel servidos pelo armazenamento: base publicada + ajustes manuais.
-//   dados/estado.json   → qual versão da base está em uso e o histórico de versões (etapa de cargas)
-//   dados/ajustes.json  → correções feitas à mão, com motivo, autor e data (podem ser desfeitas)
-// Sem versão publicada no armazenamento, usa a base que vem com o código (data/base.js).
-import fs from "node:fs/promises";
-import path from "node:path";
 import {gravar, ler} from "./armazem.js";
+import {normalizaIndicadores} from "./indicadores.js";
 
 export const ARQ_AJUSTES = "dados/ajustes.json";
 export const ARQ_ESTADO = "dados/estado.json";
@@ -26,14 +21,62 @@ export const BLOCOS = {
   qualifar: {nome: "Qualifar-SUS · municípios habilitados"}
 };
 
-const RAIZ = process.cwd();
-let baseCodigo = null;
-async function baseDoCodigo() {
-  if (!baseCodigo) {
-    const texto = await fs.readFile(path.join(RAIZ, "data", "base.js"), "utf8");
-    baseCodigo = texto.slice(texto.indexOf("{"), texto.lastIndexOf("}") + 1);
+function objeto(valor) {
+  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
+}
+
+function texto(valor) {
+  return typeof valor === "string" && valor.trim().length > 0;
+}
+
+export function validarBase(base) {
+  if (!objeto(base) || base.exemplo) {
+    throw new Error("É necessária uma base institucional.");
   }
-  return JSON.parse(baseCodigo);
+  const objetos = ["uf", "boletim", "regioes", "ceaf_brasil", "cad_func", "conitec", "decit", "dgits", "cesaf", "df_ras", "mapa_uf"];
+  const listas = ["fontes", "indicadores", "medicamentos", "municipios", "pcdts", "pfpb_mensal", "municipios_menor_taxa", "municipios_sem_farmacia"];
+  for (const chave of objetos) {
+    if (!objeto(base[chave])) throw new Error(`Bloco da base inválido: ${chave}`);
+  }
+  for (const chave of listas) {
+    if (!Array.isArray(base[chave])) throw new Error(`Lista da base inválida: ${chave}`);
+  }
+  const territorios = Object.entries(base.uf);
+  if (!territorios.length || territorios.some(([sigla, uf]) =>
+    !objeto(uf) || !texto(uf.nome) || !texto(uf.regiao) || !(uf.pop > 0) || !(uf.mun_total > 0) ||
+    !Number.isFinite(uf.farmacias) || !Number.isFinite(uf.mun_com_farmacia) || !texto(base.mapa_uf.uf?.[sigla])
+  ) || !texto(base.mapa_uf.viewBox)) {
+    throw new Error("Base incompleta: confira os dados e contornos das UFs.");
+  }
+  if (Object.keys(base.mapa_uf.uf).some((sigla) => !Object.hasOwn(base.uf, sigla))) {
+    throw new Error("Base incompatível: o mapa inclui UFs ausentes na base.");
+  }
+  if (!base.fontes.length || base.fontes.some((fonte) => !texto(fonte?.id) || !texto(fonte.nome)) ||
+      !base.indicadores.length || base.indicadores.some((i) => !texto(i?.id) || !texto(i.nome) || !objeto(i.meta) ||
+        !["completo", "parcial", "sem_dados"].includes(i.meta.disp))) {
+    throw new Error("Base incompleta: confira as fontes e as fichas dos indicadores.");
+  }
+  if (base.municipios.some((m) => !Array.isArray(m) || !texto(m[0]) || !texto(m[1]) || !Object.hasOwn(base.uf, m[2])) ||
+      base.medicamentos.some((m) => !texto(m?.nome) || !texto(m.grupo) || !objeto(m.serie)) ||
+      base.pcdts.some((p) => !texto(p?.nome) || !objeto(p.br) || !objeto(p.uf))) {
+    throw new Error("Base incompatível: confira municípios, medicamentos e protocolos.");
+  }
+  const boletim = base.boletim;
+  const seriesBoletim = ["anos", "pessoas", "repasse", "custo_pessoa_mes", "farmacias_participantes", "municipios"];
+  if (!objeto(boletim.condicoes) || seriesBoletim.some((nome) => !Array.isArray(boletim[nome]) || boletim[nome].length < 5) ||
+      !base.pfpb_mensal.length || base.pfpb_mensal.some((p) => !Array.isArray(p) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(p[0]) || !Number.isFinite(p[1]))) {
+    throw new Error("Base incompleta: confira o boletim e as competências do Farmácia Popular.");
+  }
+  if (["2023", "2025", "2026"].some((ano) => !objeto(base.ceaf_brasil[ano])) ||
+      !territorios.some(([, uf]) => objeto(uf.ceaf?.["2025"])) ||
+      ["4.01", "4.02", "4.03"].some((meta) => !objeto(base.decit[meta]?.["2026"])) ||
+      !objeto(base.dgits.DGITS_TEC) || !objeto(base.dgits.DGITS_PAC) ||
+      Object.values(base.cesaf).length < 3 || Object.values(base.cesaf).some((programa) => !objeto(programa)) ||
+      !base.municipios_sem_farmacia.length || !base.municipios_menor_taxa.length ||
+      [base.municipios_sem_farmacia, base.municipios_menor_taxa].some((lista) =>
+        lista.some((municipio) => !texto(municipio?.municipio) || !Object.hasOwn(base.uf, municipio.uf)))) {
+    throw new Error("Base incompleta: confira CEAF, DECIT, DGITS, CESAF e os alertas municipais.");
+  }
 }
 
 export async function lerEstado() {
@@ -43,22 +86,14 @@ export async function lerEstado() {
 
 export async function lerAjustes() {
   const {dados, etag} = await ler(ARQ_AJUSTES);
-  return {ajustes: dados && Array.isArray(dados.ajustes) ? dados.ajustes : [], etag};
+  if (dados !== null && !Array.isArray(dados.ajustes)) throw new Error("Arquivo de ajustes inválido.");
+  return {ajustes: dados?.ajustes || [], etag};
 }
 
 export const gravarAjustes = (ajustes, etag) => gravar(ARQ_AJUSTES, {ajustes, atualizadoEm: new Date().toISOString()}, etag);
 
-// Lê um valor pelo caminho (lista de chaves); devolve undefined se não existe
-export const pega = (obj, caminho) => caminho.reduce((o, k) => (o && typeof o === "object" ? o[k] : null), obj);
-
-function poe(obj, caminho, valor) {
-  const pai = pega(obj, caminho.slice(0, -1));
-  const chave = caminho[caminho.length - 1];
-  if (pai && typeof pai === "object" && chave in pai) {
-    pai[chave] = valor;
-    return true;
-  }
-  return false;
+export function pega(objetoBase, caminho) {
+  return caminho.reduce((atual, chave) => objeto(atual) && Object.hasOwn(atual, chave) ? atual[chave] : undefined, objetoBase);
 }
 
 // Nome legível de um campo: "DECIT · 4.01 · 2026 · realizado"
@@ -93,23 +128,38 @@ export function camposDoBloco(base, bloco) {
   return saida;
 }
 
-// Base pronta para o site: versão publicada (ou a do código) + ajustes ativos
-export async function montaBase() {
-  const [{estado}, {ajustes}] = await Promise.all([lerEstado(), lerAjustes()]);
-  let base;
-  if (estado.versaoAtual) {
-    const {dados} = await ler(`dados/versoes/${estado.versaoAtual}.json`);
-    base = dados || await baseDoCodigo();
-  } else {
-    base = await baseDoCodigo();
+export async function carregarVersao() {
+  const {estado} = await lerEstado();
+  const versao = estado.versaoAtual;
+  if (typeof versao !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(versao)) {
+    throw new Error("Nenhuma versão válida da base está publicada.");
   }
-  const aplicados = [];
-  ajustes.filter((a) => a.ativo).forEach((a) => {
-    if (BLOCOS[a.bloco] && poe(base, [a.bloco, ...a.caminho], a.valor)) {
-      aplicados.push({autor: a.autor, campo: a.rotulo, motivo: a.motivo, original: a.original, quando: a.quando, valor: a.valor});
-    }
-  });
-  base.ajustesManuais = aplicados;
-  base.versaoDados = estado.versaoAtual || "código";
+  const {dados} = await ler(`dados/versoes/${versao}.json`);
+  validarBase(dados);
+  normalizaIndicadores(dados);
+  dados.versaoDados = versao;
+  return dados;
+}
+
+export function ajusteAplicavel(base, ajuste) {
+  if (!ajuste.ativo || ajuste.versao !== base.versaoDados || !Object.hasOwn(BLOCOS, ajuste.bloco) ||
+      !Array.isArray(ajuste.caminho) || !ajuste.caminho.length) return false;
+  const origem = pega(base[ajuste.bloco], ajuste.caminho);
+  return (origem === null || typeof origem === "number") && origem === ajuste.original;
+}
+
+export function aplicarAjustes(base, ajustes) {
+  base.ajustesManuais = [];
+  for (const a of ajustes) {
+    if (!ajusteAplicavel(base, a)) continue;
+    const pai = pega(base[a.bloco], a.caminho.slice(0, -1));
+    pai[a.caminho.at(-1)] = a.valor;
+    base.ajustesManuais.push({autor: a.autor, campo: a.rotulo, motivo: a.motivo, original: a.original, quando: a.quando, valor: a.valor});
+  }
   return base;
+}
+
+export async function montaBase() {
+  const [base, {ajustes}] = await Promise.all([carregarVersao(), lerAjustes()]);
+  return aplicarAjustes(base, ajustes);
 }

@@ -1,2 +1,7 @@
 __pycache__/
 node_modules/
+/data/base.js
+/.env
+/.env.*
+/.vercel/
+/.venv/

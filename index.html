@@ -7,7 +7,7 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612011930">
+<link rel="stylesheet" href="styles.css?v=20261201-revisao">
 </head>
 <body>
 <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
@@ -25,7 +25,7 @@
         <a href="#/fontes">Fontes</a>
         <a href="#/admin" data-gestao hidden>Administração</a>
         <a href="#/conta" id="usuario-topo" class="usuario-topo" hidden>Minha conta</a>
-        <a href="/api/sair">Sair</a>
+        <form class="logout" action="/api/sair" method="post"><button type="submit">Sair</button></form>
       </nav>
     </div>
     <div class="header-bottom">
@@ -40,16 +40,17 @@
         <label class="sr-only" for="campo-busca">Buscar indicador, estado, município ou medicamento</label>
         <input id="campo-busca" type="search" autocomplete="off" placeholder="O que você procura? Ex.: Pará, CEAF, insulina" role="combobox" aria-expanded="false" aria-controls="sugestoes" aria-autocomplete="list">
         <button class="search-button" type="submit" aria-label="Buscar"><svg viewBox="0 0 512 512" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"/></svg></button>
-        <ul class="sugestoes" id="sugestoes" role="listbox" hidden></ul>
+        <ul class="sugestoes" id="sugestoes" role="listbox" aria-label="Sugestões de busca" hidden></ul>
+        <span id="sugestoes-status" class="sugestoes status-busca" role="status"></span>
       </form>
     </div>
     <div class="filters" id="filtros" role="group" aria-label="Sugestões de busca"></div>
   </div>
 </header>
-<div class="br-menu" id="menu-principal" hidden>
+<dialog class="br-menu" id="menu-principal" aria-labelledby="menu-titulo">
   <div class="menu-scrim" data-fechar-menu></div>
   <nav class="menu-painel" aria-label="Menu principal">
-    <div class="menu-topo"><span class="menu-titulo">Painel SCTIE</span><button type="button" class="menu-fechar" data-fechar-menu aria-label="Fechar menu"><svg viewBox="0 0 352 512" width="14" height="18" fill="currentColor" aria-hidden="true"><path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z"/></svg></button></div>
+    <div class="menu-topo"><span class="menu-titulo" id="menu-titulo">Painel SCTIE</span><button type="button" class="menu-fechar" data-fechar-menu aria-label="Fechar menu" autofocus><svg viewBox="0 0 352 512" width="14" height="18" fill="currentColor" aria-hidden="true"><path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z"/></svg></button></div>
     <a href="#/">Visão estratégica</a>
     <div class="menu-grupo">DAF · Assistência Farmacêutica</div>
     <a class="menu-sub" href="#/dep/DAF/pfpb/atendimento">Farmácia Popular</a>
@@ -66,9 +67,10 @@
     <div class="menu-sep"></div>
     <a href="#/conta">Minha conta</a>
     <a href="#/admin" data-gestao hidden>Administração</a>
-    <a href="/api/sair">Sair</a>
+    <form class="logout" action="/api/sair" method="post"><button type="submit">Sair</button></form>
   </nav>
-</div>
+</dialog>
+<p id="aviso-demo" class="container aviso-demo" role="status" hidden>Dados fictícios de exemplo. Não use estes dados para decisões ou relatórios oficiais.</p>
 <div class="abas-bar"><div class="container">
 <nav class="abas" id="abas" aria-label="Abas do painel">
       <a href="#/" data-aba="">Visão estratégica</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a><a href="#/catalogo" data-aba="catalogo">Catálogo</a>
@@ -81,13 +83,12 @@
     <div class="footer-inner">
       <span><strong>PAINEL SCTIE</strong> · Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde · uso interno</span>
       <span id="rodape-base"></span>
-      <a class="sair" href="/api/sair">Sair</a>
+      <form class="logout" action="/api/sair" method="post"><button class="sair" type="submit">Sair</button></form>
     </div>
   </div>
 </footer>
-<script src="/api/base"></script>
-<script src="base-fallback.js"></script>
-<script src="admin.js?v=202612011930"></script>
-<script src="app.js?v=202612011930"></script>
+<script src="admin.js?v=20261201-revisao"></script>
+<script src="/api/base" defer></script>
+<script src="app.js?v=20261201-revisao" type="module"></script>
 </body>
 </html>

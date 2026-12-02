@@ -1,13 +1,43 @@
-import os
 #!/usr/bin/env python3
 """Gera data/base.js (window.BASE) a partir dos arquivos conferidos do projeto.
 Uso: python3 scripts/gerar_base.py <pasta_fontes> <saida.js>
 A pasta de fontes deve conter os arquivos listados em FONTES (ver README)."""
 import sys, os, csv, json, re, collections, unicodedata
+from datetime import date
 SRC, OUT = sys.argv[1], sys.argv[2]
 P = lambda n: os.path.join(SRC, n)
-EXT = lambda n: os.path.join(SRC, 'extracao_202610', n)  # extração única do banco (extrair_painel.py), 30/11/2026
-CAD = EXT('cadastro_pfpb_20261130.csv')
+
+manifesto = {
+    'competencia': '202610',
+    'diretorio_extracao': 'extracao_202610',
+    'data_extracao': '2026-11-30',
+    'data_publicacao': '2026-12-01',
+    'data_lista_participantes': '2026-10-02',
+    'arquivo_lista_participantes': 'participantes_02102026.xlsx',
+}
+if os.path.exists(P('manifesto.json')):
+    with open(P('manifesto.json'), encoding='utf-8') as arquivo:
+        manifesto.update(json.load(arquivo))
+
+COMPETENCIA = manifesto['competencia']
+EXTRACAO = date.fromisoformat(manifesto['data_extracao'])
+PUBLICACAO = date.fromisoformat(manifesto['data_publicacao'])
+DATA_LISTA = date.fromisoformat(manifesto['data_lista_participantes'])
+EXTRACAO_BR = EXTRACAO.strftime('%d/%m/%Y')
+PUBLICACAO_BR = PUBLICACAO.strftime('%d/%m/%Y')
+LISTA_BR = DATA_LISTA.strftime('%d/%m/%Y')
+MESES = 'janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro'.split()
+
+def competencia(valor):
+    partes = re.fullmatch(r'(\d{4})-?(0[1-9]|1[0-2])', valor)
+    if not partes:
+        raise ValueError(f'Competência inválida: {valor}')
+    ano, mes = partes.groups()
+    return ano, MESES[int(mes) - 1]
+
+ANO_EXTRACAO, MES_EXTRACAO = competencia(COMPETENCIA)
+EXT = lambda n: os.path.join(SRC, manifesto['diretorio_extracao'], n)
+CAD = EXT(f'cadastro_pfpb_{EXTRACAO:%Y%m%d}.csv')
 def norm(s): return unicodedata.normalize('NFKD', str(s)).encode('ascii', 'ignore').decode().lower()
 
 UFN = {'AC': 'Acre', 'AL': 'Alagoas', 'AM': 'Amazonas', 'AP': 'Amapá', 'BA': 'Bahia', 'CE': 'Ceará', 'DF': 'Distrito Federal', 'ES': 'Espírito Santo', 'GO': 'Goiás', 'MA': 'Maranhão',
@@ -57,7 +87,7 @@ menor = [{'municipio': r['c2'], 'uf': r['c1'], 'pop': int(r['c3']), 'taxa': roun
 df_ras = json.load(open(P('df_ativas_por_ra_contagem.json'), encoding='utf-8'))
 
 # ---- séries nacionais
-pfpb_mensal = sorted([r['PERIODO_REFERENCIA'][:7], int(r['QTD_PESSOAS'])] for r in csv.DictReader(open(EXT('pfpb_pessoas_mensal_brasil_202301_202610.csv'), encoding='utf-8-sig'), delimiter=';'))
+pfpb_mensal = sorted([r['PERIODO_REFERENCIA'][:7], int(r['QTD_PESSOAS'])] for r in csv.DictReader(open(EXT(f'pfpb_pessoas_mensal_brasil_202301_{COMPETENCIA}.csv'), encoding='utf-8-sig'), delimiter=';'))
 dg = collections.defaultdict(dict)
 for r in B['E_DGITS']:
     if r['valor'] and r['c1'].startswith('DGITS_'): dg[r['c1']][r['c2']] = int(float(r['valor']))
@@ -111,21 +141,25 @@ _corrige_ll()
 _chave = {(_n(nm), u): c for c, nm, u in _mun}
 _ALIAS = {('JANUARIO CICCO', 'RN'): '2405306', ('AUGUSTO SEVERO', 'RN'): '2401305', ('ITAPAGE', 'CE'): '2306306', ('SANTA TEREZINHA', 'BA'): '2928505',
           ('SAO CAITANO', 'PE'): '2613107', ('FLORINEA', 'SP'): '3516101', ('SAO LUIS DO PARAITINGA', 'SP'): '3550001', ('TABOCAO', 'TO'): '1708254'}
-# farmácias participantes: registros do cadastro DBDMPOPFARMA (30/11/2026) cujo CNPJ consta da lista oficial do gov.br (02/10/2026);
+# farmácias participantes: CNPJs do cadastro DBDMPOPFARMA que constam da lista oficial do gov.br;
 # o banco não tem campo de credenciamento, então a lista oficial identifica quais farmácias do cadastro são participantes
 _gov = set()
-for i, r in enumerate(openpyxl.load_workbook(P('participantes_02102026.xlsx'), read_only=True).active.iter_rows(values_only=True)):
+for i, r in enumerate(openpyxl.load_workbook(P(manifesto['arquivo_lista_participantes']), read_only=True).active.iter_rows(values_only=True)):
     if i < 4 or not r[0]: continue
     _gov.add(''.join(ch for ch in str(r[0]) if ch.isdigit()).zfill(14))
 _c7 = {c[:6]: c for c, _, _ in _mun}
-_far = collections.Counter(); _semcod = []
 _cad_rows = list(csv.DictReader(open(CAD, encoding='utf-8-sig'), delimiter=';'))
+_mun_por_cnpj = {}
 for r in _cad_rows:
-    if r['NU_CNPJ'].zfill(14) not in _gov: continue
+    cnpj = r['NU_CNPJ'].strip().zfill(14)
+    if cnpj not in _gov: continue
     c = _c7.get(r['CO_MUNICIPIO_IBGE'][:6])
-    if c: _far[c] += 1
-    else: _semcod.append(r['CO_MUNICIPIO_IBGE'])
-assert not _semcod and sum(_far.values()) == len(_gov) == 27538, (_semcod, sum(_far.values()), len(_gov))
+    if not c or _mun_por_cnpj.get(cnpj, c) != c:
+        raise ValueError('O cadastro tem município inválido ou divergente para farmácia participante.')
+    _mun_por_cnpj[cnpj] = c
+if not _gov or _gov != _mun_por_cnpj.keys():
+    raise ValueError(f'Cobertura da lista de participantes no cadastro: {len(_mun_por_cnpj)}/{len(_gov)}.')
+_far = collections.Counter(_mun_por_cnpj.values())
 _pop = {m['ibge']: m['pop'] for m in sem if m.get('ibge')}
 # população de todos os municípios, se o CSV do SQL Lab estiver na pasta de fontes (scripts/consulta_populacao_municipios.sql)
 if os.path.exists(P('populacao_municipios.csv')):
@@ -137,7 +171,6 @@ if os.path.exists(P('populacao_municipios.csv')):
     print('população municipal:', len(_pop), 'municípios')
 _pop.update({_chave.get((_n(m['municipio']), m['uf'])): m['pop'] for m in menor})
 municipios = sorted([[c, nm, u, _far.get(c, 0), _pop.get(c), *_ll[c]] for c, nm, u in _mun], key=lambda x: (x[2], x[1]))
-assert sum(m[3] for m in municipios) == 27538 and sum(1 for m in municipios if m[3]) == 4983
 for _u in uf:  # farmácias e municípios com farmácia por UF, a partir do mesmo cálculo
     _l = [m for m in municipios if m[2] == _u]; uf[_u]['farmacias'] = sum(m[3] for m in _l); uf[_u]['mun_com_farmacia'] = sum(1 for m in _l if m[3])
 
@@ -163,6 +196,13 @@ for r in csv.DictReader(open(P('ceaf_produto_faixa_etaria_ano.csv'), encoding='u
     if m and r['ano_atendimento'] == '2025': m.setdefault('faixa', {})[r['faixa_etaria'].replace(' Anos', '').replace(' Ano', '')] = int(r['qtd_pacientes'])
 _cod_pcdt = json.load(open(P('ceaf_pcdt_codigo_nome.json'), encoding='utf-8'))
 _pcdt_by = {x['nome']: x for x in pcdts}
+_codigos_por_nome = collections.defaultdict(list)
+for codigo, nome in _cod_pcdt.items():
+    _codigos_por_nome[nome].append(codigo)
+for protocolo in pcdts:
+    codigos = _codigos_por_nome.get(protocolo['nome'], [])
+    if len(codigos) == 1:
+        protocolo['codigo'] = codigos[0]
 for r in csv.DictReader(open(P('ceaf_pcdt_medicamento_brasil_ano.csv'), encoding='utf-8-sig'), delimiter=';'):
     nm = _cod_pcdt.get(r['CO_PCDT']); m = _med.get(r['CO_MEDICAMENTO'])
     if not nm or not m or nm not in _pcdt_by: continue
@@ -277,18 +317,18 @@ for i in indicadores:
 # ---- fontes: extração, período e acesso separados (sem inventar: "não informada" quando não há registro)
 FONTES = [
  {'id': 'boletim', 'nome': 'DBDMPOPFARMA · dados anuais do Farmácia Popular', 'extracao': '06/11/2026', 'atualizado': '01/12/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a outubro', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'lista', 'nome': 'DBDMPOPFARMA · farmácias participantes (cadastro filtrado pela lista oficial do gov.br)', 'extracao': '30/11/2026 (cadastro); lista oficial de 02/10/2026', 'atualizado': '01/12/2026', 'periodo': 'Farmácias da lista oficial de 02/10/2026 localizadas no cadastro de 30/11/2026', 'acesso': 'Base interna do DAF; lista oficial pública', 'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
- {'id': 'cadastro', 'nome': 'DBDMPOPFARMA · cadastro de farmácias', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Posição em 30/11/2026', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'oracle', 'nome': 'DBDMPOPFARMA · pessoas atendidas por mês', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'lista', 'nome': 'DBDMPOPFARMA · farmácias participantes (cadastro filtrado pela lista oficial do gov.br)', 'extracao': f'{EXTRACAO_BR} (cadastro); lista oficial de {LISTA_BR}', 'atualizado': PUBLICACAO_BR, 'periodo': f'Farmácias da lista oficial de {LISTA_BR}, com município no cadastro de {EXTRACAO_BR}', 'dataLista': LISTA_BR, 'dataCadastro': EXTRACAO_BR, 'acesso': 'Base interna do DAF; lista oficial pública', 'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
+ {'id': 'cadastro', 'nome': 'DBDMPOPFARMA · cadastro de farmácias', 'extracao': EXTRACAO_BR, 'atualizado': PUBLICACAO_BR, 'periodo': f'Posição em {EXTRACAO_BR}', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'oracle', 'nome': 'DBDMPOPFARMA · pessoas atendidas por mês', 'extracao': EXTRACAO_BR, 'atualizado': PUBLICACAO_BR, 'periodo': f'Mensal, janeiro/2023 a {MES_EXTRACAO}/{ANO_EXTRACAO}', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': '2023 a 2025 (anos completos); 2026: janeiro a setembro', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'extracao': '22/09/2026 (data do arquivo)', 'periodo': '2020 a 2025 (anos completos); 2026 parcial, mês de corte não identificado', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov) · consulta SQL Lab', 'extracao': '30/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF (GAIA)', 'extracao': 'não informada na planilha', 'periodo': '3º trimestre de 2026 (julho a setembro)', 'acesso': 'Planilha interna do DAF', 'link': ''},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
  {'id': 'qualifar', 'nome': 'Qualifar-SUS · habilitação de municípios (banco do DATASUS)', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
- {'id': 'popfarma', 'nome': 'DBDMPOPFARMA · pessoas, mulheres e Bolsa Família', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Competência out/2026; ano 2026 até outubro; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'popfarma', 'nome': 'DBDMPOPFARMA · pessoas, mulheres e Bolsa Família', 'extracao': EXTRACAO_BR, 'atualizado': PUBLICACAO_BR, 'periodo': f'Competência {MES_EXTRACAO}/{ANO_EXTRACAO}; ano {ANO_EXTRACAO} até {MES_EXTRACAO}; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'conitec', 'nome': 'Páginas públicas da Conitec (painéis e listas compilados em planilha)', 'extracao': '29/10/2026', 'periodo': '2012 a 2026; PCDT em andamento: posição em 29/10/2026', 'acesso': 'Pública', 'link': 'https://www.gov.br/conitec/pt-br/protocolos-clinicos-e-diretrizes-terapeuticas/pcdt-em-elaboracao'},
- {'id': 'oracle_daf', 'nome': 'DBDMPOPFARMA · patologias e dignidade menstrual', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Patologias: 2023 a 2025 e 2026 (jan–out); absorventes: outubro/2026 comparado a outubro/2025', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'oracle_daf', 'nome': 'DBDMPOPFARMA · patologias e dignidade menstrual', 'extracao': EXTRACAO_BR, 'atualizado': PUBLICACAO_BR, 'periodo': f'Patologias: 2023 a {int(ANO_EXTRACAO) - 1} e {ANO_EXTRACAO} (jan–{MES_EXTRACAO}); absorventes: {MES_EXTRACAO}/{ANO_EXTRACAO} comparado a {MES_EXTRACAO}/{int(ANO_EXTRACAO) - 1}', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '01/12/2026 (consolidação recebida do DECIT)', 'atualizado': '01/12/2026', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até outubro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
  {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
  {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
@@ -315,16 +355,16 @@ PER = {
  'pfpb_pessoas': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a outubro. Série mensal: janeiro/2023 a outubro/2026.', 'pessoas atendidas', 'Brasil e UF'),
  'cond': ('Anos completos 2022 a 2025; 2026 = acumulado de janeiro a outubro.', 'pessoas atendidas', 'Brasil'),
  'absorventes': ('2024 e 2025 (anos completos); 2026 = acumulado de janeiro a outubro.', 'pessoas atendidas', 'Brasil e UF'),
- 'municipios': ('Série 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–out) e posição em 02/10/2026 (lista de participantes).', 'municípios', 'Brasil, UF e município'),
+ 'municipios': (f'Lista oficial de {LISTA_BR}. A série anual usa o boletim do Farmácia Popular.', 'municípios', 'Brasil, UF e município'),
  'municipios_regiao': ('2022 a 2025; 2026 = janeiro a outubro.', 'municípios', 'Região'),
- 'municipios_uf': ('Posição em 02/10/2026.', 'municípios', 'UF'),
- 'farmacias': ('Posição em 02/10/2026 (lista); série anual 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–out).', 'farmácias', 'Brasil, UF e município'),
- 'farmacias_municipio': ('Posição em 02/10/2026.', 'farmácias', 'Município'),
+ 'municipios_uf': (f'Lista oficial de {LISTA_BR}.', 'municípios', 'UF'),
+ 'farmacias': (f'Lista oficial de {LISTA_BR}. A série anual usa o boletim do Farmácia Popular.', 'farmácias', 'Brasil, UF e município'),
+ 'farmacias_municipio': (f'Lista oficial de {LISTA_BR}.', 'farmácias', 'Município'),
  'ceaf': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
  'ceaf_medicamento': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
  'ceaf_med_uf': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
- 'ceaf_pcdt': ('Anos completos 2020 a 2025; 2026 parcial, mês de corte não identificado (arquivo de 22/09/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
- 'ceaf_pcdt_uf': ('UF: 2023 a 2025 completos; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf_pcdt': ('Anos completos 2020 a 2025; 2026 parcial, mês de corte não identificado (arquivo de 22/09/2026).', 'soma das contagens de usuários por UF', 'Brasil'),
+ 'ceaf_pcdt_uf': ('UF: 2023 a 2025 completos; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'pessoas distintas por UF, somadas para o Brasil', 'Brasil e UF'),
  'ceaf_pcdt_med': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
  'cesaf': ('3º trimestre de 2026 (julho a setembro). Não há outro período para comparação.', 'tratamentos enviados', 'Brasil e UF'),
  'decit': ('Meta anual; realizado acumulado até outubro/2026. Anos anteriores: 2024 e 2025.', 'conforme a meta', 'Brasil'),
@@ -333,9 +373,15 @@ PER = {
 }
 def _per(d):
     d = d or ''
-    if d == 'pfpb_bf': return ('Competência set/2026; ano 2026 de janeiro a setembro; acumulado desde 07/06/2023.', 'pessoas (CPFs distintos no período)', 'Brasil')
-    if d == 'pfpb_hd': return ('Anos completos 2023 a 2025; 2026: janeiro a outubro (extração de 03/11/2026).', 'pessoas (CPFs distintos no ano)', 'Brasil')
-    if d == 'pdm_mun': return ('Competências set/2025 e set/2026.', '% de municípios da UF', 'UF')
+    if d == 'pfpb_bf':
+        ano, mes = competencia(_bf['comp'])
+        return (f'Competência {mes[:3]}/{ano}; {ano} de jan a {mes[:3]}/{ano}; acumulado desde 07/06/2023.', 'pessoas (CPFs distintos no período)', 'Brasil')
+    if d == 'pfpb_hd':
+        return (f'Anos completos 2023 a {int(ANO_EXTRACAO) - 1}; {ANO_EXTRACAO}: janeiro a {MES_EXTRACAO} (extração de {EXTRACAO_BR}).', 'pessoas (CPFs distintos no ano)', 'Brasil')
+    if d == 'pdm_mun':
+        rotulos = [f'{mes[:3]}/{ano}' for ano, mes in map(competencia, sorted(_pdm))]
+        rotulo = ('Competências ' + ', '.join(rotulos[:-1]) + ' e ' + rotulos[-1]) if len(rotulos) > 1 else 'Competência ' + rotulos[0]
+        return (rotulo + '.', '% de municípios da UF', 'UF e Brasil, quando todas as UFs têm dados')
     if d.startswith('conitec:'): return (('Posição em 29/10/2026 (sem histórico).' if d != 'conitec:1' else 'Anos 2012 a 2025 completos; 2026 até 29/10/2026.'), 'documentos', 'Brasil')
     if d == 'qualifar': return ('Habilitações de 2012 a 2019 (última em 19/12/2019); acumulado.', 'municípios habilitados', 'Brasil e UF')
     for k in ('pfpb_pessoas', 'absorventes', 'municipios_regiao', 'municipios_uf', 'municipios', 'farmacias_municipio', 'farmacias', 'ceaf_medicamento', 'ceaf_med_uf', 'ceaf_pcdt_med', 'ceaf_pcdt_uf', 'ceaf_pcdt'):
@@ -360,47 +406,58 @@ FALTA = {
 SEM_NO_SITE = {
  'SCTIE-101': 'Sem valor próprio no site. O site mostra o SCTIE-102 (pessoas atendidas pelo PFPB); falta o DAF confirmar se o 101 é o mesmo indicador.',
 }
-for i in indicadores:
-    m = _comav(i['nome']); per = _per(i['dado'])
-    if i['id'] in SEM_NO_SITE: disp, falta = 'sem_dados', SEM_NO_SITE[i['id']]
-    elif i['id'] in FALTA and i['dado']: disp, falta = 'parcial', FALTA[i['id']]
-    elif i['dado']: disp, falta = 'completo', ''
-    else: disp, falta = 'sem_dados', 'Nenhum dado recebido pelo Painel até ' + '01/12/2026' + '.'
-    i['meta'] = {'disp': disp, 'falta': falta, 'periodo': per[0] if per else '', 'unidade': per[1] if per else '', 'cobertura': per[2] if per else '',
-                 'comav': m, 'painel_superset': i['situacao'], 'obs_painel': i['obs']}
-    i['situacao'] = {'completo': 'com_dados', 'parcial': 'parcial', 'sem_dados': 'sem_dados'}[disp]  # compatibilidade
-    i['obs'] = falta or (per[0] if per else i['obs'])
-_c = collections.Counter((i['dep'], i['meta']['disp']) for i in indicadores)
-print('disponibilidade no site:', {d: {k: _c[(d, k)] for k in ('completo', 'parcial', 'sem_dados')} for d in ('DAF', 'DECIT', 'DECIS', 'DGITS')}, '| com metodologia COMAV:', sum(1 for i in indicadores if i['meta']['comav']))
+def _metadados_indicadores(indicadores):
+    for i in indicadores:
+        m = _comav(i['nome']); per = _per(i['dado'])
+        if i['id'] in SEM_NO_SITE: disp, falta = 'sem_dados', SEM_NO_SITE[i['id']]
+        elif i['id'] in FALTA and i['dado']: disp, falta = 'parcial', FALTA[i['id']]
+        elif i['dado']: disp, falta = 'completo', ''
+        else: disp, falta = 'sem_dados', f'Nenhum dado recebido pelo Painel até {PUBLICACAO_BR}.'
+        i['meta'] = {'disp': disp, 'falta': falta, 'periodo': per[0] if per else '', 'unidade': per[1] if per else '', 'cobertura': per[2] if per else '',
+                     'comav': m, 'painel_superset': i['situacao'], 'obs_painel': i['obs']}
+        i['situacao'] = {'completo': 'com_dados', 'parcial': 'parcial', 'sem_dados': 'sem_dados'}[disp]  # compatibilidade
+        i['obs'] = falta or (per[0] if per else i['obs'])
+
 
 mapa = json.load(open(P('brasil_uf_svg.json'), encoding='utf-8'))
-import datetime as _dt
 # Qualifar-SUS: municípios habilitados (S), por ano de habilitação e UF; ignora municípios extintos/transferidos (nenhum habilitado)
 _q = [r for r in csv.DictReader(open(P('qualifar_municipios_datasus.csv'), encoding='utf-8-sig'), delimiter=';') if r['ST_HABILITADO_QUALIFARSUS'] == 'S']
 qualifar = {'total': len(_q), 'ultima': max(r['DT_HABILITACAO_QUALIFARSUS'] for r in _q)[:10], 'ano': {}, 'uf': {}}
 for r in _q:
     a = r['DT_HABILITACAO_QUALIFARSUS'][:4]; qualifar['ano'][a] = qualifar['ano'].get(a, 0) + 1; qualifar['uf'][r['SG_UF']] = qualifar['uf'].get(r['SG_UF'], 0) + 1
-# PFPB: mulheres atendidas (não é indicador oficial) e total de pessoas da mesma consulta, competência 202609
+# PFPB: mulheres atendidas (não é indicador oficial) e total de pessoas da mesma consulta
 import openpyxl as _ox
 def _pf(nome):
-    r = list(csv.reader(open(EXT(nome), encoding='utf-8-sig'), delimiter=';'))[1]; return {'comp': r[0], 'mes': int(r[1]), 'acum': int(r[2]), 'ano': int(r[3])}
-pfpb_mulheres = {'mulheres': _pf('pfpb_mulheres_atendidas_202610.csv'), 'total': _pf('pfpb_pessoas_atendidas_202610.csv')}
+    with open(EXT(nome), encoding='utf-8-sig') as arquivo:
+        linhas = csv.reader(arquivo, delimiter=';')
+        next(linhas, None)
+        r = next(linhas, None)
+    if not r or len(r) < 4 or r[0].replace('-', '') != COMPETENCIA:
+        raise ValueError(f'{nome}: competência ausente ou incompatível com o manifesto.')
+    return {'comp': COMPETENCIA, 'mes': int(r[1]), 'acum': int(r[2]), 'ano': int(r[3])}
+pfpb_mulheres = {'mulheres': _pf(f'pfpb_mulheres_atendidas_{COMPETENCIA}.csv'), 'total': _pf(f'pfpb_pessoas_atendidas_{COMPETENCIA}.csv')}
 # novos: Bolsa Família (SCTIE-103), hipertensão e diabetes (110), absorventes por município (116), Conitec (001, 009–012)
-_bf = _pf('pfpb_bolsa_familia_202610.csv')
+_bf = _pf(f'pfpb_bolsa_familia_{COMPETENCIA}.csv')
 _hd = {}
-for _r in csv.DictReader(open(EXT('pfpb_patologias_anual_202301_202610.csv'), encoding='utf-8-sig'), delimiter=';'):
+for _r in csv.DictReader(open(EXT(f'pfpb_patologias_anual_202301_{COMPETENCIA}.csv'), encoding='utf-8-sig'), delimiter=';'):
     _hd[_r['PERIODO_REFERENCIA'][:4]] = int(_r['QTD_HIPERTENSAO_DIABETES'])
 _pdm = {}
-for _r in csv.DictReader(open(EXT('pdm_municipios_202301_202610.csv'), encoding='utf-8-sig'), delimiter=';'):
+for _r in csv.DictReader(open(EXT(f'pdm_municipios_202301_{COMPETENCIA}.csv'), encoding='utf-8-sig'), delimiter=';'):
     _pdm.setdefault(_r['PERIODO_REFERENCIA'][:7], {})[_r['UF']] = int(_r['MUNICIPIOS_COM_BENEFICIARIAS'])
-_ul = max(_pdm); _pdm = {m: _pdm[m] for m in (f'{int(_ul[:4]) - 1}{_ul[4:]}', _ul) if m in _pdm}  # último mês e o mesmo mês do ano anterior
+if not _pdm:
+    raise ValueError('A extração de dignidade menstrual municipal está vazia.')
+_ul = max(_pdm)
+_pdm = {m: _pdm[m] for m in (f'{int(_ul[:4]) - 1}{_ul[4:]}', _ul) if m in _pdm}
+_metadados_indicadores(indicadores)
+_c = collections.Counter((i['dep'], i['meta']['disp']) for i in indicadores)
+print('disponibilidade no site:', {d: {k: _c[(d, k)] for k in ('completo', 'parcial', 'sem_dados')} for d in ('DAF', 'DECIT', 'DECIS', 'DGITS')}, '| com metodologia COMAV:', sum(1 for i in indicadores if i['meta']['comav']))
 _cw = list(_ox.load_workbook(P('conitec_indicadores_dgits_20261029.xlsx'), read_only=True, data_only=True)['Resumo'].iter_rows(values_only=True))
 _ch = _cw[2]; conitec = {}
 for _r in _cw[3:14]:
     conitec[str(_r[0])] = {'nome': _r[1], 'serie': {str(_ch[k]): _r[k] for k in range(5, 20) if isinstance(_r[k], (int, float))}, 'posicao': _r[20] if isinstance(_r[20], (int, float)) else None, 'como': _r[22]}
 _fu = [r for r in _cad_rows if r['ST_FUNCIONAMENTO'] == 'S']
-cad_func = {'data': '30/11/2026', 'farmacias': len(_fu), 'municipios': len({r['CO_MUNICIPIO_IBGE'][:6] for r in _fu}), 'gov_no_cadastro': sum(1 for r in _cad_rows if r['NU_CNPJ'].zfill(14) in _gov)}
-base = {'atualizado_em': _dt.date.today().strftime('%d/%m/%Y'), 'gerado_em': _dt.date.today().strftime('%d/%m/%Y'), 'leitura_em': '13/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
+cad_func = {'data': EXTRACAO_BR, 'farmacias': len(_fu), 'municipios': len({r['CO_MUNICIPIO_IBGE'][:6] for r in _fu}), 'gov_no_cadastro': len(_mun_por_cnpj)}
+base = {'atualizado_em': PUBLICACAO_BR, 'gerado_em': date.today().strftime('%d/%m/%Y'), 'leitura_em': '13/11/2026', 'fontes': FONTES, 'uf': uf, 'regioes': REG, 'ceaf_brasil': ceaf_br, 'medicamentos': medicamentos,
         'municipios': municipios, 'qualifar': qualifar, 'cad_func': cad_func, 'pfpb_mulheres': pfpb_mulheres, 'pfpb_bf': _bf, 'pfpb_hd': _hd, 'pdm_mun': _pdm, 'conitec': conitec, 'pcdts': pcdts, 'municipios_sem_farmacia': sem, 'municipios_menor_taxa': menor, 'df_ras': df_ras, 'pfpb_mensal': pfpb_mensal, 'dgits': dg, 'cesaf': cesaf, 'cesaf_det': cesaf_det, 'aquisicoes': aquis, 'decit': decit,
         'boletim': BOL, 'indicadores': indicadores, 'mapa_uf': mapa}
 os.makedirs(os.path.dirname(OUT) or '.', exist_ok=True)
@@ -413,6 +470,6 @@ if os.path.exists(P('distancias_estrada.json')):
     for u_, d in _por.items():
         open(os.path.join(_dir, u_ + '.js'), 'w', encoding='utf-8').write('window.ROTAS=window.ROTAS||{};window.ROTAS.' + u_ + '=' + json.dumps(d, separators=(',', ':')) + ';\n')
     print('rotas por estrada:', len(_rt), 'municípios em', len(_por), 'arquivos')
-open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em ' + _dt.date.today().strftime('%d/%m/%Y') + '. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
+open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em ' + date.today().strftime('%d/%m/%Y') + '. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('ok', OUT, os.path.getsize(OUT), 'bytes | UFs', len(uf), '| medicamentos', len(medicamentos), '| indicadores', len(indicadores),
       '| conflitos CEAF', sum(1 for u in uf.values() for a in u.get('ceaf', {}).values() if a['conflito']))
