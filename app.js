@@ -908,9 +908,9 @@
     if (sub === "medicamentos") {
       const t10 = Q.meds.slice(0, 10).reduce((s2, m) => s2 + sum(m[1]), 0);
       const L = [{q: "Medicamentos de maior valor", a: `<b>${esc(titulo(Q.meds[0][0]))}</b> lidera: ${bi(sum(Q.meds[0][1]))} desde ${as[0]}.`, e: `Os 10 primeiros somam ${n(t10 / sum(Object.fromEntries(as.map((a) => [a, anoV[a]]))) * 100, 0)}% do valor de ${Q.meds.length} medicamentos.`}];
-      return `${leitura(L, {f: "aquis"}) + cardWrap(`<div class="kind"><span>20 MEDICAMENTOS COM MAIOR VALOR · ${as[0]}–${as[as.length - 1]}</span></div><div class="bh-largo">${barrasH(Q.meds.slice(0, 20).map((m) => [titulo(m[0]), sum(m[1]), `${m[3].join(", ")}${m[4] ? " · lab. oficial" : ""}${m[5] ? " · PDP" : ""}`]), bi)}</div>`)
-      }<section class="grid2">${cardWrap(`<div class="kind"><span>20 MEDICAMENTOS COM MAIOR QUANTIDADE CONTRATADA · ${as[0]}–${as[as.length - 1]}</span><span class="d">${fonteTxt("aquis")}</span></div>${barrasH(Q.meds.filter((m) => m[2] > 0).sort((x, y) => y[2] - x[2]).slice(0, 20).map((m) => [titulo(m[0]), m[2], m[3].join(", ")]), compacto)}<p class="e">Unidades farmacêuticas (comprimido, frasco, dose, unidade etc., conforme a apresentação). Medicamentos com apresentações diferentes não são comparáveis só pela quantidade.</p>`)}
-        ${cardWrap(`<div class="kind"><span>20 MEDICAMENTOS COM MAIOR PREÇO MÉDIO POR UNIDADE · ${as[0]}–${as[as.length - 1]}</span><span class="d">${fonteTxt("aquis")}</span></div>${barrasH(Q.meds.filter((m) => m[2] > 0).map((m) => [m, sum(m[1]) / m[2]]).sort((x, y) => y[1] - x[1]).slice(0, 20).map(([m, pu]) => [titulo(m[0]), pu, `${n(m[2])} unidade${m[2] > 1 ? "s" : ""} · ${bi(sum(m[1]))}`]), (v) => `R$ ${n(v, v < 100 ? 2 : 0)}`)}<p class="e">Preço médio = valor total contratado ÷ quantidade contratada do medicamento no período. É diferente do “valor unitário médio” do painel de aquisições do Superset, que é a média dos preços de cada compra.</p>`)}</section>${cardWrap(`<div class="kind"><span>TODOS OS ${Q.meds.length} MEDICAMENTOS</span></div><div id="lista-aq"></div>`)}${fonte}`;
+      return `${leitura(L, {f: "aquis"}) + cardWrap(`<div class="kind"><span>20 MEDICAMENTOS COM MAIOR VALOR · ${as[0]}–${as[as.length - 1]}</span></div><div class="bh-largo">${barrasH(Q.meds.slice(0, 20).map((m) => [titulo(m[0]), sum(m[1]), `${m[3].join(", ")}${m[4] ? " · lab. oficial" : ""}${m[5] ? " · PDP" : ""}`, hrefCompra(m[0])]), bi)}</div>`)
+      }<section class="grid2">${cardWrap(`<div class="kind"><span>20 MEDICAMENTOS COM MAIOR QUANTIDADE CONTRATADA · ${as[0]}–${as[as.length - 1]}</span><span class="d">${fonteTxt("aquis")}</span></div>${barrasH(Q.meds.filter((m) => m[2] > 0).sort((x, y) => y[2] - x[2]).slice(0, 20).map((m) => [titulo(m[0]), m[2], m[3].join(", "), hrefCompra(m[0])]), compacto)}<p class="e">Unidades farmacêuticas (comprimido, frasco, dose, unidade etc., conforme a apresentação). Medicamentos com apresentações diferentes não são comparáveis só pela quantidade.</p>`)}
+        ${cardWrap(`<div class="kind"><span>20 MEDICAMENTOS COM MAIOR PREÇO MÉDIO POR UNIDADE · ${as[0]}–${as[as.length - 1]}</span><span class="d">${fonteTxt("aquis")}</span></div>${barrasH(Q.meds.filter((m) => m[2] > 0).map((m) => [m, sum(m[1]) / m[2]]).sort((x, y) => y[1] - x[1]).slice(0, 20).map(([m, pu]) => [titulo(m[0]), pu, `${n(m[2])} unidade${m[2] > 1 ? "s" : ""} · ${bi(sum(m[1]))}`, hrefCompra(m[0])]), (v) => `R$ ${n(v, v < 100 ? 2 : 0)}`)}<p class="e">Preço médio = valor total contratado ÷ quantidade contratada do medicamento no período. É diferente do “valor unitário médio” do painel de aquisições do Superset, que é a média dos preços de cada compra.</p>`)}</section>${cardWrap(`<div class="kind"><span>TODOS OS ${Q.meds.length} MEDICAMENTOS</span></div><div id="lista-aq"></div>`)}${fonte}`;
     }
     if (sub === "fornecedores") {
       const t = sum(Object.fromEntries(as.map((a) => [a, anoV[a]]))); const [f0] = Q.forn;
@@ -933,10 +933,27 @@
     el.innerHTML = `<div class="filtro-mun"><input type="search" id="f-aq" placeholder="Filtrar medicamento comprado" aria-label="Filtrar"><button type="button" class="b2" id="csv-aq">Baixar CSV</button></div><div id="tab-aq"></div>`;
     const desenha = () => {
       const f = norm(document.getElementById("f-aq").value); const l = Q.meds.filter((m) => !f || norm(m[0]).includes(f));
-      document.getElementById("tab-aq").innerHTML = `${tabela(["Medicamento", "Unidade", ...as.map((a) => (a === "2026" ? "2026*" : a)), "Total"], l.slice(0, 300).map((m) => [esc(m[0]) + (m[5] ? ' <span class="badge b-p">PDP</span>' : ""), m[3].join(", "), ...as.map((a) => (m[1][a] ? compacto(m[1][a]) : "—")), `R$ ${compacto(sum(m[1]))}`]), as.map((_, k) => k + 2).concat([as.length + 2]))}<p class="e">${l.length} medicamentos${l.length > 300 ? " (mostrando 300; refine o filtro)" : ""}. Valores em R$.</p>`;
+      document.getElementById("tab-aq").innerHTML = `${tabela(["Medicamento", "Unidade", ...as.map((a) => (a === "2026" ? "2026*" : a)), "Total"], l.slice(0, 300).map((m) => [`<a href="${hrefCompra(m[0])}">${esc(m[0])}</a>` + (m[5] ? ' <span class="badge b-p">PDP</span>' : ""), m[3].join(", "), ...as.map((a) => (m[1][a] ? compacto(m[1][a]) : "—")), `R$ ${compacto(sum(m[1]))}`]), as.map((_, k) => k + 2).concat([as.length + 2]))}<p class="e">${l.length} medicamentos${l.length > 300 ? " (mostrando 300; refine o filtro)" : ""}. Valores em R$.</p>`;
     };
     document.getElementById("f-aq").oninput = desenha; desenha();
     document.getElementById("csv-aq").onclick = () => baixarCSV("aquisicoes_medicamentos.csv", [["Medicamento", "Unidades", ...as, "Quantidade total", "Lab. oficial", "PDP"], ...Q.meds.map((m) => [m[0], m[3].join(", "), ...as.map((a) => m[1][a] || 0), m[2], m[4], m[5]])]);
+  }
+  const hrefCompra = (nome) => `#/compra/${encodeURIComponent(nome)}`;
+  function pgCompra(nome) {
+    const Q = B.aquisicoes; const i = Q ? Q.meds.findIndex((x) => x[0] === nome) : -1;
+    if (i < 0) return pgNaoEncontrado();
+    const m = Q.meds[i], as = Q.anos, lb = (a) => (a === "2026" ? "2026*" : a), tv = sum(m[1]);
+    const comValor = as.filter((a) => m[1][a]); const [pico] = comValor.slice().sort((a, b) => m[1][b] - m[1][a]);
+    const rank = Q.meds.slice().sort((x, y) => sum(y[1]) - sum(x[1])).findIndex((x) => x[0] === nome) + 1;
+    const ceaf = (B.medicamentos || []).filter((x) => x.compra && (x.compra.itens || []).includes(nome));
+    const it = [{q: "Valor contratado", a: `<b>${reais(tv)}</b> de ${as[0]} a ${as[as.length - 1]}.`, e: `É o ${n(rank)}º de ${n(Q.meds.length)} medicamentos em valor.${pico ? ` Maior ano: ${lb(pico)}, com ${reais(m[1][pico])}.` : ""}`},
+      {q: "Quem comprou", a: m[3].length ? `<b>${m[3].map((u) => esc(UNID[u] || u)).join(", ")}</b>.` : "Unidade requisitante não informada.", e: [m[4] ? "Tem compra de laboratório oficial." : "", m[5] ? "Tem item de PDP." : ""].filter(Boolean).join(" ") || "Sem compra de laboratório oficial nem PDP."}];
+    if (m[2] > 0) it.push({q: "Quantidade e preço médio", a: `<b>${n(m[2])}</b> unidades farmacêuticas contratadas.`, e: `Preço médio de R$ ${n(tv / m[2], tv / m[2] < 100 ? 2 : 0)} por unidade (valor total ÷ quantidade).`});
+    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/aquisicoes/medicamentos">Aquisições</a> › Medicamento</div><div class="sec-kicker">AQUISIÇÕES · MEDICAMENTO</div><h1 class="titulo-pagina">${esc(titulo(nome))}</h1>
+      ${leitura(it, {f: "aquis"})}
+      <section class="grid2">${cardWrap(`<div class="kind"><span>VALOR CONTRATADO POR ANO</span><span class="d">${fonteTxt("aquis")}</span></div>${barras(as.map((a) => [lb(a), m[1][a] || 0]), {fmt: reais, eixo: (v) => (v ? reais(v) : "0")})}`)}
+      ${cardWrap(`<div class="kind"><span>TABELA</span></div>${tabela(["Ano", "Valor contratado"], as.map((a) => [lb(a), m[1][a] ? reais(m[1][a]) : "—"]).concat([["<b>Total</b>", `<b>${reais(tv)}</b>`]]), [1])}${ceaf.length ? `<div class="sec-kicker" style="margin-top:12px">NO CEAF</div>${tabela(["Medicamento", "Usuários 2025"], ceaf.map((x) => [`<a href="#/medicamento/${x.codigo}">${esc(x.nome)}</a>`, n(x.serie["2025"])]), [1])}` : ""}`)}</section>
+      <p class="e">Fonte: ${fonteTxt("aquis")}. Valores por ano de assinatura do contrato (não é execução financeira). 2026 parcial.</p>`;
   }
   function leituraDep(dep) {
     if (dep === "DECIT") {
@@ -1633,7 +1650,7 @@
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
-    const chave = parts[0] === "dep" ? `dep/${(parts[1] || "").toUpperCase()}` : ["pcdt", "medicamento", "medicamentos", "condicao", "cesaf"].includes(parts[0]) ? "dep/DAF" : parts[0] || "";
+    const chave = parts[0] === "dep" ? `dep/${(parts[1] || "").toUpperCase()}` : ["pcdt", "medicamento", "medicamentos", "condicao", "cesaf", "compra"].includes(parts[0]) ? "dep/DAF" : parts[0] || "";
     document.querySelectorAll("#abas a").forEach((a) => a.classList.toggle("on", a.dataset.aba === chave));
     if (!parts.length) pgInicio();
     else if (parts[0] === "busca") pgBusca(q.get("q") || "", q.get("tipo") || "Tudo");
@@ -1643,6 +1660,7 @@
       if (parts[1]) pgMedicamento(parts[1]); else pgListaMeds();
     } else if (parts[0] === "medicamentos") pgListaMeds();
     else if (parts[0] === "municipio") pgMunicipio(parts[1]);
+    else if (parts[0] === "compra") pgCompra(parts[1]);
     else if (parts[0] === "dep") {
       if ((parts[1] || "").toUpperCase() === "DAF") pgDAF(parts[2], parts[3]); else pgDep((parts[1] || "").toUpperCase());
     } else if (parts[0] === "pcdt") {
