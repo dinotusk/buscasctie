@@ -320,12 +320,12 @@ PER = {
  'municipios_uf': ('Posição em 02/10/2026.', 'municípios', 'UF'),
  'farmacias': ('Posição em 02/10/2026 (lista); série anual 2022 a 2026 (DBDMPOPFARMA; 2026 = jan–out).', 'farmácias', 'Brasil, UF e município'),
  'farmacias_municipio': ('Posição em 02/10/2026.', 'farmácias', 'Município'),
- 'ceaf': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
- 'ceaf_medicamento': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
- 'ceaf_med_uf': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf': ('Anos completos 2023 a 2025; 2026: janeiro a setembro (extração de 30/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf_medicamento': ('Anos completos 2023 a 2025; 2026: janeiro a setembro (extração de 30/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
+ 'ceaf_med_uf': ('Anos completos 2023 a 2025; 2026: janeiro a setembro (extração de 30/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
  'ceaf_pcdt': ('Anos completos 2020 a 2025; 2026 parcial, mês de corte não identificado (arquivo de 22/09/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
- 'ceaf_pcdt_uf': ('UF: 2023 a 2025 completos; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
- 'ceaf_pcdt_med': ('Anos completos 2023 a 2025; 2026: janeiro a agosto completos e setembro parcial (extração de 03/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
+ 'ceaf_pcdt_uf': ('UF: 2023 a 2025 completos; 2026 parcial (arquivo DAF de 22/09/2026).', 'usuários (pessoas distintas no ano)', 'Brasil e UF'),
+ 'ceaf_pcdt_med': ('Anos completos 2023 a 2025; 2026: janeiro a setembro (extração de 30/11/2026).', 'usuários (pessoas distintas no ano)', 'Brasil'),
  'cesaf': ('3º trimestre de 2026 (julho a setembro). Não há outro período para comparação.', 'tratamentos enviados', 'Brasil e UF'),
  'decit': ('Meta anual; realizado acumulado até outubro/2026. Anos anteriores: 2024 e 2025.', 'conforme a meta', 'Brasil'),
  'dgits': ('Anos completos 2022 a 2025.', 'quantidade no ano', 'Brasil'),
@@ -333,9 +333,9 @@ PER = {
 }
 def _per(d):
     d = d or ''
-    if d == 'pfpb_bf': return ('Competência set/2026; ano 2026 de janeiro a setembro; acumulado desde 07/06/2023.', 'pessoas (CPFs distintos no período)', 'Brasil')
-    if d == 'pfpb_hd': return ('Anos completos 2023 a 2025; 2026: janeiro a outubro (extração de 03/11/2026).', 'pessoas (CPFs distintos no ano)', 'Brasil')
-    if d == 'pdm_mun': return ('Competências set/2025 e set/2026.', '% de municípios da UF', 'UF')
+    if d == 'pfpb_bf': return ('Competência out/2026; ano 2026 de janeiro a outubro; acumulado desde 07/06/2023.', 'pessoas (CPFs distintos no período)', 'Brasil')
+    if d == 'pfpb_hd': return ('Anos completos 2023 a 2025; 2026: janeiro a outubro (extração de 30/11/2026).', 'pessoas (CPFs distintos no ano)', 'Brasil')
+    if d == 'pdm_mun': return ('Competências out/2025 e out/2026.', '% de municípios da UF', 'UF')
     if d.startswith('conitec:'): return (('Posição em 29/10/2026 (sem histórico).' if d != 'conitec:1' else 'Anos 2012 a 2025 completos; 2026 até 29/10/2026.'), 'documentos', 'Brasil')
     if d == 'qualifar': return ('Habilitações de 2012 a 2019 (última em 19/12/2019); acumulado.', 'municípios habilitados', 'Brasil e UF')
     for k in ('pfpb_pessoas', 'absorventes', 'municipios_regiao', 'municipios_uf', 'municipios', 'farmacias_municipio', 'farmacias', 'ceaf_medicamento', 'ceaf_med_uf', 'ceaf_pcdt_med', 'ceaf_pcdt_uf', 'ceaf_pcdt'):

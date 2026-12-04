@@ -705,3 +705,8 @@ body>header,body>footer{flex-shrink:0}
 .gb-con{stroke:#c2850c;stroke-width:1.5;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
 .gb-con-l{position:absolute;transform:translateX(-50%);font-size:13px;font-weight:700;color:#7a5600;background:#fff;padding:0 4px;border-radius:4px;white-space:nowrap}
 .tbl td:first-child a.quebra{white-space:normal}
+
+/* resumo mensal do boletim (página inicial) */
+.resumo-mes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:10px 0}
+.resumo-mes div{font-size:14px;color:#333;line-height:1.35}
+.resumo-mes b{display:block;font-family:Rawline,Raleway,sans-serif;font-size:22px;font-weight:800;color:#071d41;margin-bottom:2px}

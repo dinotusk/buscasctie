@@ -633,14 +633,15 @@
     const cg = pct(B.ceaf_brasil["2025"].total, B.ceaf_brasil["2023"].total);
     const kpi = (t, v, sub, href, f, ref) => `<a class="kpi kpi-g" href="${href}"><div class="k">${t}</div><div class="v">${v}</div><div class="s">${sub}</div>${rodape(f, ref)}</a>`;
     const [semGrande] = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
-    const nSit = (st) => B.indicadores.filter((i) => i.situacao === st).length;
+    const nSit = (st) => B.indicadores.filter((i) => i.situacao === st).length; const RM = B.boletim.resumo_mes;
     main.innerHTML = `<div class="faixa-visao"><div class="sec-kicker">VISÃO ESTRATÉGICA</div><h1 class="titulo-pagina">SCTIE · resultados, evolução e alcance territorial</h1>
       <p class="sub">${B.indicadores.length} indicadores cadastrados · 4 departamentos · ${nSit("com_dados") + nSit("parcial")} com dados e ${nSit("sem_dados")} sem dados disponíveis no Painel. Cada resultado mostra o seu período de referência.</p><div class="acts" style="margin:14px 0 18px"><a class="b2" href="#/uf/BR">Brasil: comparar os 27 estados</a></div></div>
       <section class="kpis kpis-4">
         ${kpi("Pessoas atendidas pelo Farmácia Popular", n(ult[1]), "pessoas distintas no mês", "#/indicador/SCTIE-102", "oracle", mesTxt(ult[0]))}
         ${kpi("Pessoas atendidas pelo PFPB · acumulado no ano", n(br.pessoas[4]), "pessoas distintas no período", "#/indicador/SCTIE-102", "boletim", PER_BOL)}
         ${kpi("Usuários atendidos no CEAF", n(B.ceaf_brasil["2026"].total), "janeiro a setembro", "#/indicador/SCTIE-033", "dbdmbnafar", "2026")}
-        ${kpi("Farmácias participantes do Farmácia Popular", n(27538), "conforme a lista oficial do gov.br", "#/indicador/SCTIE-114", "lista", "lista de 02/10/2026")}</section>
+        ${kpi("Farmácias participantes do Farmácia Popular", n(27538), `conforme a lista oficial do gov.br${RM ? ` · ativas em ${RM.mes}: ${n(RM.farmacias_ativas)} (boletim)` : ""}`, "#/indicador/SCTIE-114", "lista", "lista de 02/10/2026")}</section>
+      ${RM ? cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · RESUMO DE ${RM.mes.toUpperCase()}</span><span class="d">${fonteTxt("boletim")}</span></div><div class="resumo-mes"><div><b>${n(RM.pessoas)}</b>pessoas atendidas no mês</div><div><b>${sinal(RM.variacao_ano_anterior, 2)}</b>em relação ao mesmo mês de 2025</div><div><b>R$ ${n(RM.repasse / 1e6, 1)} mi</b>de repasse no mês</div><div><b>R$ ${n(RM.valor_medio, 2)}</b>de valor médio por pessoa atendida</div><div><b>${n(RM.farmacias_ativas)}</b>farmácias participantes ativas</div><div><b>${n(RM.municipios)}</b>municípios atendidos</div><div><b>${n(RM.cobertura_pop, 2)}%</b>da população brasileira nesses municípios</div></div><p class="e">Números do Boletim Informativo do Farmácia Popular. Farmácias ativas são as participantes que atenderam no período; o total de farmácias participantes é maior (${n(27538)}).</p>${rodape("boletim", RM.mes.replace(/^(\w{3})\w*\//, "$1/"))}`) : ""}
       <p class="refs"><b>Referências:</b> PFPB mensal: ${mesTxt(ult[0])}, ${fonteTxt("oracle")}; acumulado anual: ${PER_BOL}, ${fonteTxt("boletim")}. O acumulado do ano conta cada pessoa uma vez; por isso é menor que a soma dos meses. CEAF: 2026 parcial. Rede participante: posição em 02/10/2026 (Portaria GM/MS nº 12.091/2026).</p>
       <h2 class="leitura-tit" style="margin-top:22px">Principais achados</h2>
       ${cardsDep([
