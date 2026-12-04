@@ -1079,6 +1079,145 @@
   document.addEventListener("change", (ev) => {
     if (ev.target.id === "f-ind-uf") desenhaIndUF();
   });
+  // ---------- Previsões: estimativas estatísticas, nunca dado oficial ----------
+  // Resolve o sistema linear A x = b (eliminação de Gauss com pivô parcial).
+  function resolveLin(A, b) {
+    const k = b.length; const M = A.map((l, i) => [...l, b[i]]);
+    for (let c = 0; c < k; c++) {
+      let pv = c;
+      for (let r = c + 1; r < k; r++) {
+        if (Math.abs(M[r][c]) > Math.abs(M[pv][c])) pv = r;
+      }
+      [M[c], M[pv]] = [M[pv], M[c]];
+      for (let r = 0; r < k; r++) {
+        if (r === c) continue;
+        const f = M[r][c] / M[c][c];
+        for (let j = c; j <= k; j++) M[r][j] -= f * M[c][j];
+      }
+    }
+    return M.map((l, i) => l[k] / l[i]);
+  }
+  // Holt-Winters aditivo com tendência amortecida (sazonalidade de 12 meses).
+  function holtWinters(y, h, [a, b, g, phi]) {
+    const m = 12; const media = (l) => l.reduce((s2, v) => s2 + v, 0) / l.length;
+    let nv = media(y.slice(0, m)), tend = (media(y.slice(m, 2 * m)) - nv) / m, sse = 0; const sz = y.slice(0, m).map((v) => v - nv);
+    for (let i = m; i < y.length; i++) {
+      const prev = nv + phi * tend + sz[i % m]; sse += (y[i] - prev) ** 2;
+      const nv0 = nv; nv = a * (y[i] - sz[i % m]) + (1 - a) * (nv + phi * tend); tend = b * (nv - nv0) + (1 - b) * phi * tend; sz[i % m] = g * (y[i] - nv) + (1 - g) * sz[i % m];
+    }
+    const prev = []; let d = 0;
+    for (let k = 1; k <= h; k++) {
+      d += phi ** k; prev.push(nv + d * tend + sz[(y.length + k - 1) % m]);
+    }
+    return {sse, prev};
+  }
+  function prevHW(y, h) {
+    const G = [0.1, 0.3, 0.5, 0.7, 0.9]; let melhor = null;
+    G.forEach((a) => G.forEach((b) => G.forEach((g) => [0.8, 0.9, 0.98].forEach((phi) => {
+      const r = holtWinters(y, h, [a, b, g, phi]); if (!melhor || r.sse < melhor.sse) melhor = r;
+    }))));
+    return melhor.prev;
+  }
+  // Aprendizado de máquina: regressão ridge com tendência, mês do ano e os valores de 1 e 12 meses antes.
+  function prevRidge(y, h, mes0) {
+    const E = 1e6; const z = y.map((v) => v / E); const L = 0.5;
+    const feat = (i, sr) => {
+      const x = [1, i / 48, sr[i - 1], sr[i - 12]]; const mi = (mes0 + i) % 12;
+      for (let k = 1; k < 12; k++) x.push(mi === k ? 1 : 0);
+      return x;
+    };
+    const X = [], Y = [];
+    for (let i = 12; i < z.length; i++) {
+      X.push(feat(i, z)); Y.push(z[i]);
+    }
+    const p2 = X[0].length; const A = Array.from({length: p2}, (_, r) => Array.from({length: p2}, (__, c) => X.reduce((s2, x) => s2 + x[r] * x[c], 0) + (r === c && r ? L : 0)));
+    const w = resolveLin(A, Array.from({length: p2}, (_, r) => X.reduce((s2, x, i) => s2 + x[r] * Y[i], 0)));
+    const sr = z.slice();
+    for (let k = 0; k < h; k++) {
+      const x = feat(sr.length, sr); sr.push(x.reduce((s2, v, j) => s2 + v * w[j], 0));
+    }
+    return sr.slice(z.length).map((v) => v * E);
+  }
+  // Base de comparação: mesmo mês do ano anterior, corrigido pelo crescimento dos últimos 3 meses.
+  function prevIngenuo(y, h) {
+    const k = y.length; const soma = (l) => l.reduce((s2, v) => s2 + v, 0); const g = soma(y.slice(k - 3)) / soma(y.slice(k - 15, k - 12));
+    return Array.from({length: h}, (_, j) => y[k - 12 + (j % 12)] * g);
+  }
+  const MODELOS = {
+    hw: {nome: "Holt-Winters (estatística)", txt: "Separa nível, tendência e o padrão de cada mês do ano, dando mais peso aos meses recentes.", f: (y, h) => prevHW(y, h)},
+    ml: {nome: "Regressão ridge (aprendizado de máquina)", txt: "Aprende com o histórico a relação entre cada mês, o mês anterior, o mesmo mês do ano anterior e a tendência.", f: (y, h, m0) => prevRidge(y, h, m0)},
+    sn: {nome: "Mesmo mês do ano anterior (referência)", txt: "Repete o mesmo mês do ano anterior, corrigido pelo crescimento recente. Serve de régua: um modelo só vale se errar menos que ele.", f: (y, h) => prevIngenuo(y, h)}
+  };
+  let PREV_CACHE = null;
+  function calculaPrevisao() {
+    if (PREV_CACHE) return PREV_CACHE;
+    const pm = B.pfpb_mensal; const y = pm.map((x) => x[1]), rot = pm.map((x) => x[0]); const H = 6, k = y.length; const mes0 = +rot[0].slice(5) - 1;
+    // teste com o passado: prevê os últimos 12 meses como se ainda não existissem e mede o erro
+    const err = {}; Object.keys(MODELOS).forEach((m) => (err[m] = Array.from({length: H}, () => [])));
+    for (let o = k - 12; o < k; o++) {
+      const hh = Math.min(H, k - o);
+      Object.entries(MODELOS).forEach(([m, M]) => M.f(y.slice(0, o), hh, mes0).forEach((v, j) => err[m][j].push((y[o + j] - v) / y[o + j])));
+    }
+    const mape = Object.fromEntries(Object.keys(MODELOS).map((m) => {
+      const t = err[m].flat(); return [m, t.reduce((s2, e) => s2 + Math.abs(e), 0) / t.length * 100];
+    }));
+    const [melhor] = Object.keys(MODELOS).filter((m) => m !== "sn").sort((a, b) => mape[a] - mape[b]);
+    const prev = MODELOS[melhor].f(y, H, mes0);
+    let dp = 0; const faixa = prev.map((v, j) => {
+      const e = err[melhor][j]; dp = Math.max(dp, Math.sqrt(e.reduce((s2, x) => s2 + x * x, 0) / e.length));
+      return {v, b80: [v * (1 - 1.28 * dp), v * (1 + 1.28 * dp)], b95: [v * (1 - 1.96 * dp), v * (1 + 1.96 * dp)]};
+    });
+    const [ua, um] = rot[k - 1].split("-").map(Number); const rotF = prev.map((_, j) => {
+      const t = um - 1 + j + 1; return `${ua + Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`;
+    });
+    PREV_CACHE = {y, rot, prev: faixa, rotF, mape, melhor, todas: Object.fromEntries(Object.keys(MODELOS).map((m) => [m, MODELOS[m].f(y, H, mes0)]))};
+    return PREV_CACHE;
+  }
+  function graficoPrevisao(P) {
+    const W = 560, H = 250, pl = 52, pr = 14, pt = 14, pb = 34; const hist = P.y.slice(-24), rh = P.rot.slice(-24); const tot = hist.length + P.prev.length;
+    const [top, passo] = escala(Math.max(...hist, ...P.prev.map((x) => x.b95[1])), 4);
+    const X = (i) => pl + i * (W - pl - pr) / (tot - 1), Y = (v) => pt + (H - pt - pb) * (1 - v / top); const i0 = hist.length - 1;
+    let g = "";
+    for (let v = 0; v <= top + 1e-9; v += passo) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v ? "#e6e6e6" : "#888"}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" class="eixo-y">${compacto(v)}</text>`;
+    const rots = [...rh, ...P.rotF]; const xs = rots.map((r, i) => (i % 3 === 0 ? `<text x="${X(i)}" y="${H - 16}" text-anchor="middle" class="eixo">${mesTxt(r).replace("/20", "/")}</text>` : "")).join("");
+    const faixa = (q) => `M${X(i0)},${Y(hist[i0])} ${P.prev.map((x, j) => `L${X(i0 + 1 + j)},${Y(x[q][1])}`).join(" ")} ${P.prev.map((x, j) => `L${X(i0 + P.prev.length - j)},${Y(P.prev[P.prev.length - 1 - j][q][0])}`).join(" ")} Z`;
+    const linH = hist.map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(" "); const linP = `M${X(i0)},${Y(hist[i0])} ${P.prev.map((x, j) => `L${X(i0 + 1 + j)},${Y(x.v)}`).join(" ")}`;
+    return `<table class="sr-only"><caption>Histórico e previsão</caption><tr><th scope="col">Mês</th><th scope="col">Valor</th><th scope="col">Tipo</th></tr>${rh.map((r, i) => `<tr><th scope="row">${mesTxt(r)}</th><td>${n(hist[i])}</td><td>registrado</td></tr>`).join("")}${P.rotF.map((r, j) => `<tr><th scope="row">${mesTxt(r)}</th><td>${n(P.prev[j].v)}</td><td>previsão</td></tr>`).join("")}</table>
+      <div aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}
+        <rect x="${X(i0)}" y="${pt}" width="${X(tot - 1) - X(i0)}" height="${H - pt - pb}" fill="#fff5c2" opacity=".55"/>
+        <path d="${faixa("b95")}" fill="#c2850c" opacity=".16"/><path d="${faixa("b80")}" fill="#c2850c" opacity=".26"/>
+        <path d="${linH}" fill="none" stroke="#071d41" stroke-width="2.5" stroke-linejoin="round"/><path d="${linP}" fill="none" stroke="#c2850c" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <line x1="${X(i0)}" x2="${X(i0)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/><text x="${X(i0) + 4}" y="${pt + 12}" class="eixo" style="font-weight:700;fill:#7a5600">PREVISÃO</text>
+      </svg><p class="e" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:4px"><span><b style="color:#071d41">———</b> registrado</span><span><b style="color:#c2850c">- - -</b> previsto</span><span><b style="color:#c2850c;opacity:.6">███</b> faixa provável (80% e 95%)</span></p></div>`;
+  }
+  function pgPrevisoes() {
+    filtros(null, "");
+    const P = calculaPrevisao(); const M = MODELOS[P.melhor]; const ult = P.rot[P.rot.length - 1]; const fim = P.rotF[P.rotF.length - 1];
+    const d = B.decit; const proj = ["4.02", "4.03"].map((kk) => {
+      const x = d[kk]["2026"]; const pj = x.realizado / 10 * 12; return {kk, nome: DECNOME[kk] || d[kk].indicador, meta: x.previsto, real: x.realizado, pj};
+    });
+    const aviso = `<div class="card" style="border-left:6px solid #c2850c;margin-bottom:16px"><div class="kind"><span style="color:#7a5600">ESTIMATIVAS, NÃO SÃO DADOS OFICIAIS</span></div>
+      <p style="margin:6px 0 0;font-size:16px;line-height:1.5">Os números desta aba são <b>previsões calculadas por modelos estatísticos e de aprendizado de máquina</b> a partir do histórico. Eles <b>não são resultados registrados, não são metas e não substituem os dados oficiais</b>. Servem para planejamento e mudam a cada nova carga de dados. Mudanças de política, de regras do programa ou de orçamento não são previstas pelos modelos.</p></div>`;
+    const it = [{f: "oracle", ref: `previsão de ${mesTxt(P.rotF[0])} a ${mesTxt(fim)}`, q: "Farmácia Popular: pessoas atendidas nos próximos meses (previsão)", a: `Previsão de <b>${n(P.prev[0].v)}</b> pessoas em ${mesTxt(P.rotF[0])} e <b>${n(P.prev[P.prev.length - 1].v)}</b> em ${mesTxt(fim)}.`,
+      e: `Faixa provável (80%) em ${mesTxt(fim)}: de ${n(P.prev[P.prev.length - 1].b80[0])} a ${n(P.prev[P.prev.length - 1].b80[1])}. Último mês registrado: ${n(P.y[P.y.length - 1])} em ${mesTxt(ult)}.`, w: "Previsão, não dado oficial."},
+    {f: "oracle", q: "Quanto o modelo costuma errar", a: `Em média <b>${n(P.mape[P.melhor], 1)}%</b>, testando com os últimos 12 meses.`, e: `Modelo escolhido: ${esc(M.nome)}. A referência (mesmo mês do ano anterior) erra ${n(P.mape.sn, 1)}%.`},
+    ...proj.map((o) => ({f: "siplam", ref: "projeção para dez/2026", q: `DECIT ${o.kk}: projeção para o fim de 2026`, a: o.real >= o.meta ? `Meta já cumprida: <b>${n(o.real)}</b> de ${n(o.meta)}.` : `No ritmo atual, chegaria a <b>${n(o.pj, 0)}</b> em dezembro, ${o.pj >= o.meta ? "acima" : "abaixo"} da meta de ${n(o.meta)}.`,
+      e: `${n(o.real)} realizados até outubro. Projeção simples: mantém o ritmo médio de janeiro a outubro.`, w: o.real >= o.meta ? "" : "Projeção, não resultado."}))];
+    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Previsões</div><div class="sec-kicker">PREVISÕES · ESTIMATIVAS PARA PLANEJAMENTO</div><h1 class="titulo-pagina">Previsões</h1>
+      <p class="sub">O que os dados indicam para os próximos meses, com a margem de erro de cada estimativa.</p>${aviso}
+      ${leitura(it)}
+      <section class="grid2">
+        ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS POR MÊS · REGISTRADO E PREVISTO</span><span class="d">${fonteTxt("oracle")}</span></div>${graficoPrevisao(P)}`, "span2")}
+        ${cardWrap(`<div class="kind"><span>PREVISÃO MÊS A MÊS</span><span class="d">estimativa, não dado oficial</span></div>${tabela(["Mês", "Previsto", "Faixa provável 80%", "Faixa ampla 95%", "Mesmo mês do ano anterior (registrado)"], P.rotF.map((r, j) => {
+    const ant = P.rot.indexOf(`${+r.slice(0, 4) - 1}${r.slice(4)}`); return [`${mesTxt(r)} <span class="badge b-p">previsão</span>`, `<b>${n(P.prev[j].v)}</b>`, `${n(P.prev[j].b80[0])} a ${n(P.prev[j].b80[1])}`, `${n(P.prev[j].b95[0])} a ${n(P.prev[j].b95[1])}`, ant >= 0 ? n(P.y[ant]) : "—"];
+  }), [1, 4])}<p class="e">A faixa de 80% quer dizer: em 8 de cada 10 vezes, o valor real deve cair dentro dela. Quanto mais distante o mês, maior a faixa.</p>`, "span2")}
+        ${cardWrap(`<div class="kind"><span>COMO FOI CALCULADO</span></div>${tabela(["Modelo", "Como funciona", "Erro médio no teste"], Object.entries(MODELOS).map(([m, x]) => [`${esc(x.nome)}${m === P.melhor ? ' <span class="badge b-ok">escolhido</span>' : ""}`, `<small>${esc(x.txt)}</small>`, `${n(P.mape[m], 1)}%`]), [2])}
+          <p class="e">Teste: para cada um dos últimos 12 meses, o modelo previu de 1 a 6 meses à frente usando só os dados anteriores, e o erro foi comparado com o valor registrado. O modelo com menor erro é o usado nesta página. Histórico: ${mesTxt(P.rot[0])} a ${mesTxt(ult)} (${P.y.length} meses).</p>`)}
+        ${cardWrap(`<div class="kind"><span>O QUE NÃO FOI PREVISTO, E POR QUÊ</span></div><p class="e" style="font-size:15px;line-height:1.55">CEAF, aquisições e outras séries do Painel têm só 4 ou 5 anos de histórico anual. Com tão poucos pontos, qualquer previsão teria margem de erro grande demais para ajudar no planejamento. Elas entram aqui quando houver série mensal.</p>`)}
+        ${cardWrap(`<div class="kind"><span>DECIT · METAS 2026 · PROJEÇÃO PARA DEZEMBRO</span><span class="d">${fonteTxt("siplam")}</span></div>${tabela(["Indicador", "Meta 2026", "Realizado até out", "Projeção para dez", "Situação"], proj.map((o) => [`<b>${o.kk}</b> · ${esc(o.nome)}`, n(o.meta), n(o.real), `${n(o.pj, 0)} <span class="badge b-p">projeção</span>`, o.real >= o.meta ? '<span class="badge b-ok">já cumprida</span>' : o.pj >= o.meta ? "deve cumprir" : '<span class="badge b-no">risco de não cumprir</span>']), [1, 2, 3])}
+          <p class="e">Projeção pelo ritmo médio mensal de janeiro a outubro (realizado ÷ 10 × 12). A 4.01 é um percentual e não entra nesta conta.</p>`, "span2")}
+      </section>`;
+  }
   // ---------- Brasil: a mesma leitura da página do estado, para o país inteiro ----------
   const NOME_CURTO = {pfpb: "Farmácia Popular", ceaf: "CEAF", farm: "Farmácias", mun: "Municípios", abs: "Absorventes"};
   const fmtMet = (k, v) => (k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d));
@@ -1716,6 +1855,7 @@
     } else if (parts[0] === "medicamentos") pgListaMeds();
     else if (parts[0] === "municipio") pgMunicipio(parts[1]);
     else if (parts[0] === "compra") pgCompra(parts[1]);
+    else if (parts[0] === "previsoes") pgPrevisoes();
     else if (parts[0] === "dep") {
       if ((parts[1] || "").toUpperCase() === "DAF") pgDAF(parts[2], parts[3]); else pgDep((parts[1] || "").toUpperCase());
     } else if (parts[0] === "pcdt") {
