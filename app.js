@@ -1767,10 +1767,16 @@ ${comoLer}${sumario}
 
   function pgMunicipio(c) {
     const m = MUN.find((x) => x.ibge === c); if (!m) return pgNaoEncontrado(); filtros(null, "");
-    if (!(window.ROTAS && window.ROTAS[m.uf]) && !pgMunicipio[`tentou${m.uf}`]) {
-      pgMunicipio[`tentou${m.uf}`] = 1; const sc = document.createElement("script"); sc.src = `data/rotas/${m.uf}.js?v=${(document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "")}`; sc.onload = sc.onerror = () => {
-        if (location.hash.includes(c)) pgMunicipio(c);
-      }; document.head.appendChild(sc); main.innerHTML = '<p class="e">Carregando…</p>'; return;
+    // rotas por estrada e lista de farmácias do estado: carregadas uma vez por UF
+    const faltam = [["ROTAS", "rotas"], ["FARM", "farm"]].filter(([g, d]) => !(window[g] && window[g][m.uf]) && !pgMunicipio[`tentou${d}${m.uf}`]);
+    if (faltam.length) {
+      let resta = faltam.length; const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "";
+      faltam.forEach(([, d]) => {
+        pgMunicipio[`tentou${d}${m.uf}`] = 1; const sc = document.createElement("script"); sc.src = `data/${d}/${m.uf}.js?v=${v}`; sc.onload = sc.onerror = () => {
+          resta -= 1; if (!resta && location.hash.includes(c)) pgMunicipio(c);
+        }; document.head.appendChild(sc);
+      });
+      main.innerHTML = '<p class="e">Carregando…</p>'; return;
     }
     const RT = ((window.ROTAS || {})[m.uf] || {})[c] || null; const SEM_CALCULO = "sem cálculo"; const rota = (x) => (RT && x.ibge in RT ? RT[x.ibge] : SEM_CALCULO);
     const U = B.uf[m.uf]; const doUF = MUN.filter((x) => x.uf === m.uf).sort((a, b) => b.farm - a.farm);
@@ -1814,8 +1820,125 @@ ${comoLer}${sumario}
         ${cardWrap(m.uf === "DF" ? `<div class="kind"><span>DF · FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA (CADASTRO DE 13/11/2026)</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["Região Administrativa", "Farmácias em funcionamento (cadastro)"], Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [esc(titulo(r)), n(v)]), [1])}</details>` : `<div class="kind"><span>${esc(m.nome.toUpperCase())} NO MAPA DE ${esc(U.nome.toUpperCase())} · CONTORNO ESCURO</span><span class="d">${fonteTxt("lista")}</span></div><div id="mapa-mun"></div>`)}
         ${cardWrap(`<div class="kind"><span>MUNICÍPIOS DO ENTORNO</span><span class="d">${RT ? "distância por estrada · OpenStreetMap" : "sedes mais próximas"}</span></div>${tabela(["Município", RT ? "De carro" : "População", "Farmácias"], tabPerto, [1, 2])}<p class="e">${RT ? "Distância e tempo de carro entre as sedes, pela malha viária do OpenStreetMap (OpenRouteService). " : "Em ordem de proximidade das sedes. "}${semUF ? `<a class="lk" href="#/uf/${m.uf}">Ver os ${semUF} municípios sem farmácia de ${esc(U.nome)}</a>` : ""}</p>`)}
       </section>`;
+    const FL = ((window.FARM || {})[m.uf] || {})[c] || [];
+    if (FL.length && !nulo(m.lat)) {
+      main.insertAdjacentHTML("beforeend", `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES EM ${esc(m.nome.toUpperCase())} · MAPA DA CIDADE</span><span class="d">${fonteTxt("lista")}</span></div>
+        <div class="cidade-wrap"><div class="mapa-cidade" id="mapa-cidade" role="region" aria-label="Mapa das ruas de ${esc(m.nome)}"></div>
+        <div class="lista-farm"><div class="lista-farm-topo"><b>${n(FL.length)} farmácia${FL.length > 1 ? "s" : ""}</b>${FL.length <= LIMITE_PINOS ? '<button type="button" class="b1" id="farm-todas">Mostrar todas no mapa</button>' : ""}</div>
+          ${FL.length > 8 ? `<input type="search" id="farm-filtro" class="farm-filtro" placeholder="Filtrar por nome, rua ou bairro" aria-label="Filtrar farmácias">` : ""}
+          <p class="e farm-status" id="farm-status" aria-live="polite"></p>
+          <ol id="farm-lista">${FL.map((f, i) => `<li data-t="${esc(norm(f.join(" ")))}"><b>${esc(f[0])}</b><span>${esc(f[1])}${f[2] ? ` · ${esc(f[2])}` : ""}</span><span class="farm-acts"><button type="button" class="b2 ver-farm" data-i="${i}">Ver no mapa</button><a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(`${f[1]}, ${m.nome}, ${m.uf}`)}" target="_blank" rel="noopener">Abrir no OpenStreetMap</a></span></li>`).join("")}</ol></div></div>
+        <p class="e">Lista de farmácias participantes publicada pelo Ministério (02/10/2026): nome, endereço e bairro. O alfinete é colocado pelo endereço, com o serviço de busca do OpenStreetMap; quando a rua não é encontrada, o ponto fica no bairro ou no centro da cidade e isso aparece escrito. Mapa: © colaboradores do OpenStreetMap.</p>`, "span2")}</section>`);
+      mapaCidade(m, FL);
+    }
     if (document.getElementById("mapa-mun")) mapaMun(document.getElementById("mapa-mun"), m.uf, c);
     if (document.getElementById("mapa-df")) mapaDF(document.getElementById("mapa-df"));
+  }
+  // ---------- mapa da cidade com as farmácias (Leaflet + OpenStreetMap) ----------
+  const LIMITE_PINOS = 30;
+  function carregaLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (carregaLeaflet.p) return carregaLeaflet.p;
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+    carregaLeaflet.p = new Promise((ok, erro) => {
+      const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc);
+    });
+    return carregaLeaflet.p;
+  }
+  // Abreviações da lista do site, por extenso, para a busca de endereço achar a rua.
+  const ABREV = {AVE: "Avenida", AV: "Avenida", PRA: "Praça", PCA: "Praça", ROD: "Rodovia", TRV: "Travessa", TV: "Travessa", AL: "Alameda", EST: "Estrada", R: "Rua", ESTR: "Estrada", LGO: "Largo", QD: "Quadra"};
+  function ruaPorExtenso(end) {
+    const [rua, num] = String(end).split(/,\s*/); const p0 = rua.split(" "); const ab = ABREV[p0[0].replace(".", "").toUpperCase()];
+    const r = (ab ? [ab, ...p0.slice(1)] : p0).join(" "); return /^\d+$/.test((num || "").trim()) ? `${num.trim()} ${r}` : r;
+  }
+  function lerCache(k) {
+    try {
+      return JSON.parse(localStorage.getItem(k) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+  function gravaCache(k, v) {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (e) {
+      // sem armazenamento local: só não guarda
+    }
+  }
+  let ultimaBusca = 0;
+  async function buscaNominatim(params) {
+    const espera = ultimaBusca + 1100 - Date.now(); if (espera > 0) await new Promise((ok) => setTimeout(ok, espera));
+    ultimaBusca = Date.now();
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&${new URLSearchParams(params)}`, {headers: {"Accept-Language": "pt-BR"}});
+    if (!r.ok) throw new Error("busca indisponível"); const j = await r.json(); return j[0] ? [+j[0].lat, +j[0].lon] : null;
+  }
+  // Endereço -> coordenada: rua, depois bairro, depois centro da cidade. Guarda o resultado no navegador.
+  async function localiza(f, m) {
+    const k = `geo1|${m.ibge}|${f[1]}|${f[2]}`; const c0 = lerCache(k); if (c0) return c0;
+    const UFN = B.uf[m.uf].nome; let res = null;
+    const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: m.nome, state: UFN});
+    if (pt) res = {ll: pt, prec: "rua"};
+    if (!res && f[2]) {
+      const pb = await buscaNominatim({q: `${f[2]}, ${m.nome}, ${UFN}`}); if (pb) res = {ll: pb, prec: "bairro"};
+    }
+    if (!res) res = {ll: [m.lat, m.lon], prec: "cidade"};
+    gravaCache(k, res); return res;
+  }
+  async function mapaCidade(m, FL) {
+    const el = document.getElementById("mapa-cidade"); const st = document.getElementById("farm-status");
+    try {
+      await carregaLeaflet();
+    } catch (e) {
+      el.innerHTML = '<p class="e" style="padding:16px">Não foi possível carregar o mapa agora. A lista ao lado continua válida.</p>'; return;
+    }
+    if (!document.body.contains(el)) return;
+    const mp = window.L.map(el, {scrollWheelZoom: false}).setView([m.lat, m.lon], 14);
+    mp.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+    window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
+    const pino = window.L.divIcon({className: "pino-farm", html: '<svg viewBox="0 0 24 34" width="24" height="34" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0z" fill="#1351b4"/><circle cx="12" cy="12" r="4.6" fill="#fff"/></svg>', iconSize: [24, 34], iconAnchor: [12, 34], popupAnchor: [0, -30]});
+    const PREC = {rua: "", bairro: " (posição aproximada: bairro)", cidade: " (posição aproximada: centro da cidade)"};
+    const marcas = {};
+    const marca = async (i, abrir) => {
+      const f = FL[i]; if (marcas[i]) {
+        if (abrir) {
+          mp.setView(marcas[i].getLatLng(), 16); marcas[i].openPopup();
+        } return;
+      }
+      const r = await localiza(f, m); if (!document.body.contains(el)) return;
+      marcas[i] = window.L.marker(r.ll, {icon: pino, title: f[0]}).addTo(mp).bindPopup(`<b>${esc(f[0])}</b><br>${esc(f[1])}${f[2] ? `, ${esc(f[2])}` : ""}<br><small>${esc(m.nome)} (${m.uf})${PREC[r.prec]}</small>`);
+      if (abrir) {
+        mp.setView(r.ll, r.prec === "rua" ? 16 : 14); marcas[i].openPopup();
+      }
+      return r;
+    };
+    el.closest(".card").addEventListener("click", async (ev) => {
+      const b = ev.target.closest(".ver-farm");
+      if (b) {
+        b.disabled = true; st.textContent = "Localizando o endereço…";
+        try {
+          const r = await marca(+b.dataset.i, true); st.textContent = r && r.prec !== "rua" ? `Rua não encontrada no mapa; o alfinete ficou no ${r.prec === "bairro" ? "bairro" : "centro da cidade"}.` : "";
+        } catch (e) {
+          st.textContent = "A busca de endereço não respondeu. Tente de novo em instantes ou use o link do OpenStreetMap.";
+        }
+        b.disabled = false; return;
+      }
+      if (ev.target.id === "farm-todas") {
+        ev.target.disabled = true; let k = 0;
+        try {
+          for (let i = 0; i < FL.length; i++) {
+            st.textContent = `Localizando ${i + 1} de ${FL.length}…`; const r = await marca(i, false); if (r && r.prec === "rua") k += 1;
+          }
+          const g = window.L.featureGroup(Object.values(marcas)); if (Object.keys(marcas).length) mp.fitBounds(g.getBounds().pad(0.15), {maxZoom: 16});
+          st.textContent = `${k} de ${FL.length} localizadas pela rua; as demais estão em posição aproximada.`;
+        } catch (e) {
+          st.textContent = "A busca de endereço parou de responder. As já localizadas continuam no mapa.";
+        }
+      }
+    });
+    const fi = document.getElementById("farm-filtro");
+    if (fi) fi.addEventListener("input", () => {
+      const q = norm(fi.value); document.querySelectorAll("#farm-lista li").forEach((li) => (li.hidden = q && !li.dataset.t.includes(q)));
+    });
   }
 
 

@@ -1,0 +1,67 @@
+"""Gera data/farm/<UF>.js com as farmácias participantes de cada município (nome, endereço e bairro).
+
+Uso: python3 scripts/gerar_farmacias.py <planilha de farmácias participantes do site do Ministério (.xlsx)>
+Só entram campos públicos da lista do site. E-mail e telefone do cadastro não entram.
+"""
+import collections
+import json
+import os
+import re
+import sys
+import unicodedata
+
+import openpyxl
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def chave(txt):
+    t = unicodedata.normalize("NFKD", str(txt or "")).encode("ascii", "ignore").decode().upper()
+    return re.sub(r"[^A-Z0-9]", "", t)
+
+
+def titulo(txt):
+    t = re.sub(r"\s+", " ", str(txt or "")).strip()
+    return t
+
+
+# municípios do Painel: [ibge, nome, uf, ...]
+base = open(os.path.join(RAIZ, "data", "base.js"), encoding="utf-8").read()
+B = json.loads(base[base.index("{"):base.rindex("}") + 1])
+mun = {(m[2], chave(m[1])): m[0] for m in B["municipios"]}
+# grafias antigas ou diferentes usadas na lista do site
+APELIDO = {("RN", "JANUARIOCICCO"): "JANUARIOCICCOBOASAUDE", ("RN", "AUGUSTOSEVERO"): "AUGUSTOSEVEROCAMPOGRANDE", ("CE", "ITAPAGE"): "ITAPAJE",
+           ("BA", "SANTATEREZINHA"): "SANTATERESINHA", ("PE", "SAOCAITANO"): "SAOCAETANO", ("SP", "FLORINEA"): "FLORINIA",
+           ("SP", "SAOLUISDOPARAITINGA"): "SAOLUIZDOPARAITINGA", ("TO", "TABOCAO"): "FORTALEZADOTABOCAO"}
+
+wb = openpyxl.load_workbook(sys.argv[1], read_only=True)
+ws = wb.active
+saida = collections.defaultdict(lambda: collections.defaultdict(list))
+sem = collections.Counter()
+cab = None
+total = 0
+for linha in ws.iter_rows(values_only=True):
+    if cab is None:
+        if linha and linha[0] == "CNPJ":
+            cab = [str(c).strip() for c in linha]
+        continue
+    if not linha or not linha[0]:
+        continue
+    r = dict(zip(cab, linha))
+    uf = str(r["UF"]).strip()
+    k = (uf, APELIDO.get((uf, chave(r["Município"])), chave(r["Município"])))
+    total += 1
+    if k not in mun:
+        sem[(uf, r["Município"])] += 1
+        continue
+    saida[uf][mun[k]].append([titulo(r["Razão Social"]), titulo(r["Endereço"]), titulo(r["Bairro"])])
+
+for uf, d in saida.items():
+    for v in d.values():
+        v.sort()
+    txt = "window.FARM=window.FARM||{};window.FARM.%s=%s;\n" % (uf, json.dumps(d, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
+    open(os.path.join(RAIZ, "data", "farm", f"{uf}.js"), "w", encoding="utf-8").write(txt)
+ok = sum(len(v) for d in saida.values() for v in d.values())
+print(f"farmácias na lista: {total}; ligadas a um município: {ok}; sem município: {sum(sem.values())}")
+for (uf, nome), q in sem.most_common(40):
+    print("  sem município:", uf, nome, q)

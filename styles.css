@@ -748,3 +748,18 @@ body>header,body>footer{flex-shrink:0}
 [id^="p-"]{scroll-margin-top:16px}
 @media(max-width:900px){.como-ler-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.como-ler-grade{grid-template-columns:1fr}.glossario{grid-template-columns:1fr;gap:2px}.glossario dd{margin-bottom:10px}}
+.cidade-wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:8px}
+.mapa-cidade{height:460px;border-radius:6px;background:#eef2f6;z-index:0}
+.lista-farm{display:flex;flex-direction:column;min-width:0;max-height:460px}
+.lista-farm-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.farm-filtro{width:100%;padding:9px 12px;border:1px solid #888;border-radius:6px;font-size:14px;margin-bottom:6px}
+.farm-status{min-height:1.2em;margin:0 0 6px}
+#farm-lista{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border-top:1px solid #e6e6e6}
+#farm-lista li{padding:10px 2px;border-bottom:1px solid #e6e6e6;display:flex;flex-direction:column;gap:3px;font-size:13px}
+#farm-lista li b{color:#071d41;font-size:13px}
+#farm-lista li[hidden]{display:none}
+.farm-acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.farm-acts .b2{padding:5px 10px;font-size:12px}
+.farm-acts a{font-size:12px}
+.pino-farm{background:none;border:0}
+@media(max-width:900px){.cidade-wrap{grid-template-columns:1fr}.mapa-cidade{height:340px}.lista-farm{max-height:420px}}
