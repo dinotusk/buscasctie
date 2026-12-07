@@ -1,6 +1,7 @@
 """Gera data/farm/<UF>.js com as farmácias participantes de cada município (nome, endereço e bairro).
 
-Uso: python3 scripts/gerar_farmacias.py <planilha de farmácias participantes do site do Ministério (.xlsx)>
+Uso: python3 scripts/gerar_farmacias.py <planilha de farmácias participantes do site do Ministério (.xlsx)> [posições .json de geo_farmacias.py]
+Cada item: [razão social, endereço, bairro, RA (só DF), latitude, longitude, precisão]; os três últimos só quando há posição.
 Só entram campos públicos da lista do site. E-mail e telefone do cadastro não entram.
 """
 import collections
@@ -65,6 +66,29 @@ def ra_df(bairro):
     return ""
 
 
+GEO = json.load(open(sys.argv[2])) if len(sys.argv) > 2 else {}
+# no DF, a posição só vale se cair dentro da RA deduzida do bairro (senão o CEP do cadastro está trocado)
+_t = open(os.path.join(RAIZ, "data", "mun", "DF_RA_LL.js"), encoding="utf-8").read()
+RA_LL = json.loads(_t[_t.index("{"):_t.rindex("}") + 1])
+
+
+def dentro(pt, poligono):
+    y, x = pt; c = False
+    for i in range(len(poligono)):
+        y1, x1 = poligono[i]; y2, x2 = poligono[i - 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def posicao_ok(uf, ra, g):
+    if uf != "DF":
+        return True
+    pol = next((v for k, v in RA_LL.items() if chave(k) == chave(ra)), None)
+    return pol is None or any(dentro(g[:2], p) for p in pol)
+
+
+com_pos = collections.Counter()
 wb = openpyxl.load_workbook(sys.argv[1], read_only=True)
 ws = wb.active
 saida = collections.defaultdict(lambda: collections.defaultdict(list))
@@ -91,6 +115,13 @@ for linha in ws.iter_rows(values_only=True):
         item.append(ra_df(r["Bairro"]))
         if not item[3]:
             sem_ra[r["Bairro"]] += 1
+    g = GEO.get(re.sub(r"\D", "", str(r["CNPJ"])).zfill(14))
+    if g and posicao_ok(uf, item[3] if uf == "DF" else "", g):
+        while len(item) < 4:
+            item.append("")
+        item += g; com_pos[g[2]] += 1
+    else:
+        com_pos["sem posição"] += 1
     saida[uf][mun[k]].append(item)
 
 for uf, d in saida.items():
@@ -102,5 +133,6 @@ ok = sum(len(v) for d in saida.values() for v in d.values())
 print(f"farmácias na lista: {total}; ligadas a um município: {ok}; sem município: {sum(sem.values())}")
 for (uf, nome), q in sem.most_common(40):
     print("  sem município:", uf, nome, q)
+print("posições:", dict(com_pos))
 for b, q in sem_ra.most_common():
     print("  DF sem RA:", b, q)
