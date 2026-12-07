@@ -1203,6 +1203,25 @@
     PREV_CACHE = {y, rot, prev: faixa, rotF, mape, melhor, bt, mapeH, anosSaz, sazonal, todas: Object.fromEntries(Object.keys(MODELOS).map((m) => [m, MODELOS[m].f(y, H, mes0)]))};
     return PREV_CACHE;
   }
+  const GLOSSARIO = [
+    ["Análise preditiva", "Uso do histórico de dados para estimar valores futuros. Mostra o que é provável, não o que vai acontecer com certeza."],
+    ["Previsão mês a mês", "Estimativa das pessoas atendidas pelo Farmácia Popular em cada um dos próximos 6 meses."],
+    ["Sazonalidade", "Padrão que se repete todo ano, como fevereiro mais fraco e outubro mais forte. Os modelos mensais levam isso em conta."],
+    ["Holt-Winters", "Método estatístico que separa a série em nível, tendência e padrão de cada mês do ano, dando mais peso aos meses recentes."],
+    ["Regressão ridge", "Método de aprendizado de máquina que aprende com o histórico a relação entre cada mês, o mês anterior, o mesmo mês do ano anterior e a tendência."],
+    ["Mesmo mês do ano anterior", "Previsão mais simples possível, usada como régua. Um modelo só é usado se errar menos que ela."],
+    ["Teste com o passado", "Os modelos preveem meses que já aconteceram, usando só os dados anteriores a eles, e a previsão é comparada com o valor registrado."],
+    ["Erro médio", "Diferença média, em percentual, entre o previsto e o registrado no teste com o passado. Quanto menor, melhor."],
+    ["Faixa de 80% e de 95%", "Intervalo em que o valor real deve cair em 8 de cada 10 vezes (80%) ou em 19 de cada 20 (95%). A de 95% é mais larga porque é mais segura."],
+    ["Tendência anual", "Linha reta traçada sobre os anos completos de um indicador e prolongada até 2027."],
+    ["Confiança baixa ou média", "Média quando há 4 anos ou mais e a faixa é estreita. Baixa nos demais casos. Com poucos anos, use o número como ordem de grandeza."],
+    ["Ano parcial", "Ano ainda em andamento, como 2026. Aparece nos gráficos, mas não entra no cálculo da tendência para não puxar a linha para baixo."],
+    ["Projeção do DECIT", "Conta simples: o realizado de janeiro a outubro dividido por 10 e multiplicado por 12, como se o ritmo continuasse igual."]
+  ];
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-ir]"); if (!b) return;
+    const alvo = document.getElementById(b.dataset.ir); if (alvo) alvo.scrollIntoView({behavior: "smooth", block: "start"});
+  });
   // Dica ao passar o mouse ou tocar: cada posição do eixo X guarda o título e as linhas de valor.
   const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const dicaAttrs = (W, x0, x1, nn, modo, dicas) => `class="graf-dica" data-w="${W}" data-x0="${x0}" data-x1="${x1}" data-n="${nn}" data-modo="${modo}" data-dica="${esc(JSON.stringify(dicas))}"`;
@@ -1361,17 +1380,34 @@
         ${barrasAgrup(sr.map((a) => (a === "2026" ? "2026*" : a)), [{nome: "Meta", cor: "#9aa8bd", vals: sr.map((a) => d[o.kk][a].previsto)}, {nome: "Realizado", cor: "#1351b4", vals: sr.map((a) => d[o.kk][a].realizado)}, {nome: "Projeção para dez/2026", cor: "#c2850c", vals: sr.map((a) => (a === "2026" && o.real < o.meta ? o.pj : null))}], {h: 150})}
         <p class="e">${o.real >= o.meta ? `Meta de 2026 já cumprida em outubro: ${n(o.real)} de ${n(o.meta)}.` : `No ritmo de janeiro a outubro, chegaria a <b>${n(o.pj, 0)}</b> em dezembro, ${o.pj >= o.meta ? "acima" : "abaixo"} da meta de ${n(o.meta)}.`} 2026 até outubro; 2027 só tem a meta.</p>`);
     };
+    const p0 = P.prev[0];
+    const comoLer = `<section class="como-ler" aria-labelledby="t-como-ler"><h2 class="leitura-tit" id="t-como-ler">Como ler esta página</h2><div class="como-ler-grade">
+      <div class="passo"><span class="passo-n">1</span><h3>O que é</h3><p>A análise preditiva usa o histórico dos indicadores para estimar o que deve acontecer nos próximos meses e anos, se nada mudar no programa. É parecido com olhar as últimas contas de luz para ter uma ideia da próxima.</p></div>
+      <div class="passo"><span class="passo-n">2</span><h3>De onde vêm os números</h3><p>Do próprio Painel: ${P.y.length} meses de pessoas atendidas pelo Farmácia Popular (${mesTxt(P.rot[0])} a ${mesTxt(ult)}) e a série anual de ${TEND.length} indicadores. Nenhum dado novo é criado; os modelos só fazem contas com o que já foi registrado.</p></div>
+      <div class="passo"><span class="passo-n">3</span><h3>Como ler a faixa</h3><p>Toda previsão vem com uma faixa. Exemplo: em ${mesTxt(P.rotF[0])}, o valor mais provável é ${mi(p0.v, 2)} de pessoas, e em 8 de cada 10 vezes o resultado fica entre ${mi(p0.b80[0], 2)} e ${mi(p0.b80[1], 2)}. Quanto mais larga a faixa, menor a certeza.</p></div>
+      <div class="passo"><span class="passo-n">4</span><h3>Para que usar</h3><p>Para planejar compras, orçamento e metas, e para perceber cedo quando um indicador sai do esperado: se o valor registrado cair fora da faixa, vale investigar o motivo. Não use como resultado nem como meta.</p></div>
+    </div></section>`;
+    const SECOES = [["p-mensal", "Farmácia Popular mês a mês"], ["p-modelos", "Qualidade dos modelos"], ["p-tend", `Tendência de ${TEND.length} indicadores`], ["p-decit", "Metas do DECIT"], ["p-metodo", "Método e glossário"]];
+    const sumario = `<nav class="sumario-prev" aria-label="Seções desta página"><span>Ir para:</span>${SECOES.map(([id, t]) => `<button type="button" class="b2" data-ir="${id}">${esc(t)}</button>`).join("")}</nav>`;
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Análise preditiva</div><div class="sec-kicker">ANÁLISE PREDITIVA · MODELOS ESTATÍSTICOS E DE APRENDIZADO DE MÁQUINA</div><h1 class="titulo-pagina">Análise preditiva</h1>
       <p class="sub">O que os dados indicam para os próximos meses e anos, com a margem de erro de cada estimativa.</p>${banner}
+${comoLer}${sumario}
       <section class="kpis" style="margin-bottom:18px">
         ${kp(`Farmácia Popular em ${mesTxt(P.rotF[0])}`, n(P.prev[0].v), `pessoas (previsão), faixa de ${compacto(P.prev[0].b80[0])} a ${compacto(P.prev[0].b80[1])}`, "oracle", `previsão para ${mesTxt(P.rotF[0])}`)}
         ${kp(`Farmácia Popular em ${mesTxt(fim)}`, n(pf.v), `pessoas (previsão), faixa de ${compacto(pf.b80[0])} a ${compacto(pf.b80[1])}`, "oracle", `previsão para ${mesTxt(fim)}`)}
         ${kp("Erro médio do modelo", `${n(P.mape[P.melhor], 1)}%`, "testado nos últimos 12 meses", "oracle", `${mesTxt(P.rot[P.rot.length - 12])} a ${mesTxt(ult)}`)}
         ${kp(`DECIT ${proj[1].kk} em dez/2026`, n(proj[1].pj, 0), `projeção, para uma meta de ${n(proj[1].meta)}`, "siplam", "projeção para dez/2026")}
       </section>
+      <h2 class="leitura-tit" id="p-mensal" style="margin-top:26px">Farmácia Popular: previsão mês a mês</h2>
       <section class="grid2">
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS POR MÊS · REGISTRADO E PREVISTO</span><span class="d">${fonteTxt("oracle")}</span></div>${graficoPrevisao(P)}
           <p class="e">Último mês registrado: ${n(P.y[P.y.length - 1])} pessoas em ${mesTxt(ult)}. Previsão até ${mesTxt(fim)} com o modelo ${esc(M.nome)}.</p>`, "span2")}
+        ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · MESES MAIS FORTES E MAIS FRACOS DO ANO</span><span class="d">${fonteTxt("oracle")}</span></div>${desvioMeses(P.sazonal)}
+          <p class="e">Diferença de cada mês para a média do próprio ano, em ${P.anosSaz.join(", ")}. É esse padrão que os modelos repetem nos próximos meses.</p>`, "span2")}
+      </section>
+      <h2 class="leitura-tit" id="p-modelos" style="margin-top:26px">Qualidade dos modelos</h2>
+      <p class="sub" style="margin-top:-6px">Antes de confiar numa previsão, vale ver se o modelo acertou no passado. Estes quatro gráficos mostram isso.</p>
+      <section class="grid2">
         ${cardWrap(`<div class="kind"><span>OS TRÊS MODELOS LADO A LADO · PRÓXIMOS 6 MESES</span></div>${linhasZoom(comp, [{nome: "Registrado", cor: "#071d41", vals: [...P.y.slice(-12), ...Array(P.rotF.length).fill(null)]}, ...Object.keys(MODELOS).map((m) => ({nome: MODELOS[m].nome.replace(/ \(.*/, ""), cor: CORES[m][0], traco: CORES[m][1], vals: ligado(P.todas[m])}))], {rotX: (r) => mesTxt(r).replace("/20", "/"), marca: nh - 1})}
           <p class="e">Quando as linhas ficam próximas, a previsão é mais segura. Quando se afastam, o futuro é mais incerto.</p>`)}
         ${cardWrap(`<div class="kind"><span>TESTE COM O PASSADO · PREVISÃO FEITA 1 MÊS ANTES</span></div>${linhasZoom(rotT, [{nome: "Registrado", cor: "#071d41", vals: P.y.slice(-12), pontos: true}, {nome: "O que o modelo previu", cor: "#c2850c", traco: "6 4", vals: P.bt, pontos: true}], {rotX: (r) => mesTxt(r).replace("/20", "/")})}
@@ -1380,20 +1416,21 @@
           <p class="e">Erro médio em relação ao valor registrado, prevendo de 1 a 6 meses à frente nos últimos 12 meses. Um modelo só é usado se errar menos que a referência.</p>`)}
         ${cardWrap(`<div class="kind"><span>ERRO CONFORME A DISTÂNCIA DA PREVISÃO</span></div>${barras(P.mapeH.map((v, j) => [`${j + 1} ${j ? "meses" : "mês"}`, v]), {h: 150, fmt: (v) => `${n(v, 1)}%`, eixo: (v) => `${n(v, 1)}%`})}
           <p class="e">Erro médio do modelo escolhido ao prever de 1 a 6 meses à frente. ${P.mapeH[P.mapeH.length - 1] > P.mapeH[0] * 1.2 ? "O erro cresce quando a previsão vai mais longe." : `Neste histórico o erro ficou parecido em todas as distâncias, entre ${n(Math.min(...P.mapeH), 1)}% e ${n(Math.max(...P.mapeH), 1)}%. Mesmo assim, as faixas da previsão crescem com a distância por segurança.`}</p>`)}
-        ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · MESES MAIS FORTES E MAIS FRACOS DO ANO</span><span class="d">${fonteTxt("oracle")}</span></div>${desvioMeses(P.sazonal)}
-          <p class="e">Diferença de cada mês para a média do próprio ano, em ${P.anosSaz.join(", ")}. É esse padrão que os modelos repetem nos próximos meses.</p>`, "span2")}
       </section>
-      <h2 class="leitura-tit" style="margin-top:26px">Tendência anual de todos os indicadores com série</h2>
+      <h2 class="leitura-tit" id="p-tend" style="margin-top:26px">Tendência anual de todos os indicadores com série</h2>
       <p class="sub" style="margin-top:-6px">${TEND.length} indicadores têm pelo menos 3 anos completos de histórico no Painel. Para cada um, uma linha reta sobre os anos completos projeta 2026 (quando o ano ainda está aberto) e 2027, com a faixa de 80%. Com tão poucos anos, use como ordem de grandeza.</p>
       <section class="grid2">${cardWrap(`<div class="kind"><span>RESUMO DAS ${TEND.length} PROJEÇÕES</span><span class="badge b-p">estimativa</span></div>${resumoT}<p class="e">Confiança média: 4 anos ou mais e faixa estreita. Nos demais casos, baixa. Indicadores sem série anual (só tabela ou só o ano atual) não entram.</p>`, "span2")}</section>
       ${deps.map((dp) => `<div class="sec-kicker" style="margin:22px 0 10px">${esc(dp)} · ${TEND.filter((x) => x.i.dep === dp).length} INDICADORES</div><section class="grid2">${TEND.filter((x) => x.i.dep === dp).map(cardT).join("")}</section>`).join("")}
-      <h2 class="leitura-tit" style="margin-top:26px">Metas do DECIT</h2>
-      <section class="grid2">${proj.map(decitCard).join("")}
+      <h2 class="leitura-tit" id="p-decit" style="margin-top:26px">Metas do DECIT</h2>
+      <section class="grid2">${proj.map(decitCard).join("")}</section>
+      <h2 class="leitura-tit" id="p-metodo" style="margin-top:26px">Tabela mês a mês, método e glossário</h2>
+      <section class="grid2">
         ${cardWrap(`<div class="kind"><span>PREVISÃO MÊS A MÊS · FARMÁCIA POPULAR</span><span class="badge b-p">estimativa</span></div>${tabela(["Mês", "Previsto", "Faixa provável 80%", "Faixa ampla 95%", "Mesmo mês do ano anterior (registrado)"], P.rotF.map((r, j) => {
     const ant = P.rot.indexOf(`${+r.slice(0, 4) - 1}${r.slice(4)}`); return [`${mesTxt(r)} <span class="badge b-p">previsão</span>`, `<b>${n(P.prev[j].v)}</b>`, `${n(P.prev[j].b80[0])} a ${n(P.prev[j].b80[1])}`, `${n(P.prev[j].b95[0])} a ${n(P.prev[j].b95[1])}`, ant >= 0 ? n(P.y[ant]) : "—"];
   }), [1, 4])}<p class="e">A faixa de 80% quer dizer: em 8 de cada 10 vezes, o valor real deve cair dentro dela. Quanto mais distante o mês, maior a faixa.</p>`, "span2")}
         ${cardWrap(`<div class="kind"><span>COMO FOI CALCULADO</span></div>${tabela(["Modelo", "Como funciona", "Erro médio no teste"], Object.entries(MODELOS).map(([m, x]) => [`${esc(x.nome)}${m === P.melhor ? ' <span class="badge b-ok">escolhido</span>' : ""}`, `<small>${esc(x.txt)}</small>`, `${n(P.mape[m], 1)}%`]), [2])}
           <p class="e">Histórico mensal: ${mesTxt(P.rot[0])} a ${mesTxt(ult)} (${P.y.length} meses). Tendências anuais: regressão linear sobre os anos completos, com intervalo de previsão de 80% (distribuição t). Previsão mostra probabilidade, não certeza.</p>`, "span2")}
+        ${cardWrap(`<div class="kind"><span>GLOSSÁRIO · TERMOS USADOS NESTA PÁGINA</span></div><dl class="glossario">${GLOSSARIO.map(([t, d2]) => `<dt>${esc(t)}</dt><dd>${esc(d2)}</dd>`).join("")}</dl>`, "span2")}
       </section>`;
   }
   // ---------- Brasil: a mesma leitura da página do estado, para o país inteiro ----------

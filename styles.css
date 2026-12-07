@@ -734,3 +734,17 @@ body>header,body>footer{flex-shrink:0}
 .info-i:hover,.info-tip.aberto .info-i{background:#1351b4;color:#fff}
 .info-txt{display:none;position:fixed;z-index:5;width:max-content;max-width:280px;background:#071d41;color:#fff;font-size:13px;font-weight:400;line-height:1.45;white-space:normal;padding:9px 12px;border-radius:8px;box-shadow:0 6px 18px #06243a40}
 .info-tip:hover .info-txt,.info-tip:focus-within .info-txt,.info-tip.aberto .info-txt{display:block}
+.como-ler{margin:0 0 20px}
+.como-ler-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.como-ler .passo{background:#fff;border-radius:4px;box-shadow:0 1px 6px rgba(51,51,51,.16);padding:16px}
+.como-ler .passo-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1351b4;color:#fff;font-weight:700;font-size:14px}
+.como-ler h3{font-size:16px;margin:10px 0 6px;color:#071d41}
+.como-ler p{margin:0;font-size:14px;line-height:1.55;color:#333}
+.sumario-prev{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 20px}
+.sumario-prev span{font-size:14px;font-weight:600;color:#333;margin-right:4px}
+.glossario{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:10px 18px;margin:8px 0 0;font-size:14px;line-height:1.5}
+.glossario dt{font-weight:700;color:#071d41}
+.glossario dd{margin:0;color:#333}
+[id^="p-"]{scroll-margin-top:16px}
+@media(max-width:900px){.como-ler-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.como-ler-grade{grid-template-columns:1fr}.glossario{grid-template-columns:1fr;gap:2px}.glossario dd{margin-bottom:10px}}
