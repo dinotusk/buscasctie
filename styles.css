@@ -661,8 +661,8 @@ body.menu-aberto{overflow:hidden}
 .tbl-ord:focus-visible{outline:4px dashed #c2850c;outline-offset:2px}
 .tbl-ord-ico{flex:none;color:#888}
 .tbl th[aria-sort=ascending] .tbl-ord-ico,.tbl th[aria-sort=descending] .tbl-ord-ico{color:#0c326f}
-.tbl-barra{display:flex;align-items:center;gap:8px;padding:8px 0 8px;margin-bottom:4px}
-.tbl-titulo{flex:1;font-size:16.8px;font-weight:600;color:#333;line-height:1.35}
+.tbl-barra{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:10px;min-height:28px}
+.tbl-titulo{flex:1;font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--gov-azul);line-height:1.35}
 .tbl-titulo small{display:block;font-size:13px;font-weight:400;color:#636363}
 .tbl-acoes{display:flex;gap:4px}
 .tbl-acao{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#1351b4;cursor:pointer}
@@ -766,3 +766,7 @@ body>header,body>footer{flex-shrink:0}
 .farm-ra-sel{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-bottom:8px}.farm-ra-sel select{padding:8px 10px;border:1px solid #888;border-radius:6px;font-size:14px;font-weight:400;background:#fff}
 .farm-ra{font-size:12px;color:#1351b4;font-weight:600}
 .aviso-sem-farm{background:#fff5c2;border:1px solid #e8c35a;border-radius:6px;padding:12px 14px;margin:6px 0 12px;font-size:15px;line-height:1.5}
+.qa,.kpi{display:flex;flex-direction:column}.qa>.card-meta,.kpi>.card-meta{margin-top:auto}.qa>.card-meta{padding-top:8px}.card-meta{display:block}
+.tbl-barra+*{margin-top:0}
+/* ao abrir "Ver dados em tabela", cada card fica com a própria altura e o vizinho não ganha espaço vazio */
+.grid2:has(details[open])>.card,.grid-mapa:has(details[open])>.card{align-self:start}
