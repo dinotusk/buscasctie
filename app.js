@@ -1852,7 +1852,7 @@ ${comoLer}${sumario}
           ${LF.length > 8 ? `<input type="search" id="farm-filtro" class="farm-filtro" placeholder="Filtrar por nome, rua ou bairro" aria-label="Filtrar farmácias">` : ""}
           <p class="e farm-status" id="farm-status" aria-live="polite"></p>
           <ol id="farm-lista">${LF.map((f, i) => `<li data-t="${esc(norm(f.join(" ")))}" data-ra="${esc(f[3] || (a.uf === "DF" ? "Sem RA identificada" : ""))}"><b>${esc(f[0])}</b><span>${esc(f[1])}${f[2] ? ` · ${esc(f[2])}` : ""}</span>${f[3] ? `<span class="farm-ra">RA ${esc(nomeRA(f[3]))}</span>` : ""}<span class="farm-acts"><button type="button" class="b2 ver-farm" data-i="${i}">Ver no mapa</button><a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(`${f[1]}, ${a.nome}, ${a.uf}`)}" target="_blank" rel="noopener">Abrir no OpenStreetMap</a></span></li>`).join("")}</ol></div></div>
-        <p class="e">Lista de farmácias participantes publicada pelo Ministério (02/10/2026): nome, endereço e bairro. A posição vem do Cadastro Nacional de Endereços do IBGE (CNEFE, Censo 2022), pelo CEP e número do cadastro da farmácia; quando o número não é achado, o ponto fica no centro do CEP. Sem essa informação, o endereço é buscado no OpenStreetMap. Quando o ponto é aproximado, isso aparece escrito.${FL.length ? "" : " A distância usa a mesma rota da tabela do entorno."} Mapa: © colaboradores do OpenStreetMap.</p>`, "span2")}</section>`);
+        <p class="e">Lista de farmácias participantes publicada pelo Ministério (02/10/2026): nome, endereço e bairro. A posição vem do Cadastro Nacional de Endereços do IBGE (CNEFE, Censo 2022), pelo CEP e número do cadastro da farmácia; quando o número não é achado, o ponto fica no meio da rua ou no centro do CEP. Sem essa informação, o endereço é buscado no OpenStreetMap. Quando o ponto é aproximado, isso aparece escrito.${FL.length ? "" : " A distância usa a mesma rota da tabela do entorno."} Mapa: © colaboradores do OpenStreetMap.</p>`, "span2")}</section>`);
       mapaCidade(a, LF, FL.length ? null : m);
     }
     if (document.getElementById("mapa-mun")) mapaMun(document.getElementById("mapa-mun"), m.uf, c);
@@ -1920,7 +1920,7 @@ ${comoLer}${sumario}
   const temPos = (f) => f.length > 6 && !nulo(f[4]);
   const semPos = (L2) => L2.filter((f) => !temPos(f)).length;
   async function localiza(f, m) {
-    if (temPos(f)) return {ll: [f[4], f[5]], prec: f[6] === "end" ? "rua" : f[6]};
+    if (temPos(f)) return {ll: [f[4], f[5]], prec: {end: "rua", rua: "logr"}[f[6]] || f[6]};
     const k = `geo2|${m.ibge}|${f[1]}|${f[2]}`; const c0 = lerCache(k); if (c0) return c0;
     const UFN = B.uf[m.uf].nome; let res = null;
     const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: m.nome, state: UFN});
@@ -1946,7 +1946,7 @@ ${comoLer}${sumario}
     mp.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
     const pino = window.L.divIcon({className: "pino-farm", html: '<svg viewBox="0 0 24 34" width="24" height="34" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0z" fill="#1351b4"/><circle cx="12" cy="12" r="4.6" fill="#fff"/></svg>', iconSize: [24, 34], iconAnchor: [12, 34], popupAnchor: [0, -30]});
-    const PREC = {rua: "", cep: " (posição aproximada: centro do CEP)", bairro: " (posição aproximada: bairro)", ra: " (posição aproximada: centro da RA)", cidade: " (posição aproximada: centro da cidade)"};
+    const PREC = {rua: "", cep: " (posição aproximada: centro do CEP)", logr: " (posição aproximada: meio da rua)", bairro: " (posição aproximada: bairro)", ra: " (posição aproximada: centro da RA)", cidade: " (posição aproximada: centro da cidade)"};
     const marcas = {};
     // cidade sem farmácia: ponto cinza na sede e enquadramento das duas cidades
     if (orig && !nulo(orig.lat)) {
@@ -1997,7 +1997,7 @@ ${comoLer}${sumario}
         }
         if (eu !== rodada) return;
         const g = window.L.featureGroup(idx.map((i) => marcas[i]).filter(Boolean)); if (enquadra && idx.length) mp.fitBounds(g.getBounds().pad(0.15), {maxZoom: 16});
-        st.textContent = idx.length ? `${idx.length} no mapa: ${k} no endereço exato e ${idx.length - k} no centro do CEP ou do bairro.` : "";
+        st.textContent = idx.length ? `${idx.length} no mapa: ${k} no endereço exato e ${idx.length - k} em posição aproximada (meio da rua, CEP ou bairro).` : "";
       } catch (e) {
         if (eu === rodada) st.textContent = "A busca de endereço parou de responder. As já localizadas continuam no mapa.";
       }
