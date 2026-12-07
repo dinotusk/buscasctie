@@ -34,10 +34,42 @@ APELIDO = {("RN", "JANUARIOCICCO"): "JANUARIOCICCOBOASAUDE", ("RN", "AUGUSTOSEVE
            ("BA", "SANTATEREZINHA"): "SANTATERESINHA", ("PE", "SAOCAITANO"): "SAOCAETANO", ("SP", "FLORINEA"): "FLORINIA",
            ("SP", "SAOLUISDOPARAITINGA"): "SAOLUIZDOPARAITINGA", ("TO", "TABOCAO"): "FORTALEZADOTABOCAO"}
 
+# DF: a lista traz o bairro; aqui ele vira a Região Administrativa (RA)
+RAS = list(B.get("df_ras", {}).keys()) + ["PARK WAY", "SIA", "FERCAL", "SOL NASCENTE/PÔR DO SOL", "ÁGUA QUENTE"]
+RA_CHAVE = sorted(((chave(r), r) for r in RAS), key=lambda x: -len(x[0]))
+RA_BAIRRO = {"ASANORTE": "PLANO PILOTO", "ASASUL": "PLANO PILOTO", "SETORNOROESTE": "PLANO PILOTO", "SETORMILITARURBANO": "PLANO PILOTO",
+             "ZONACIVICOADMINISTRATIVA": "PLANO PILOTO", "VILAPLANALTO": "PLANO PILOTO", "SETORSUDOESTE": "SUDOESTE/OCTOGONAL",
+             "SUDOESTE": "SUDOESTE/OCTOGONAL", "AREAOCTOGONAL": "SUDOESTE/OCTOGONAL", "SETORDEHABITACOESINDIVIDUAISSUL": "LAGO SUL",
+             "SETORDEHABITACOESINDIVIDUAISNORTE": "LAGO NORTE", "VILAESTRUTURAL": "SCIA", "SETORRESIDENCIALLESTE": "PLANALTINA",
+             "SETORTRADICIONAL": "PLANALTINA", "NBANDEIRANTE": "NÚCLEO BANDEIRANTE", "RIACHOFUNDO1": "RIACHO FUNDO", "RIACHOFUNDOI": "RIACHO FUNDO"}
+
+
+def ra_df(bairro):
+    b = chave(bairro)
+    for prefixo, ra in (("ARAPOANGA", "ARAPOANGA"),):
+        if b.startswith(prefixo):
+            return ra
+    if "ARNIQUEIRA" in b:
+        return "ARNIQUEIRA"
+    m = re.search(r"\(([^)]*)\)?$", str(bairro or ""))
+    if m:
+        dentro = chave(m.group(1))
+        for k, ra in RA_CHAVE:
+            if k.startswith(dentro) or dentro.startswith(k):
+                return ra
+    if b in RA_BAIRRO:
+        return RA_BAIRRO[b]
+    for k, ra in RA_CHAVE:
+        if k and k in b:
+            return ra
+    return ""
+
+
 wb = openpyxl.load_workbook(sys.argv[1], read_only=True)
 ws = wb.active
 saida = collections.defaultdict(lambda: collections.defaultdict(list))
 sem = collections.Counter()
+sem_ra = collections.Counter()
 cab = None
 total = 0
 for linha in ws.iter_rows(values_only=True):
@@ -54,7 +86,12 @@ for linha in ws.iter_rows(values_only=True):
     if k not in mun:
         sem[(uf, r["Município"])] += 1
         continue
-    saida[uf][mun[k]].append([titulo(r["Razão Social"]), titulo(r["Endereço"]), titulo(r["Bairro"])])
+    item = [titulo(r["Razão Social"]), titulo(r["Endereço"]), titulo(r["Bairro"])]
+    if uf == "DF":
+        item.append(ra_df(r["Bairro"]))
+        if not item[3]:
+            sem_ra[r["Bairro"]] += 1
+    saida[uf][mun[k]].append(item)
 
 for uf, d in saida.items():
     for v in d.values():
@@ -65,3 +102,5 @@ ok = sum(len(v) for d in saida.values() for v in d.values())
 print(f"farmácias na lista: {total}; ligadas a um município: {ok}; sem município: {sum(sem.values())}")
 for (uf, nome), q in sem.most_common(40):
     print("  sem município:", uf, nome, q)
+for b, q in sem_ra.most_common():
+    print("  DF sem RA:", b, q)

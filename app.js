@@ -1511,6 +1511,11 @@ ${comoLer}${sumario}
       </section>`;
   }
   function pgUF(u) {
+    if (u === "DF" && !(window.FARM && window.FARM.DF) && !pgUF.tentouDF) {
+      pgUF.tentouDF = 1; const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || ""; const sc = document.createElement("script");
+      sc.src = `data/farm/DF.js?v=${v}`; sc.onload = sc.onerror = () => location.hash.toUpperCase().includes("/UF/DF") && pgUF("DF"); document.head.appendChild(sc);
+      main.innerHTML = '<p class="e">Carregando…</p>'; return;
+    }
     if (u === "BR") return pgBrasil();
     const U = B.uf[u]; if (!U) return pgNaoEncontrado(); filtros(null, "");
     const ks = ["pfpb", "ceaf", "farm", "mun", "abs"];
@@ -1549,8 +1554,8 @@ ${comoLer}${sumario}
       <section class="grid2">
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS ATENDIDAS</span><span class="d">${fonteTxt("boletim")}</span></div><div class="big">${n(U.pfpb_2025)}</div><p class="e">em 2025 · ${sinal(pct(U.pfpb_2025, U.pfpb_2022))} desde 2022</p>${barras([["2022", U.pfpb_2022], ["2025", U.pfpb_2025]], {h: 90})}`)}
         ${cardWrap(`<div class="kind"><span>CEAF · USUÁRIOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="big">${cs["2025"] ? n(cs["2025"].total) : "—"}</div><p class="e">em 2025 ${conflito ? divergencia : ""} · 2026 parcial</p>${barras(ceafSerie, {h: 90, cor: "#1351b4"})}${conflito ? `<p class="w">Divergência na origem: ${Object.entries(cs).filter(([, c]) => c.conflito).map(([a, c]) => `${a}: linhas ${(c.linhas_origem || []).map((z) => n(z)).join(" + ")}; usada a maior (${n(c.total)})`).join(" · ")}. Regra mantida até confirmação do DAF.</p>` : ""}`)}
-        ${cardWrap(`<div class="kind"><span>REDE DE FARMÁCIAS</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(U.farmacias)}</div><p class="e">farmácias participantes · ${U.mun_com_farmacia} de ${U.mun_total} municípios com farmácia</p>
-          ${u !== "DF" ? `<div class="sec-kicker" style="margin-top:12px">MUNICÍPIOS COM MAIS FARMÁCIAS</div>${barrasH(MUN.filter((x) => x.uf === u).sort((a, b) => b.farm - a.farm).slice(0, 8).map((x) => [x.nome, x.farm, `${n(x.farm / U.farmacias * 100, 1)}% do estado`]))}` : ""}
+        ${cardWrap(`<div class="kind"><span>REDE DE FARMÁCIAS</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(U.farmacias)}</div><p class="e">farmácias participantes · ${u === "DF" ? textoRasDF() : `${U.mun_com_farmacia} de ${U.mun_total} municípios com farmácia`}</p>
+          ${u === "DF" ? blocoRasDF() : ""}${u !== "DF" ? `<div class="sec-kicker" style="margin-top:12px">MUNICÍPIOS COM MAIS FARMÁCIAS</div>${barrasH(MUN.filter((x) => x.uf === u).sort((a, b) => b.farm - a.farm).slice(0, 8).map((x) => [x.nome, x.farm, `${n(x.farm / U.farmacias * 100, 1)}% do estado`]))}` : ""}
           ${sem.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES SEM FARMÁCIA (MAIORES DO PAÍS)</div>${tabela(["Município", "População"], sem.map((m) => [linkMun(m.municipio), n(m.pop)]), [1])}` : ""}
           ${menor.length ? `<div class="sec-kicker" style="margin-top:10px">CIDADES COM 100 MIL+ HAB. E MENOS FARMÁCIAS</div>${tabela(["Município", "Por 100 mil hab."], menor.map((m) => [linkMun(m.municipio), n(m.taxa, 2)]), [1])}` : ""}`)}
         ${u === "DF" ? cardWrap(`<div class="kind"><span>DF · FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA (CADASTRO DE 13/11/2026)</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div>`) :
@@ -1825,9 +1830,10 @@ ${comoLer}${sumario}
       main.insertAdjacentHTML("beforeend", `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES EM ${esc(m.nome.toUpperCase())} · MAPA DA CIDADE</span><span class="d">${fonteTxt("lista")}</span></div>
         <div class="cidade-wrap"><div class="mapa-cidade" id="mapa-cidade" role="region" aria-label="Mapa das ruas de ${esc(m.nome)}"></div>
         <div class="lista-farm"><div class="lista-farm-topo"><b>${n(FL.length)} farmácia${FL.length > 1 ? "s" : ""}</b>${FL.length <= LIMITE_PINOS ? '<button type="button" class="b1" id="farm-todas">Mostrar todas no mapa</button>' : ""}</div>
+          ${m.uf === "DF" ? `<label class="farm-ra-sel">Região Administrativa <select id="farm-ra"><option value="">Todas (${n(FL.length)})</option>${contaRasDF().map(([r, v]) => `<option value="${esc(r)}">${esc(nomeRA(r))} (${v})</option>`).join("")}</select></label>` : ""}
           ${FL.length > 8 ? `<input type="search" id="farm-filtro" class="farm-filtro" placeholder="Filtrar por nome, rua ou bairro" aria-label="Filtrar farmácias">` : ""}
           <p class="e farm-status" id="farm-status" aria-live="polite"></p>
-          <ol id="farm-lista">${FL.map((f, i) => `<li data-t="${esc(norm(f.join(" ")))}"><b>${esc(f[0])}</b><span>${esc(f[1])}${f[2] ? ` · ${esc(f[2])}` : ""}</span><span class="farm-acts"><button type="button" class="b2 ver-farm" data-i="${i}">Ver no mapa</button><a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(`${f[1]}, ${m.nome}, ${m.uf}`)}" target="_blank" rel="noopener">Abrir no OpenStreetMap</a></span></li>`).join("")}</ol></div></div>
+          <ol id="farm-lista">${FL.map((f, i) => `<li data-t="${esc(norm(f.join(" ")))}" data-ra="${esc(f[3] || (m.uf === "DF" ? "Sem RA identificada" : ""))}"><b>${esc(f[0])}</b><span>${esc(f[1])}${f[2] ? ` · ${esc(f[2])}` : ""}</span>${f[3] ? `<span class="farm-ra">RA ${esc(nomeRA(f[3]))}</span>` : ""}<span class="farm-acts"><button type="button" class="b2 ver-farm" data-i="${i}">Ver no mapa</button><a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(`${f[1]}, ${m.nome}, ${m.uf}`)}" target="_blank" rel="noopener">Abrir no OpenStreetMap</a></span></li>`).join("")}</ol></div></div>
         <p class="e">Lista de farmácias participantes publicada pelo Ministério (02/10/2026): nome, endereço e bairro. O alfinete é colocado pelo endereço, com o serviço de busca do OpenStreetMap; quando a rua não é encontrada, o ponto fica no bairro ou no centro da cidade e isso aparece escrito. Mapa: © colaboradores do OpenStreetMap.</p>`, "span2")}</section>`);
       mapaCidade(m, FL);
     }
@@ -1836,6 +1842,24 @@ ${comoLer}${sumario}
   }
   // ---------- mapa da cidade com as farmácias (Leaflet + OpenStreetMap) ----------
   const LIMITE_PINOS = 30;
+  // DF tem um município só (Brasília); a comparação útil é por Região Administrativa
+  const RAS_DF_TOTAL = 37;
+  const nomeRA = (r) => (r === "SCIA" || r.startsWith("Sem ") ? r : titulo(r).replace(/\/(\S)/g, (_, l) => `/${l.toUpperCase()}`));
+  function contaRasDF() {
+    const c = {}; (((window.FARM || {}).DF || {})["5300108"] || []).forEach((f) => {
+      const r = f[3] || "Sem RA identificada"; c[r] = (c[r] || 0) + 1;
+    });
+    return Object.entries(c).sort((a, b) => b[1] - a[1]);
+  }
+  function textoRasDF() {
+    const e = contaRasDF().filter((x) => x[0] !== "Sem RA identificada");
+    return e.length ? `1 município (Brasília) · ${e.length} de ${RAS_DF_TOTAL} Regiões Administrativas com farmácia` : "1 município (Brasília)";
+  }
+  function blocoRasDF() {
+    const e = contaRasDF(); if (!e.length) return ""; const t = e.reduce((s2, x) => s2 + x[1], 0);
+    return `<div class="sec-kicker" style="margin-top:12px">FARMÁCIAS PARTICIPANTES POR REGIÃO ADMINISTRATIVA</div>${barrasH(e.map(([r, v]) => [nomeRA(r), v, `${n(v / t * 100, 1)}% do DF`]))}
+      <p class="e">A lista oficial traz só o bairro. A RA foi deduzida do bairro (ex.: Asa Sul e Asa Norte entram no Plano Piloto); conferir casos de limite com o Geoportal do DF.</p>`;
+  }
   function carregaLeaflet() {
     if (window.L) return Promise.resolve();
     if (carregaLeaflet.p) return carregaLeaflet.p;
@@ -1935,10 +1959,16 @@ ${comoLer}${sumario}
         }
       }
     });
-    const fi = document.getElementById("farm-filtro");
-    if (fi) fi.addEventListener("input", () => {
-      const q = norm(fi.value); document.querySelectorAll("#farm-lista li").forEach((li) => (li.hidden = q && !li.dataset.t.includes(q)));
-    });
+    const fi = document.getElementById("farm-filtro"); const fr = document.getElementById("farm-ra");
+    const filtra = () => {
+      const q = fi ? norm(fi.value) : ""; const ra = fr ? fr.value : ""; let k = 0;
+      document.querySelectorAll("#farm-lista li").forEach((li) => {
+        li.hidden = (q && !li.dataset.t.includes(q)) || (ra && li.dataset.ra !== ra); if (!li.hidden) k += 1;
+      });
+      st.textContent = q || ra ? `${k} farmácia${k === 1 ? "" : "s"} na lista.` : "";
+    };
+    if (fi) fi.addEventListener("input", filtra);
+    if (fr) fr.addEventListener("change", filtra);
   }
 
 
