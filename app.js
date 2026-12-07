@@ -614,7 +614,7 @@
     if (seg === "mapamun") {
       const el = b.closest(".mapa-mun-box"); mapaMun(el, el.dataset.uf, el.dataset.dest || null, b.dataset.k); return;
     }
-    if (seg === "conitec") box.innerHTML = blocoConitec(b.dataset.k); if (seg === "mapafarm") box.innerHTML = blocoMapaFarm(b.dataset.k); if (seg === "mapabr") box.innerHTML = blocoMapaBR(b.dataset.k);
+    if (seg === "conitec") box.innerHTML = blocoConitec(b.dataset.k); if (seg === "mapafarm") box.innerHTML = blocoMapaFarm(b.dataset.k); if (seg === "mapabr") box.innerHTML = blocoMapaBR(b.dataset.k); if (seg === "mapaprev") box.innerHTML = blocoMapaPrev(b.dataset.k);
   });
   const FRENTES = [["Farmácia Popular", "Atendimento mensal, referência anual e rede territorial", "Anuais de 2023–2025; acumulado com corte em outubro; conciliar referência de setembro"],
     ["CEAF", "Usuários por grupo, UF, medicamento e PCDT", "Conciliar registros por UF (RJ, GO, SP) e obter empenhos 1A/1B"],
@@ -1334,6 +1334,23 @@
     const dicas = lista.map((x) => ({t: `${x.a}${x.tipo === "par" ? " (parcial)" : x.tipo === "prev" ? " (previsão)" : ""}`, l: [...(nulo(x.v) ? [] : [[x.tipo === "par" ? "Registrado até agora" : "Registrado", fmt(x.v), x.tipo === "par" ? "#7fa3dd" : "#1351b4"]]), ...(x.p ? [["Previsão do ano", fmt(x.p.v), "#c2850c"], ["Faixa 80%", `${fmt(x.p.lo)} a ${fmt(x.p.hi)}`, "#e0b860"]] : [])]}));
     return {T, html: `${tab}<div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, lista.length, "col", dicas)}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${cols}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div></div>`};
   }
+  // CEAF por estado: tendência sobre 2023 a 2025 e previsão para 2027.
+  let PREV_UF = null;
+  function prevUF() {
+    if (PREV_UF) return PREV_UF; PREV_UF = {};
+    UFS.forEach((u) => {
+      const c = B.uf[u].ceaf; const anos = ["2023", "2024", "2025"]; const vals = anos.map((a) => (c && c[a] ? c[a].total : null)); if (vals.some(nulo)) return;
+      const p = tendencia(anos, vals, -1).prev(2027); PREV_UF[u] = {v25: vals[2], p, cres: (p.v / vals[2] - 1) * 100, taxa: p.v / B.uf[u].pop * 1e5, taxa25: vals[2] / B.uf[u].pop * 1e5};
+    });
+    return PREV_UF;
+  }
+  function blocoMapaPrev(k = "taxa") {
+    const Q = prevUF(); const vals = Object.fromEntries(Object.entries(Q).map(([u, x]) => [u, x[k]]));
+    const fmt = k === "taxa" ? (v) => `${n(v, 0)} por 100 mil hab.` : (v) => sinal(v, 1);
+    const det = (u) => (Q[u] ? `2025: ${n(Q[u].v25)} usuários; previsão 2027: ${n(Q[u].p.v, 0)} (faixa de ${n(Q[u].p.lo, 0)} a ${n(Q[u].p.hi, 0)})` : "");
+    return `<div class="seg" data-seg="mapaprev"><button type="button" class="${k === "taxa" ? "on" : ""}" data-k="taxa">Usuários por 100 mil hab. em 2027</button><button type="button" class="${k === "cres" ? "on" : ""}" data-k="cres">Crescimento previsto de 2025 a 2027</button></div>
+      ${mapa(vals, fmt, null, k === "taxa" ? "CEAF: usuários previstos em 2027 por 100 mil habitantes" : "CEAF: crescimento previsto de 2025 a 2027", det)}<p class="e">Previsão, não dado oficial. Cor mais escura = valor maior. Toque no estado para abrir a página dele.</p>`;
+  }
   function pgPrevisoes() {
     filtros(null, "");
     const P = calculaPrevisao(); const M = MODELOS[P.melhor]; const ult = P.rot[P.rot.length - 1]; const fim = P.rotF[P.rotF.length - 1]; const pf = P.prev[P.prev.length - 1];
@@ -1387,7 +1404,7 @@
       <div class="passo"><span class="passo-n">3</span><h3>Como ler a faixa</h3><p>Toda previsão vem com uma faixa. Exemplo: em ${mesTxt(P.rotF[0])}, o valor mais provável é ${mi(p0.v, 2)} de pessoas, e em 8 de cada 10 vezes o resultado fica entre ${mi(p0.b80[0], 2)} e ${mi(p0.b80[1], 2)}. Quanto mais larga a faixa, menor a certeza.</p></div>
       <div class="passo"><span class="passo-n">4</span><h3>Para que usar</h3><p>Para planejar compras, orçamento e metas, e para perceber cedo quando um indicador sai do esperado: se o valor registrado cair fora da faixa, vale investigar o motivo. Não use como resultado nem como meta.</p></div>
     </div></section>`;
-    const SECOES = [["p-mensal", "Farmácia Popular mês a mês"], ["p-modelos", "Qualidade dos modelos"], ["p-tend", `Tendência de ${TEND.length} indicadores`], ["p-decit", "Metas do DECIT"], ["p-metodo", "Método e glossário"]];
+    const SECOES = [["p-mensal", "Farmácia Popular mês a mês"], ["p-modelos", "Qualidade dos modelos"], ["p-mapa", "Mapa por estado"], ["p-tend", `Tendência de ${TEND.length} indicadores`], ["p-decit", "Metas do DECIT"], ["p-metodo", "Método e glossário"]];
     const sumario = `<nav class="sumario-prev" aria-label="Seções desta página"><span>Ir para:</span>${SECOES.map(([id, t]) => `<button type="button" class="b2" data-ir="${id}">${esc(t)}</button>`).join("")}</nav>`;
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Análise preditiva</div><div class="sec-kicker">ANÁLISE PREDITIVA · MODELOS ESTATÍSTICOS E DE APRENDIZADO DE MÁQUINA</div><h1 class="titulo-pagina">Análise preditiva</h1>
       <p class="sub">O que os dados indicam para os próximos meses e anos, com a margem de erro de cada estimativa.</p>${banner}
@@ -1417,6 +1434,14 @@ ${comoLer}${sumario}
         ${cardWrap(`<div class="kind"><span>ERRO CONFORME A DISTÂNCIA DA PREVISÃO</span></div>${barras(P.mapeH.map((v, j) => [`${j + 1} ${j ? "meses" : "mês"}`, v]), {h: 150, fmt: (v) => `${n(v, 1)}%`, eixo: (v) => `${n(v, 1)}%`})}
           <p class="e">Erro médio do modelo escolhido ao prever de 1 a 6 meses à frente. ${P.mapeH[P.mapeH.length - 1] > P.mapeH[0] * 1.2 ? "O erro cresce quando a previsão vai mais longe." : `Neste histórico o erro ficou parecido em todas as distâncias, entre ${n(Math.min(...P.mapeH), 1)}% e ${n(Math.max(...P.mapeH), 1)}%. Mesmo assim, as faixas da previsão crescem com a distância por segurança.`}</p>`)}
       </section>
+      <h2 class="leitura-tit" id="p-mapa" style="margin-top:26px">Previsão por estado: CEAF em 2027</h2>
+      <p class="sub" style="margin-top:-6px">Para cada estado, uma linha reta sobre os usuários do CEAF de 2023 a 2025 projeta 2027. Com 3 anos completos, a confiança é baixa: compare os estados entre si, não leia o número exato.</p>
+      <section class="grid2">${cardWrap(`<div class="kind"><span>MAPA · CEAF · PREVISÃO PARA 2027</span><span class="badge b-no">confiança baixa</span></div><div class="seg-box">${blocoMapaPrev()}</div>${rodape("dbdmbnafar", "2023 a 2025 (anos completos), previsão para 2027")}`)}
+        ${(() => {
+    const Q = prevUF(); const l = Object.keys(Q).sort((a, b) => Q[b].cres - Q[a].cres);
+    return cardWrap(`<div class="kind"><span>ESTADOS POR CRESCIMENTO PREVISTO · CEAF</span><span class="badge b-p">estimativa</span></div>${tabela(["Estado", "Usuários 2025", "Previsão 2027", "Faixa provável 80%", "Crescimento"], l.map((u) => [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, n(Q[u].v25), `<b>${n(Q[u].p.v, 0)}</b>`, `${n(Q[u].p.lo, 0)} a ${n(Q[u].p.hi, 0)}`, sinal(Q[u].cres, 1)]), [1, 2, 3, 4])}
+      <p class="e">Ordenado do maior para o menor crescimento previsto entre 2025 e 2027. O ano de 2026 (janeiro a setembro) não entra na conta.</p>`);
+  })()}</section>
       <h2 class="leitura-tit" id="p-tend" style="margin-top:26px">Tendência anual de todos os indicadores com série</h2>
       <p class="sub" style="margin-top:-6px">${TEND.length} indicadores têm pelo menos 3 anos completos de histórico no Painel. Para cada um, uma linha reta sobre os anos completos projeta 2026 (quando o ano ainda está aberto) e 2027, com a faixa de 80%. Com tão poucos anos, use como ordem de grandeza.</p>
       <section class="grid2">${cardWrap(`<div class="kind"><span>RESUMO DAS ${TEND.length} PROJEÇÕES</span><span class="badge b-p">estimativa</span></div>${resumoT}<p class="e">Confiança média: 4 anos ou mais e faixa estreita. Nos demais casos, baixa. Indicadores sem série anual (só tabela ou só o ano atual) não entram.</p>`, "span2")}</section>
