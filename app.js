@@ -130,10 +130,10 @@
       const mx = Math.max(...Object.values(B.df_ras));
       const paths = Object.entries(g.p).map(([ra, d]) => {
         const q = B.df_ras[ra] || 0;
-        return `<path d="${d}" fill="${q ? cor(Math.log(q) / Math.log(mx)) : "url(#sem-dado)"}" data-t="${esc(titulo(ra))}" data-v="${q ? `${n(q)} farmácia${q > 1 ? "s em funcionamento" : " em funcionamento"} (cadastro de 13/11/2026)` : "Sem farmácia em funcionamento identificada"}" data-lk="-"></path>`;
+        return `<path d="${d}" fill="${q ? cor(Math.log(q) / Math.log(mx)) : "url(#sem-dado)"}" data-t="${esc(titulo(ra))}" data-v="${q ? `${n(q)} farmácia${q > 1 ? "s em funcionamento" : " em funcionamento"} (cadastro de 13/11/2026)` : "Sem farmácia em funcionamento identificada"}" data-href="#/municipio/5300108/ra/${encodeURIComponent(ra)}" data-lk="Ver as farmácias desta RA no mapa"></path>`;
       }).join("");
       el.innerHTML = `<figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Regiões Administrativas do DF por farmácias ativas">${paths}</svg>
-        <div class="mapa-dica" hidden></div><figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Nenhuma</span><span>1</span><i></i><span>${n(mx)}</span></div><small>Farmácias do Farmácia Popular em funcionamento no cadastro de 13/11/2026, por Região Administrativa (escala logarítmica). Toque na RA para ver o número. Limites: Geoportal do DF.</small></figcaption></figure>`;
+        <div class="mapa-dica" hidden></div><figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Nenhuma</span><span>1</span><i></i><span>${n(mx)}</span></div><small>Farmácias do Farmácia Popular em funcionamento no cadastro de 13/11/2026, por Região Administrativa (escala logarítmica). Toque na RA para ver o número e abrir as farmácias dela no mapa de Brasília. Limites: Geoportal do DF.</small></figcaption></figure>`;
     });
   }
   const reais = (v) => `R$ ${v >= 1e9 ? `${n(v / 1e9, 2)} bi` : v >= 1e6 ? `${n(v / 1e6, 1)} mi` : v >= 1e3 ? `${n(v / 1e3, 1)} mil` : n(v, 0)}`;
@@ -1841,7 +1841,7 @@ ${comoLer}${sumario}
       main.insertAdjacentHTML("beforeend", `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>${tit}</span><span class="d">${fonteTxt("lista")}</span></div>
         ${FL.length ? "" : `<p class="aviso-sem-farm"><b>${esc(m.nome)}</b> não tem farmácia participante na lista oficial. A cidade mais próxima com farmácia é <a href="#/municipio/${esc(alvo.ibge)}"><b>${esc(alvo.nome)}</b> (${alvo.uf})</a>, a ${dist}. O ponto cinza no mapa é a sede de ${esc(m.nome)}.</p>${semEstrada ? '<p class="w">Não há ligação por estrada aos municípios do entorno; o acesso pode ser fluvial ou aéreo.</p>' : ""}`}
         <div class="cidade-wrap"><div class="mapa-cidade" id="mapa-cidade" role="region" aria-label="Mapa das ruas de ${esc(a.nome)}"></div>
-        <div class="lista-farm"><div class="lista-farm-topo"><b>${n(LF.length)} farmácia${LF.length > 1 ? "s" : ""}${FL.length ? "" : ` em ${esc(a.nome)}`}</b>${LF.length <= LIMITE_PINOS ? '<button type="button" class="b1" id="farm-todas">Mostrar todas no mapa</button>' : ""}</div>
+        <div class="lista-farm"><div class="lista-farm-topo"><b>${n(LF.length)} farmácia${LF.length > 1 ? "s" : ""}${FL.length ? "" : ` em ${esc(a.nome)}`}</b><button type="button" class="b1" id="farm-todas"${LF.length <= LIMITE_PINOS ? "" : " hidden"}>Mostrar todas no mapa</button></div>
           ${a.uf === "DF" ? `<label class="farm-ra-sel">Região Administrativa <select id="farm-ra"><option value="">Todas (${n(LF.length)})</option>${contaRasDF().map(([r, v]) => `<option value="${esc(r)}">${esc(nomeRA(r))} (${v})</option>`).join("")}</select></label>` : ""}
           ${LF.length > 8 ? `<input type="search" id="farm-filtro" class="farm-filtro" placeholder="Filtrar por nome, rua ou bairro" aria-label="Filtrar farmácias">` : ""}
           <p class="e farm-status" id="farm-status" aria-live="polite"></p>
@@ -1854,6 +1854,7 @@ ${comoLer}${sumario}
   }
   // ---------- mapa da cidade com as farmácias (Leaflet + OpenStreetMap) ----------
   const LIMITE_PINOS = 30;
+  const LIMITE_RA = 70;
   // DF tem um município só (Brasília); a comparação útil é por Região Administrativa
   const RAS_DF_TOTAL = 37;
   const nomeRA = (r) => (r === "SCIA" || r.startsWith("Sem ") ? r : titulo(r).replace(/\/(\S)/g, (_, l) => `/${l.toUpperCase()}`));
@@ -1910,12 +1911,15 @@ ${comoLer}${sumario}
   }
   // Endereço -> coordenada: rua, depois bairro, depois centro da cidade. Guarda o resultado no navegador.
   async function localiza(f, m) {
-    const k = `geo1|${m.ibge}|${f[1]}|${f[2]}`; const c0 = lerCache(k); if (c0) return c0;
+    const k = `geo2|${m.ibge}|${f[1]}|${f[2]}`; const c0 = lerCache(k); if (c0) return c0;
     const UFN = B.uf[m.uf].nome; let res = null;
     const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: m.nome, state: UFN});
     if (pt) res = {ll: pt, prec: "rua"};
     if (!res && f[2]) {
-      const pb = await buscaNominatim({q: `${f[2]}, ${m.nome}, ${UFN}`}); if (pb) res = {ll: pb, prec: "bairro"};
+      const pb = await buscaNominatim({q: `${f[2].replace(/\s*\(.*$/, "")}, ${m.nome}, ${UFN}`}); if (pb) res = {ll: pb, prec: "bairro"};
+    }
+    if (!res && f[3]) {
+      const pr = await buscaNominatim({q: `${nomeRA(f[3])}, ${UFN}`}); if (pr) res = {ll: pr, prec: "ra"};
     }
     if (!res) res = {ll: [m.lat, m.lon], prec: "cidade"};
     gravaCache(k, res); return res;
@@ -1932,7 +1936,7 @@ ${comoLer}${sumario}
     mp.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
     window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
     const pino = window.L.divIcon({className: "pino-farm", html: '<svg viewBox="0 0 24 34" width="24" height="34" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0z" fill="#1351b4"/><circle cx="12" cy="12" r="4.6" fill="#fff"/></svg>', iconSize: [24, 34], iconAnchor: [12, 34], popupAnchor: [0, -30]});
-    const PREC = {rua: "", bairro: " (posição aproximada: bairro)", cidade: " (posição aproximada: centro da cidade)"};
+    const PREC = {rua: "", bairro: " (posição aproximada: bairro)", ra: " (posição aproximada: centro da RA)", cidade: " (posição aproximada: centro da cidade)"};
     const marcas = {};
     // cidade sem farmácia: ponto cinza na sede e enquadramento das duas cidades
     if (orig && !nulo(orig.lat)) {
@@ -1958,7 +1962,7 @@ ${comoLer}${sumario}
       if (b) {
         b.disabled = true; st.textContent = "Localizando o endereço…";
         try {
-          const r = await marca(+b.dataset.i, true); st.textContent = r && r.prec !== "rua" ? `Rua não encontrada no mapa; o alfinete ficou no ${r.prec === "bairro" ? "bairro" : "centro da cidade"}.` : "";
+          const r = await marca(+b.dataset.i, true); st.textContent = r && r.prec !== "rua" ? `Endereço não encontrado no mapa; o alfinete ficou no ${{bairro: "bairro", ra: "centro da RA"}[r.prec] || "centro da cidade"}.` : "";
         } catch (e) {
           st.textContent = "A busca de endereço não respondeu. Tente de novo em instantes ou use o link do OpenStreetMap.";
         }
@@ -1966,15 +1970,17 @@ ${comoLer}${sumario}
       }
       if (ev.target.id === "farm-todas") {
         ev.target.disabled = true; let k = 0;
+        const idx = [...document.querySelectorAll("#farm-lista li:not([hidden]) .ver-farm")].map((x) => +x.dataset.i);
         try {
-          for (let i = 0; i < FL.length; i++) {
-            st.textContent = `Localizando ${i + 1} de ${FL.length}…`; const r = await marca(i, false); if (r && r.prec === "rua") k += 1;
+          for (let j = 0; j < idx.length; j++) {
+            st.textContent = `Localizando ${j + 1} de ${idx.length}… (cerca de 1 segundo cada)`; const r = await marca(idx[j], false); if (r && r.prec === "rua") k += 1;
           }
-          const g = window.L.featureGroup(Object.values(marcas)); if (Object.keys(marcas).length) mp.fitBounds(g.getBounds().pad(0.15), {maxZoom: 16});
-          st.textContent = `${k} de ${FL.length} localizadas pela rua; as demais estão em posição aproximada.`;
+          const g = window.L.featureGroup(idx.map((i) => marcas[i]).filter(Boolean)); if (idx.length) mp.fitBounds(g.getBounds().pad(0.15), {maxZoom: 16});
+          st.textContent = `${k} de ${idx.length} localizadas pelo endereço; as demais estão em posição aproximada.`;
         } catch (e) {
           st.textContent = "A busca de endereço parou de responder. As já localizadas continuam no mapa.";
         }
+        ev.target.disabled = false;
       }
     });
     const fi = document.getElementById("farm-filtro"); const fr = document.getElementById("farm-ra");
@@ -1983,10 +1989,20 @@ ${comoLer}${sumario}
       document.querySelectorAll("#farm-lista li").forEach((li) => {
         li.hidden = (q && !li.dataset.t.includes(q)) || (ra && li.dataset.ra !== ra); if (!li.hidden) k += 1;
       });
-      st.textContent = q || ra ? `${k} farmácia${k === 1 ? "" : "s"} na lista.` : "";
+      st.textContent = q || ra ? (k ? `${k} farmácia${k === 1 ? "" : "s"} na lista.` : "Nenhuma farmácia participante nesta seleção.") : "";
+      const bt = document.getElementById("farm-todas");
+      if (bt && FL.length > LIMITE_PINOS) {
+        bt.hidden = !ra || !k || k > LIMITE_RA; bt.textContent = `Mostrar as ${k} desta RA no mapa`;
+      }
     };
     if (fi) fi.addEventListener("input", filtra);
     if (fr) fr.addEventListener("change", filtra);
+    // vindo do mapa das RAs: já abre filtrado na RA escolhida
+    const raH = decodeURIComponent(location.hash.split("/ra/")[1] || "");
+    if (fr && raH) {
+      if (![...fr.options].some((o) => o.value === raH)) fr.insertAdjacentHTML("beforeend", `<option value="${esc(raH)}">${esc(nomeRA(raH))} (0)</option>`);
+      fr.value = raH; filtra(); el.closest(".card").scrollIntoView({block: "start"});
+    }
   }
 
 
