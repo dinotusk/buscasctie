@@ -286,6 +286,30 @@
   }
   const btnRel = (tipo, id, rot) => `<button type="button" class="b2" data-rel="${tipo}|${esc(id)}" data-rot="${esc(rot)}">${cesta().some((c) => c.k === `${tipo}|${id}`) ? "✓ No relatório" : "+ Relatório"}</button>`;
   const cardWrap = (inner, cls = "") => `<div class="card ${cls}">${inner}</div>`;
+  // Ícone "i" com a explicação de um campo: abre ao passar o mouse, ao focar pelo teclado ou ao tocar.
+  const infoTip = (txt) => `<span class="info-tip"><button type="button" class="info-i" aria-label="O que é este campo" aria-expanded="false">i</button><span class="info-txt" role="tooltip">${esc(txt)}</span></span>`;
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest(".info-i");
+    document.querySelectorAll(".info-tip.aberto").forEach((t) => {
+      if (!b || t !== b.parentElement) {
+        t.classList.remove("aberto"); t.querySelector(".info-i").setAttribute("aria-expanded", "false");
+      }
+    });
+    if (b) {
+      const ab = b.parentElement.classList.toggle("aberto"); b.setAttribute("aria-expanded", String(ab));
+    }
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") document.querySelectorAll(".info-tip.aberto").forEach((t) => t.classList.remove("aberto"));
+  });
+  // O balão fica fixo na tela para não ser cortado pela rolagem da tabela.
+  function posicionaInfo(ev) {
+    const b = ev.target.closest && ev.target.closest(".info-i"); if (!b) return;
+    const r = b.getBoundingClientRect(), t = b.nextElementSibling, larg = Math.min(280, window.innerWidth - 24);
+    t.style.maxWidth = `${larg}px`; t.style.left = `${Math.max(12, Math.min(r.left - 8, window.innerWidth - larg - 12))}px`; t.style.top = `${r.bottom + 8}px`;
+  }
+  ["mouseover", "focusin", "click"].forEach((tp) => document.addEventListener(tp, posicionaInfo, true));
+  window.addEventListener("scroll", () => document.querySelectorAll(".info-tip.aberto").forEach((t) => t.classList.remove("aberto")), {passive: true});
 
   // ---------- cesta do relatório (no navegador) ----------
   // padrão de gráficos gov.br/ds: nomear eixos e colocar a fonte na área de rodapé do gráfico
@@ -1668,7 +1692,7 @@
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Medicamento</div><div class="sec-kicker">MEDICAMENTO · CEAF · ${esc(m.grupo.toUpperCase())}</div><h1 class="titulo-pagina">${esc(m.nome)}</h1>
       <div class="acts" style="margin-bottom:14px">${btnRel("med", c, m.nome)}</div>${leitura(it, {f: "dbdmbnafar"})}
       <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS ATENDIDOS POR ANO</span></div><div class="big">${n(m.serie["2025"])}</div><p class="e">em 2025 · <b>Fonte:</b> ${fonteTxt("dbdmbnafar")}</p>${barras(s, {cor: "#1351b4"})}`)}
-      ${cardWrap(`<div class="kind"><span>IDENTIFICAÇÃO</span></div>${tabela(["Campo", "Valor"], [["Código", esc(m.codigo)], ["CATMAT", esc(m.catmat)], ["Grupo de financiamento", esc(m.grupo)]])}${parecidos.length ? `<div class="sec-kicker" style="margin-top:12px">OUTRAS APRESENTAÇÕES</div>${tabela(["Medicamento", "Usuários 2025"], parecidos.map((p) => [`<a href="#/medicamento/${p.codigo}">${esc(p.nome)}</a>`, n(p.serie["2025"])]), [1])}` : ""}`)}
+      ${cardWrap(`<div class="kind"><span>IDENTIFICAÇÃO</span></div>${tabela(["Campo", "Valor"], [[`Código ${infoTip("Número interno do banco do CEAF (DBDMBNAFAR), criado pelo próprio sistema para cada apresentação de medicamento. Serve só para ligar as tabelas do banco entre si e não é um código oficial.")}`, esc(m.codigo)], [`CATMAT ${infoTip("Código do Catálogo de Materiais do governo federal. É o código oficial do medicamento nas compras públicas.")}`, esc(m.catmat)], ["Grupo de financiamento", esc(m.grupo)]])}${parecidos.length ? `<div class="sec-kicker" style="margin-top:12px">OUTRAS APRESENTAÇÕES</div>${tabela(["Medicamento", "Usuários 2025"], parecidos.map((p) => [`<a href="#/medicamento/${p.codigo}">${esc(p.nome)}</a>`, n(p.serie["2025"])]), [1])}` : ""}`)}
       ${cp ? cardWrap(`<div class="kind"><span>COMPRA CENTRALIZADA PELO MINISTÉRIO · VALOR CONTRATADO</span><span class="d">${fonteTxt("aquis")}</span></div>${barras(B.aquisicoes.anos.map((a) => [a === "2026" ? "2026*" : a, cp.v[a] || 0]), {fmt: reais, eixo: (v) => (v ? reais(v) : "0")})}<p class="e">${cp.tipo === "exata" ? "Mesmo princípio ativo e dose" : "Mesmo princípio ativo (todas as apresentações)"}: <small>${cp.itens.map(esc).join(" · ")}</small></p>`) : ""}
       ${pcs.length ? cardWrap(`<div class="kind"><span>PCDTs EM QUE É USADO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["PCDT", "2023", "2024", "2025", "2026*"], pcs.map((o) => [`<a href="#/pcdt/${o.x.id}">${esc(o.x.t)}</a>`, n(o.sr["2023"]), n(o.sr["2024"]), n(o.sr["2025"]), n(o.sr["2026"])]), [1, 2, 3, 4])}`, "span2") : ""}
       ${ftot ? cardWrap(`<div class="kind"><span>USUÁRIOS POR FAIXA ETÁRIA · 2025</span><span class="d">${fonteTxt("pcdt")}</span></div>${barrasH(fks.map((k) => [`${k} anos`, fx[k], `${n(fx[k] / ftot * 100, 1)}%`]))}<p class="e">Faixas de idade em ordem crescente; percentual sobre o total do medicamento em 2025.</p>`) : ""}
