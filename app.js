@@ -1967,7 +1967,22 @@ ${comoLer}${sumario}
     if (!document.body.contains(el)) return;
     const mp = window.L.map(el, {scrollWheelZoom: false}).setView([m.lat, m.lon], 14);
     mp.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
+    const fundo = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
+    // se o servidor de mapas do OpenStreetMap não responder, avisa em vez de deixar só o cinza
+    let tilesOk = 0; let tilesErro = 0; let avisoFundo = null;
+    fundo.on("tileload", () => {
+      tilesOk += 1; if (avisoFundo) { mp.removeControl(avisoFundo); avisoFundo = null; }
+    });
+    fundo.on("tileerror", () => {
+      tilesErro += 1; if (tilesOk || tilesErro < 4 || avisoFundo) return;
+      avisoFundo = window.L.control({position: "topright"}); avisoFundo.onAdd = () => {
+        const d = window.L.DomUtil.create("div", "aviso-fundo"); d.textContent = "O fundo do mapa (OpenStreetMap) não carregou agora. Os alfinetes e a lista continuam valendo. Tente recarregar a página em instantes."; return d;
+      }; avisoFundo.addTo(mp);
+    });
+    // o mapa pode nascer antes de o card ter tamanho final; recalcula quando o tamanho muda
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => (document.body.contains(el) ? mp.invalidateSize() : ro.disconnect())); ro.observe(el);
+    }
     const pino = window.L.divIcon({className: "pino-farm", html: '<svg viewBox="0 0 24 34" width="24" height="34" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0z" fill="#1351b4"/><circle cx="12" cy="12" r="4.6" fill="#fff"/></svg>', iconSize: [24, 34], iconAnchor: [12, 34], popupAnchor: [0, -30]});
     const PREC = {rua: "", cep: " (posição aproximada: centro do CEP)", logr: " (posição aproximada: meio da rua)", bairro: " (posição aproximada: bairro)", ra: " (posição aproximada: centro da RA)", cidade: " (posição aproximada: centro da cidade)"};
     const marcas = {};

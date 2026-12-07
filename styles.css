@@ -770,3 +770,5 @@ body>header,body>footer{flex-shrink:0}
 .tbl-barra+*{margin-top:0}
 /* ao abrir "Ver dados em tabela", cada card fica com a própria altura e o vizinho não ganha espaço vazio */
 .grid2:has(details[open])>.card,.grid-mapa:has(details[open])>.card{align-self:start}
+
+.aviso-fundo{max-width:260px;background:#fff;border:1px solid #c5d4eb;border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.4;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.15)}
