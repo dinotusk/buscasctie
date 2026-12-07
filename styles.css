@@ -721,3 +721,11 @@ body>header,body>footer{flex-shrink:0}
 .legenda-faixa i{flex:none;width:28px;height:12px;background:#c2850c;opacity:.4;border-radius:2px}
 @media(max-width:620px){.aviso-prev{padding:18px}.aviso-prev h2{font-size:20px}.aviso-prev p{font-size:15px}.aviso-prev ul{font-size:15px}}
 .tit-ind{font-size:15px;line-height:1.4;margin:2px 0 8px;font-weight:600}.tit-ind a{color:#071d41}
+.graf-dica{position:relative;touch-action:pan-y}
+.dica-guia{stroke:#071d41;stroke-width:1;stroke-dasharray:2 2}
+.dica-box{position:absolute;top:6px;background:#071d41;color:#fff;border-radius:8px;padding:8px 11px;font-size:12px;line-height:1.45;pointer-events:none;box-shadow:0 6px 18px #06243a40;max-width:280px;z-index:2}
+.dica-box[hidden]{display:none}
+.dica-box b{display:block;font-size:13px;margin-bottom:2px}
+.dica-box span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dica-box i{flex:none;width:10px;height:10px;border-radius:2px;box-shadow:0 0 0 1px #ffffffaa}
+.dica-box strong{color:#ffd166}

@@ -1179,6 +1179,28 @@
     PREV_CACHE = {y, rot, prev: faixa, rotF, mape, melhor, bt, mapeH, anosSaz, sazonal, todas: Object.fromEntries(Object.keys(MODELOS).map((m) => [m, MODELOS[m].f(y, H, mes0)]))};
     return PREV_CACHE;
   }
+  // Dica ao passar o mouse ou tocar: cada posição do eixo X guarda o título e as linhas de valor.
+  const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const dicaAttrs = (W, x0, x1, nn, modo, dicas) => `class="graf-dica" data-w="${W}" data-x0="${x0}" data-x1="${x1}" data-n="${nn}" data-modo="${modo}" data-dica="${esc(JSON.stringify(dicas))}"`;
+  function mostraDica(ev) {
+    const g = ev.target.closest && ev.target.closest(".graf-dica"); if (!g) return;
+    const svg = g.querySelector("svg"), r = svg.getBoundingClientRect(), k = r.width / +g.dataset.w; const x0 = +g.dataset.x0, x1 = +g.dataset.x1, nn = +g.dataset.n, col = g.dataset.modo === "col";
+    const xs = (ev.clientX - r.left) / k; const i = Math.max(0, Math.min(nn - 1, col ? Math.floor((xs - x0) / (x1 - x0) * nn) : Math.round((xs - x0) / (x1 - x0) * Math.max(nn - 1, 1))));
+    const px = col ? x0 + (i + 0.5) * (x1 - x0) / nn : x0 + i * (x1 - x0) / Math.max(nn - 1, 1); const L = JSON.parse(g.dataset.dica)[i]; if (!L) return;
+    const gu = svg.querySelector(".dica-guia"); gu.setAttribute("x1", px); gu.setAttribute("x2", px); gu.setAttribute("visibility", "visible");
+    const d = g.querySelector(".dica-box"); d.innerHTML = `<b>${esc(L.t)}</b>${L.l.map(([nm, v, cor]) => `<span><i style="background:${cor}"></i>${esc(nm)}: <strong>${esc(v)}</strong></span>`).join("")}`; d.hidden = false;
+    const xp = px * k; if (xp > r.width * 0.55) {
+      d.style.left = ""; d.style.right = `${r.width - xp + 12}px`;
+    } else {
+      d.style.right = ""; d.style.left = `${xp + 12}px`;
+    }
+  }
+  ["pointermove", "pointerdown"].forEach((t) => document.addEventListener(t, mostraDica));
+  document.addEventListener("pointerleave", (ev) => {
+    const g = ev.target.closest && ev.target.closest(".graf-dica"); if (g && ev.pointerType === "mouse") {
+      g.querySelector(".dica-box").hidden = true; g.querySelector(".dica-guia").setAttribute("visibility", "hidden");
+    }
+  }, true);
   // Gráfico principal: histórico registrado, linha prevista e faixas de 80% e 95%.
   function graficoPrevisao(P) {
     const W = 860, H = 300, pl = 56, pr = 16, pt = 16, pb = 34; const hist = P.y.slice(-30), rh = P.rot.slice(-30); const tot = hist.length + P.prev.length;
@@ -1192,7 +1214,7 @@
     const linH = hist.map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(" "); const linP = `M${X(i0)},${Y(hist[i0])} ${P.prev.map((x, j) => `L${X(i0 + 1 + j)},${Y(x.v)}`).join(" ")}`;
     const ult = P.prev[P.prev.length - 1];
     return `<table class="sr-only"><caption>Histórico e previsão</caption><tr><th scope="col">Mês</th><th scope="col">Valor</th><th scope="col">Tipo</th></tr>${rh.map((r, i) => `<tr><th scope="row">${mesTxt(r)}</th><td>${n(hist[i])}</td><td>registrado</td></tr>`).join("")}${P.rotF.map((r, j) => `<tr><th scope="row">${mesTxt(r)}</th><td>${n(P.prev[j].v)}</td><td>previsão</td></tr>`).join("")}</table>
-      <div aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}
+      <div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, tot, "lin", [...rh.map((r, i) => ({t: mesTxt(r), l: [["Registrado", n(hist[i]), "#071d41"]]})), ...P.rotF.map((r, j) => ({t: `${mesTxt(r)} (previsão)`, l: [["Previsto", n(P.prev[j].v), "#c2850c"], ["Faixa 80%", `${n(P.prev[j].b80[0])} a ${n(P.prev[j].b80[1])}`, "#e0b860"], ["Faixa 95%", `${n(P.prev[j].b95[0])} a ${n(P.prev[j].b95[1])}`, "#f0d9a6"]]}))])}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}
         <rect x="${X(i0)}" y="${pt}" width="${X(tot - 1) - X(i0)}" height="${H - pt - pb}" fill="#fff5c2" opacity=".5"/>
         <path d="${faixa("b95")}" fill="#c2850c" opacity=".14"/><path d="${faixa("b80")}" fill="#c2850c" opacity=".26"/>
         <path d="${linH}" fill="none" stroke="#071d41" stroke-width="2.5" stroke-linejoin="round"/><path d="${linP}" fill="none" stroke="#c2850c" stroke-width="2.5" stroke-dasharray="6 4"/>
@@ -1200,8 +1222,8 @@
         <circle cx="${X(i0)}" cy="${Y(hist[i0])}" r="5" fill="#071d41" stroke="#fff" stroke-width="2"/>
         <text x="${X(i0) - 8}" y="${Y(hist[i0]) - 10}" class="rotulo" text-anchor="end">${mesTxt(P.rot[P.rot.length - 1])}: ${mi(hist[i0], 2)}</text>
         <text x="${X(tot - 1)}" y="${Y(ult.b95[1]) - 6}" class="rotulo" text-anchor="end" style="fill:#7a5600">${mesTxt(P.rotF[P.rotF.length - 1])}: ${mi(ult.v, 2)}</text>
-        <line x1="${X(i0)}" x2="${X(i0)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/><text x="${X(i0) + 6}" y="${H - pb - 6}" class="eixo" style="text-anchor:start;font-weight:700;fill:#7a5600">PREVISÃO</text>
-      </svg>${legendaLinhas([{nome: "Registrado", cor: "#071d41"}, {nome: "Previsto", cor: "#c2850c", traco: "6 4"}])}<p class="legenda-faixa"><i></i>Faixa provável: a mais escura acerta 8 em cada 10 vezes; a mais clara, 19 em cada 20.</p></div>`;
+        <line x1="${X(i0)}" x2="${X(i0)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/><text x="${X(i0) + 6}" y="${H - pb - 6}" class="eixo" style="text-anchor:start;font-weight:700;fill:#7a5600">PREVISÃO</text><line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/>
+      </svg><div class="dica-box" hidden></div>${legendaLinhas([{nome: "Registrado", cor: "#071d41"}, {nome: "Previsto", cor: "#c2850c", traco: "6 4"}])}<p class="legenda-faixa"><i></i>Faixa provável: a mais escura acerta 8 em cada 10 vezes; a mais clara, 19 em cada 20.</p></div>`;
   }
   const legendaLinhas = (series) => `<p class="leg-linhas">${series.map((s) => `<span><svg width="28" height="10" aria-hidden="true"><line x1="1" x2="27" y1="5" y2="5" stroke="${s.cor}" stroke-width="3" stroke-dasharray="${s.traco || ""}"/></svg>${esc(s.nome)}</span>`).join("")}</p>`;
   // Linhas com eixo que não começa no zero, para ver a diferença entre séries próximas.
@@ -1221,7 +1243,8 @@
       return `<path d="${d}" fill="none" stroke="${s.cor}" stroke-width="2.5" stroke-dasharray="${s.traco || ""}" stroke-linejoin="round"/>${s.pontos ? s.vals.map((v, i) => (nulo(v) ? "" : `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#fff" stroke="${s.cor}" stroke-width="2"/>`)).join("") : ""}`;
     }).join("");
     const tab = `<table class="sr-only"><caption>Valores do gráfico</caption><tr><th scope="col">Período</th>${series.map((s) => `<th scope="col">${esc(s.nome)}</th>`).join("")}</tr>${rot.map((r, i) => `<tr><th scope="row">${esc(fr(r))}</th>${series.map((s) => `<td>${nulo(s.vals[i]) ? "—" : n(s.vals[i])}</td>`).join("")}</tr>`).join("")}</table>`;
-    return `${tab}<div aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${opts.marca ? `<line x1="${X(opts.marca)}" x2="${X(opts.marca)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/>` : ""}${lin}</svg>${legendaLinhas(series)}</div>`;
+    const dicas = rot.map((r, i) => ({t: fr(r), l: series.filter((s) => !nulo(s.vals[i])).map((s) => [s.nome, n(s.vals[i]), s.cor])}));
+    return `${tab}<div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, rot.length, "lin", dicas)}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${opts.marca ? `<line x1="${X(opts.marca)}" x2="${X(opts.marca)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/>` : ""}${lin}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div>${legendaLinhas(series)}</div>`;
   }
   // Quanto cada mês do ano fica acima ou abaixo da média do próprio ano.
   function desvioMeses(vals) {
@@ -1232,7 +1255,7 @@
       return `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h, 1)}" rx="2" fill="${v >= 0 ? "#1351b4" : "#9aa8bd"}"/><text x="${x + w / 2}" y="${v >= 0 ? y - 5 : y + h + 13}" class="eixo" style="font-weight:700;fill:#333">${sinal(v, 1)}</text><text x="${x + w / 2}" y="${H - 8}" class="eixo">${MES[i]}</text>`;
     }).join("");
     return `<table class="sr-only"><caption>Diferença de cada mês para a média do ano</caption>${vals.map((v, i) => `<tr><th scope="row">${MES[i]}</th><td>${sinal(v, 1)}</td></tr>`).join("")}</table>
-      <div aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha"><line x1="${pl}" x2="${W - pr}" y1="${y0}" y2="${y0}" stroke="#888"/><text x="${pl - 6}" y="${y0 + 4}" class="eixo-y">média</text>${cols}</svg></div>`;
+      <div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, 12, "col", vals.map((v, i) => ({t: MES_LONGO[i], l: [["Diferença para a média do ano", sinal(v, 1), v >= 0 ? "#1351b4" : "#9aa8bd"]]})))}><svg viewBox="0 0 ${W} ${H}" class="linha"><line x1="${pl}" x2="${W - pr}" y1="${y0}" y2="${y0}" stroke="#888"/><text x="${pl - 6}" y="${y0 + 4}" class="eixo-y">média</text>${cols}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div></div>`;
   }
   // Tendência em linha reta sobre os anos completos. Com 3 ou 4 pontos a faixa fica larga: é o retrato honesto da incerteza.
   const T80 = [0, 3.078, 1.886, 1.638, 1.533, 1.476];
@@ -1265,7 +1288,8 @@
       return `${s2}<text x="${cx}" y="${yr}" class="eixo" style="font-weight:700;fill:${x.p ? "#7a5600" : "#071d41"}">${rot}</text><text x="${cx}" y="${H - 20}" class="eixo">${x.a}</text><text x="${cx}" y="${H - 7}" class="eixo" style="font-size:9.5px">${x.tipo === "par" ? "parcial" : x.tipo === "prev" ? "previsão" : ""}</text>`;
     }).join("");
     const tab = `<table class="sr-only"><caption>Valores registrados e previstos</caption>${lista.map((x) => `<tr><th scope="row">${x.a}</th><td>${nulo(x.v) ? "" : `registrado${x.tipo === "par" ? " (parcial)" : ""}: ${n(x.v)}`}${x.p ? ` previsão: ${n(x.p.v)}, faixa de ${n(x.p.lo)} a ${n(x.p.hi)}` : ""}</td></tr>`).join("")}</table>`;
-    return {T, html: `${tab}<div aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${cols}</svg></div>`};
+    const dicas = lista.map((x) => ({t: `${x.a}${x.tipo === "par" ? " (parcial)" : x.tipo === "prev" ? " (previsão)" : ""}`, l: [...(nulo(x.v) ? [] : [[x.tipo === "par" ? "Registrado até agora" : "Registrado", fmt(x.v), x.tipo === "par" ? "#7fa3dd" : "#1351b4"]]), ...(x.p ? [["Previsão do ano", fmt(x.p.v), "#c2850c"], ["Faixa 80%", `${fmt(x.p.lo)} a ${fmt(x.p.hi)}`, "#e0b860"]] : [])]}));
+    return {T, html: `${tab}<div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, lista.length, "col", dicas)}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${cols}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div></div>`};
   }
   function pgPrevisoes() {
     filtros(null, "");
