@@ -765,3 +765,4 @@ body>header,body>footer{flex-shrink:0}
 @media(max-width:900px){.cidade-wrap{grid-template-columns:1fr}.mapa-cidade{height:340px}.lista-farm{max-height:420px}}
 .farm-ra-sel{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-bottom:8px}.farm-ra-sel select{padding:8px 10px;border:1px solid #888;border-radius:6px;font-size:14px;font-weight:400;background:#fff}
 .farm-ra{font-size:12px;color:#1351b4;font-weight:600}
+.aviso-sem-farm{background:#fff5c2;border:1px solid #e8c35a;border-radius:6px;padding:12px 14px;margin:6px 0 12px;font-size:15px;line-height:1.5}
