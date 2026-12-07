@@ -1969,20 +1969,47 @@ ${comoLer}${sumario}
         b.disabled = false; return;
       }
       if (ev.target.id === "farm-todas") {
-        ev.target.disabled = true; let k = 0;
-        const idx = [...document.querySelectorAll("#farm-lista li:not([hidden]) .ver-farm")].map((x) => +x.dataset.i);
-        try {
-          for (let j = 0; j < idx.length; j++) {
-            st.textContent = `Localizando ${j + 1} de ${idx.length}… (cerca de 1 segundo cada)`; const r = await marca(idx[j], false); if (r && r.prec === "rua") k += 1;
-          }
-          const g = window.L.featureGroup(idx.map((i) => marcas[i]).filter(Boolean)); if (idx.length) mp.fitBounds(g.getBounds().pad(0.15), {maxZoom: 16});
-          st.textContent = `${k} de ${idx.length} localizadas pelo endereço; as demais estão em posição aproximada.`;
-        } catch (e) {
-          st.textContent = "A busca de endereço parou de responder. As já localizadas continuam no mapa.";
-        }
-        ev.target.disabled = false;
+        ev.target.disabled = true; await mostraPinos(visiveis(), true); ev.target.disabled = false;
       }
     });
+    // coloca os alfinetes das farmácias visíveis; uma nova escolha de RA interrompe a anterior
+    let rodada = 0;
+    const visiveis = () => [...document.querySelectorAll("#farm-lista li:not([hidden]) .ver-farm")].map((x) => +x.dataset.i);
+    async function mostraPinos(idx, enquadra) {
+      const eu = ++rodada; let k = 0;
+      try {
+        for (let j = 0; j < idx.length; j++) {
+          if (eu !== rodada) return;
+          st.textContent = `Colocando alfinetes: ${j + 1} de ${idx.length}… (cerca de 1 segundo cada)`; const r = await marca(idx[j], false); if (r && r.prec === "rua") k += 1;
+          const mk = marcas[idx[j]]; const raAg = fr ? fr.value : "";
+          if (eu !== rodada && mk && raAg && FL[idx[j]][3] !== raAg) mp.removeLayer(mk);
+        }
+        if (eu !== rodada) return;
+        const g = window.L.featureGroup(idx.map((i) => marcas[i]).filter(Boolean)); if (enquadra && idx.length) mp.fitBounds(g.getBounds().pad(0.15), {maxZoom: 16});
+        st.textContent = idx.length ? `${idx.length} no mapa: ${k} pelo endereço exato; as demais em posição aproximada.` : "";
+      } catch (e) {
+        if (eu === rodada) st.textContent = "A busca de endereço parou de responder. As já localizadas continuam no mapa.";
+      }
+    }
+    // DF: ao escolher a RA, o mapa vai para ela, mostra o contorno e os alfinetes só dela
+    let contorno = null;
+    const carregaRaLL = () => new Promise((ok) => {
+      if (window.RA_LL) return ok(window.RA_LL); const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "";
+      const sc = document.createElement("script"); sc.src = `data/mun/DF_RA_LL.js?v=${v}`; sc.onload = sc.onerror = () => ok(window.RA_LL || null); document.head.appendChild(sc);
+    });
+    async function focaRA(ra) {
+      rodada += 1; if (contorno) mp.removeLayer(contorno); contorno = null;
+      Object.entries(marcas).forEach(([i, mk]) => (!ra || FL[i][3] === ra ? mk.addTo(mp) : mp.removeLayer(mk)));
+      if (!ra) {
+        mp.setView([m.lat, m.lon], 12); return;
+      }
+      const LL = await carregaRaLL(); const chave = LL && Object.keys(LL).find((x) => norm(x) === norm(ra));
+      if (chave) {
+        contorno = window.L.polygon(LL[chave], {color: "#1351b4", weight: 2, fillColor: "#1351b4", fillOpacity: 0.06, interactive: false}).addTo(mp);
+        mp.fitBounds(contorno.getBounds(), {padding: [16, 16]});
+      }
+      const idx = visiveis(); if (idx.length && idx.length <= LIMITE_RA) mostraPinos(idx, !chave);
+    }
     const fi = document.getElementById("farm-filtro"); const fr = document.getElementById("farm-ra");
     const filtra = () => {
       const q = fi ? norm(fi.value) : ""; const ra = fr ? fr.value : ""; let k = 0;
@@ -1990,18 +2017,16 @@ ${comoLer}${sumario}
         li.hidden = (q && !li.dataset.t.includes(q)) || (ra && li.dataset.ra !== ra); if (!li.hidden) k += 1;
       });
       st.textContent = q || ra ? (k ? `${k} farmácia${k === 1 ? "" : "s"} na lista.` : "Nenhuma farmácia participante nesta seleção.") : "";
-      const bt = document.getElementById("farm-todas");
-      if (bt && FL.length > LIMITE_PINOS) {
-        bt.hidden = !ra || !k || k > LIMITE_RA; bt.textContent = `Mostrar as ${k} desta RA no mapa`;
-      }
     };
     if (fi) fi.addEventListener("input", filtra);
-    if (fr) fr.addEventListener("change", filtra);
+    if (fr) fr.addEventListener("change", () => {
+      filtra(); focaRA(fr.value);
+    });
     // vindo do mapa das RAs: já abre filtrado na RA escolhida
     const raH = decodeURIComponent(location.hash.split("/ra/")[1] || "");
     if (fr && raH) {
       if (![...fr.options].some((o) => o.value === raH)) fr.insertAdjacentHTML("beforeend", `<option value="${esc(raH)}">${esc(nomeRA(raH))} (0)</option>`);
-      fr.value = raH; filtra(); el.closest(".card").scrollIntoView({block: "start"});
+      fr.value = raH; filtra(); focaRA(raH); el.closest(".card").scrollIntoView({block: "start"});
     }
   }
 
