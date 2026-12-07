@@ -1919,14 +1919,37 @@ ${comoLer}${sumario}
   // posição já calculada pelo CNEFE do IBGE (CEP e número); sem ela, busca no OpenStreetMap
   const temPos = (f) => f.length > 6 && !nulo(f[4]);
   const semPos = (L2) => L2.filter((f) => !temPos(f)).length;
+  // contorno das RAs do DF, carregado uma vez
+  const carregaRaLL = () => new Promise((ok) => {
+    if (window.RA_LL) return ok(window.RA_LL); const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "";
+    const sc = document.createElement("script"); sc.src = `data/mun/DF_RA_LL.js?v=${v}`; sc.onload = sc.onerror = () => ok(window.RA_LL || null); document.head.appendChild(sc);
+  });
+  const dentroAnel = ([y, x], anel) => {
+    let d = false;
+    for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+      const [yi, xi] = anel[i]; const [yj, xj] = anel[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d;
+    }
+    return d;
+  };
+  // no DF, nomes como "Quadra 2" existem em várias RAs: o ponto achado só vale se cair dentro da RA da farmácia
+  const aneisRA = (LL, ra) => {
+    const ch = LL && Object.keys(LL).find((x) => norm(x) === norm(ra)); return ch ? LL[ch] : null;
+  };
   async function localiza(f, m) {
     if (temPos(f)) return {ll: [f[4], f[5]], prec: {end: "rua", rua: "logr"}[f[6]] || f[6]};
-    const k = `geo2|${m.ibge}|${f[1]}|${f[2]}`; const c0 = lerCache(k); if (c0) return c0;
+    const k = `geo3|${m.ibge}|${f[1]}|${f[2]}|${f[3] || ""}`; const c0 = lerCache(k); if (c0) return c0;
     const UFN = B.uf[m.uf].nome; let res = null;
-    const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: m.nome, state: UFN});
-    if (pt) res = {ll: pt, prec: "rua"};
+    const aneis = f[3] ? aneisRA(await carregaRaLL(), f[3]) : null;
+    const vale = (pt) => pt && (!aneis || aneis.some((a) => dentroAnel(pt, a)));
+    const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: f[3] ? nomeRA(f[3]) : m.nome, state: UFN});
+    if (vale(pt)) res = {ll: pt, prec: "rua"};
     if (!res && f[2]) {
-      const pb = await buscaNominatim({q: `${f[2].replace(/\s*\(.*$/, "")}, ${m.nome}, ${UFN}`}); if (pb) res = {ll: pb, prec: "bairro"};
+      const pb = await buscaNominatim({q: `${f[2].replace(/\s*\(.*$/, "")}, ${f[3] ? nomeRA(f[3]) : m.nome}, ${UFN}`}); if (vale(pb)) res = {ll: pb, prec: "bairro"};
+    }
+    if (!res && aneis) {
+      const a = aneis.reduce((x, y) => (y.length > x.length ? y : x)); const c = [a.reduce((t, q) => t + q[0], 0) / a.length, a.reduce((t, q) => t + q[1], 0) / a.length];
+      res = {ll: dentroAnel(c, a) ? c : a[0], prec: "ra"};
     }
     if (!res && f[3]) {
       const pr = await buscaNominatim({q: `${nomeRA(f[3])}, ${UFN}`}); if (pr) res = {ll: pr, prec: "ra"};
@@ -2004,10 +2027,6 @@ ${comoLer}${sumario}
     }
     // DF: ao escolher a RA, o mapa vai para ela, mostra o contorno e os alfinetes só dela
     let contorno = null;
-    const carregaRaLL = () => new Promise((ok) => {
-      if (window.RA_LL) return ok(window.RA_LL); const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "";
-      const sc = document.createElement("script"); sc.src = `data/mun/DF_RA_LL.js?v=${v}`; sc.onload = sc.onerror = () => ok(window.RA_LL || null); document.head.appendChild(sc);
-    });
     async function focaRA(ra) {
       rodada += 1; if (contorno) mp.removeLayer(contorno); contorno = null;
       Object.entries(marcas).forEach(([i, mk]) => (!ra || FL[i][3] === ra ? mk.addTo(mp) : mp.removeLayer(mk)));
