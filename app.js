@@ -1967,18 +1967,26 @@ ${comoLer}${sumario}
     if (!document.body.contains(el)) return;
     const mp = window.L.map(el, {scrollWheelZoom: false}).setView([m.lat, m.lon], 14);
     mp.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-    const fundo = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
-    // se o servidor de mapas do OpenStreetMap não responder, avisa em vez de deixar só o cinza
-    let tilesOk = 0; let tilesErro = 0; let avisoFundo = null;
-    fundo.on("tileload", () => {
-      tilesOk += 1; if (avisoFundo) { mp.removeControl(avisoFundo); avisoFundo = null; }
-    });
-    fundo.on("tileerror", () => {
-      tilesErro += 1; if (tilesOk || tilesErro < 4 || avisoFundo) return;
-      avisoFundo = window.L.control({position: "topright"}); avisoFundo.onAdd = () => {
-        const d = window.L.DomUtil.create("div", "aviso-fundo"); d.textContent = "O fundo do mapa (OpenStreetMap) não carregou agora. Os alfinetes e a lista continuam valendo. Tente recarregar a página em instantes."; return d;
-      }; avisoFundo.addTo(mp);
-    });
+    // fundo do OpenStreetMap; se a rede bloquear, troca sozinho para o da CARTO (mesmos dados do OpenStreetMap)
+    const FUNDOS = [
+      ["https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© colaboradores do OpenStreetMap"}],
+      ["https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png", {maxZoom: 19, subdomains: "abcd", attribution: "© colaboradores do OpenStreetMap, © CARTO"}]
+    ];
+    let avisoFundo = null;
+    const poeFundo = (k) => {
+      const fundo = window.L.tileLayer(...FUNDOS[k]).addTo(mp); let ok = 0; let erro = 0;
+      fundo.on("tileload", () => {
+        ok += 1; if (avisoFundo) { mp.removeControl(avisoFundo); avisoFundo = null; }
+      });
+      fundo.on("tileerror", () => {
+        erro += 1; if (ok || erro < 4 || fundo.trocado) return; fundo.trocado = true;
+        if (k + 1 < FUNDOS.length) { mp.removeLayer(fundo); poeFundo(k + 1); return; }
+        avisoFundo = window.L.control({position: "topright"}); avisoFundo.onAdd = () => {
+          const d = window.L.DomUtil.create("div", "aviso-fundo"); d.textContent = "O fundo do mapa não carregou nesta rede. Os alfinetes e a lista continuam valendo."; return d;
+        }; avisoFundo.addTo(mp);
+      });
+    };
+    poeFundo(0);
     // o mapa pode nascer antes de o card ter tamanho final; recalcula quando o tamanho muda
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(() => (document.body.contains(el) ? mp.invalidateSize() : ro.disconnect())); ro.observe(el);
