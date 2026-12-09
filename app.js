@@ -1937,6 +1937,11 @@ ${comoLer}${sumario}
     if (window.RA_LL) return ok(window.RA_LL); const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || "";
     const sc = document.createElement("script"); sc.src = `data/mun/DF_RA_LL.js?v=${v}`; sc.onload = sc.onerror = () => ok(window.RA_LL || null); document.head.appendChild(sc);
   });
+  // contorno oficial do município (IBGE), um arquivo por município, carregado quando o mapa da cidade abre
+  const carregaLim = (cod) => new Promise((ok) => {
+    window.LIM = window.LIM || {}; if (window.LIM[cod]) return ok(window.LIM[cod]);
+    const sc = document.createElement("script"); sc.src = `data/lim/${cod}.js`; sc.onload = sc.onerror = () => ok(window.LIM[cod] || null); document.head.appendChild(sc);
+  });
   const dentroAnel = ([y, x], anel) => {
     let d = false;
     for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
@@ -1955,17 +1960,17 @@ ${comoLer}${sumario}
     if (temPos(f)) return {ll: [f[4], f[5]], prec: {end: "rua", rua: "logr"}[f[6]] || f[6]};
     const k = `geo4|${m.ibge}|${f[1]}|${f[2]}|${f[3] || ""}`; const c0 = lerCache(k); if (c0) return c0;
     const UFN = B.uf[m.uf].nome; let res = null;
-    const aneis = f[3] ? aneisRA(await carregaRaLL(), f[3]) : null;
-    // fora do DF, a busca às vezes acha um lugar com o mesmo nome em outra cidade;
-    // só vale perto da sede (até 10 km) ou a até 5 km de outra farmácia já posicionada no mesmo município
+    const aneis = f[3] ? aneisRA(await carregaRaLL(), f[3]) : await carregaLim(m.ibge);
+    // a busca às vezes acha um lugar com o mesmo nome em outra cidade: só vale dentro do contorno da RA ou do município
+    // e, fora do DF, perto da sede (até 10 km) ou a até 5 km de outra farmácia já posicionada no mesmo município
     const perto = (pt) => distKm(pt, [m.lat, m.lon]) <= 10 || FL.some((g) => temPos(g) && distKm(pt, [g[4], g[5]]) <= 5);
-    const vale = (pt) => pt && (aneis ? aneis.some((a) => dentroAnel(pt, a)) : perto(pt));
+    const vale = (pt) => pt && (!aneis || aneis.some((a) => dentroAnel(pt, a))) && (Boolean(f[3]) || perto(pt));
     const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: f[3] ? nomeRA(f[3]) : m.nome, state: UFN});
     if (vale(pt)) res = {ll: pt, prec: "rua"};
     if (!res && f[2]) {
       const pb = await buscaNominatim({q: `${f[2].replace(/\s*\(.*$/, "")}, ${f[3] ? nomeRA(f[3]) : m.nome}, ${UFN}`}); if (vale(pb)) res = {ll: pb, prec: "bairro"};
     }
-    if (!res && aneis) {
+    if (!res && aneis && f[3]) {
       const a = aneis.reduce((x, y) => (y.length > x.length ? y : x)); const c = [a.reduce((t, q) => t + q[0], 0) / a.length, a.reduce((t, q) => t + q[1], 0) / a.length];
       res = {ll: dentroAnel(c, a) ? c : a[0], prec: "ra"};
     }
@@ -2016,6 +2021,12 @@ ${comoLer}${sumario}
     const pino = window.L.divIcon({className: "pino-farm", html: '<svg viewBox="0 0 24 34" width="24" height="34" aria-hidden="true"><path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 34 12 34s12-13.2 12-22.1C24 5.3 18.6 0 12 0z" fill="#1351b4"/><circle cx="12" cy="12" r="4.6" fill="#fff"/></svg>', iconSize: [24, 34], iconAnchor: [12, 34], popupAnchor: [0, -30]});
     const PREC = {rua: "", cep: " (posição aproximada: centro do CEP)", logr: " (posição aproximada: meio da rua)", bairro: " (posição aproximada: bairro)", ra: " (posição aproximada: centro da RA)", cidade: " (posição aproximada: centro da cidade)"};
     const marcas = {};
+    // contorno do município (no DF, o contorno mostrado é o da RA escolhida)
+    if (m.uf !== "DF") {
+      carregaLim(m.ibge).then((aneis) => {
+        if (aneis && document.body.contains(el)) window.L.polygon(aneis, {color: "#1351b4", weight: 2, fill: false, interactive: false}).addTo(mp);
+      });
+    }
     // cidade sem farmácia: ponto cinza na sede e enquadramento das duas cidades
     if (orig && !nulo(orig.lat)) {
       window.L.circleMarker([orig.lat, orig.lon], {radius: 9, color: "#333", weight: 2, fillColor: "#888", fillOpacity: 0.85}).addTo(mp).bindTooltip(`Sede de ${esc(orig.nome)} (sem farmácia)`, {permanent: true, direction: "top", offset: [0, -8]});
