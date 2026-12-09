@@ -15,13 +15,18 @@ echo "2/3 Mapa do Brasil (cerca de 3,1 GB)"
 if ./pmtiles show brasil.pmtiles >/dev/null 2>&1; then
   echo "   ja existe, mantido"
 else
-  # versao mais recente publicada pelo Protomaps nos ultimos 10 dias
-  for i in $(seq 0 10); do
+  # versao de ontem ou anterior (a de hoje pode estar sendo publicada)
+  for i in $(seq 1 10); do
     D=$(date -u -d "-$i day" +%Y%m%d)
     if curl -sf -r 0-0 -o /dev/null "https://build.protomaps.com/$D.pmtiles"; then break; fi
   done
   echo "   versao $D"
-  ./pmtiles extract "https://build.protomaps.com/$D.pmtiles" brasil.tmp.pmtiles --bbox=-74.0,-33.8,-34.7,5.3 --maxzoom=14
+  # a conexao pode cair no meio; tenta ate 3 vezes
+  for t in 1 2 3; do
+    if ./pmtiles extract "https://build.protomaps.com/$D.pmtiles" brasil.tmp.pmtiles --bbox=-74.0,-33.8,-34.7,5.3 --maxzoom=14; then break; fi
+    if [ "$t" = 3 ]; then echo "   ERRO: o download falhou 3 vezes; rode o comando de novo mais tarde"; exit 1; fi
+    echo "   conexao caiu, tentando de novo ($t de 3)"; sleep 10
+  done
   mv brasil.tmp.pmtiles brasil.pmtiles
 fi
 ls -lh brasil.pmtiles
