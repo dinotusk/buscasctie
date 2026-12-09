@@ -1888,6 +1888,19 @@ ${comoLer}${sumario}
     });
     return carregaLeaflet.p;
   }
+  // Mapa de fundo próprio (arquivo PMTiles do Brasil na VPS): não depende do servidor do OpenStreetMap.
+  // Se não responder em 5 segundos, o mapa usa o OpenStreetMap e, se preciso, a CARTO.
+  const MAPA_PROPRIO = "https://mapa.tusklabs.com.br/brasil.pmtiles";
+  function usaMapaProprio() {
+    if (usaMapaProprio.p) return usaMapaProprio.p;
+    const lib = window.protomapsL ? Promise.resolve() : new Promise((ok, erro) => {
+      const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/protomaps-leaflet@5.0.1/dist/protomaps-leaflet.js"; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc);
+    });
+    const ctl = new AbortController(); const prazo = setTimeout(() => ctl.abort(), 5000);
+    const teste = fetch(MAPA_PROPRIO, {headers: {Range: "bytes=0-126"}, signal: ctl.signal}).then((r) => r.ok);
+    usaMapaProprio.p = Promise.all([lib, teste]).then(([, ok]) => ok && Boolean(window.protomapsL)).catch(() => false).finally(() => clearTimeout(prazo));
+    return usaMapaProprio.p;
+  }
   // Abreviações da lista do site, por extenso, para a busca de endereço achar a rua.
   const ABREV = {AVE: "Avenida", AV: "Avenida", PRA: "Praça", PCA: "Praça", ROD: "Rodovia", TRV: "Travessa", TV: "Travessa", AL: "Alameda", EST: "Estrada", R: "Rua", ESTR: "Estrada", LGO: "Largo", QD: "Quadra"};
   function ruaPorExtenso(end) {
@@ -1986,7 +1999,11 @@ ${comoLer}${sumario}
         }; avisoFundo.addTo(mp);
       });
     };
-    poeFundo(0);
+    usaMapaProprio().then((ok) => {
+      if (!document.body.contains(el)) return;
+      if (ok) window.protomapsL.leafletLayer({url: MAPA_PROPRIO, flavor: "light", lang: "pt", maxDataZoom: 14, attribution: "© colaboradores do OpenStreetMap"}).addTo(mp);
+      else poeFundo(0);
+    });
     // o mapa pode nascer antes de o card ter tamanho final; recalcula quando o tamanho muda
     if (window.ResizeObserver) {
       const ro = new ResizeObserver(() => (document.body.contains(el) ? mp.invalidateSize() : ro.disconnect())); ro.observe(el);
