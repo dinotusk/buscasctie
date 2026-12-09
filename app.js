@@ -1949,12 +1949,17 @@ ${comoLer}${sumario}
   const aneisRA = (LL, ra) => {
     const ch = LL && Object.keys(LL).find((x) => norm(x) === norm(ra)); return ch ? LL[ch] : null;
   };
-  async function localiza(f, m) {
+  // distância em km entre dois pontos [lat, lon]
+  const distKm = ([a, b], [c, d]) => { const r = Math.PI / 180; const x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  async function localiza(f, m, FL = []) {
     if (temPos(f)) return {ll: [f[4], f[5]], prec: {end: "rua", rua: "logr"}[f[6]] || f[6]};
-    const k = `geo3|${m.ibge}|${f[1]}|${f[2]}|${f[3] || ""}`; const c0 = lerCache(k); if (c0) return c0;
+    const k = `geo4|${m.ibge}|${f[1]}|${f[2]}|${f[3] || ""}`; const c0 = lerCache(k); if (c0) return c0;
     const UFN = B.uf[m.uf].nome; let res = null;
     const aneis = f[3] ? aneisRA(await carregaRaLL(), f[3]) : null;
-    const vale = (pt) => pt && (!aneis || aneis.some((a) => dentroAnel(pt, a)));
+    // fora do DF, a busca às vezes acha um lugar com o mesmo nome em outra cidade;
+    // só vale perto da sede (até 10 km) ou a até 5 km de outra farmácia já posicionada no mesmo município
+    const perto = (pt) => distKm(pt, [m.lat, m.lon]) <= 10 || FL.some((g) => temPos(g) && distKm(pt, [g[4], g[5]]) <= 5);
+    const vale = (pt) => pt && (aneis ? aneis.some((a) => dentroAnel(pt, a)) : perto(pt));
     const pt = await buscaNominatim({street: ruaPorExtenso(f[1]), city: f[3] ? nomeRA(f[3]) : m.nome, state: UFN});
     if (vale(pt)) res = {ll: pt, prec: "rua"};
     if (!res && f[2]) {
@@ -2023,7 +2028,7 @@ ${comoLer}${sumario}
           mp.setView(marcas[i].getLatLng(), 16); marcas[i].openPopup();
         } return;
       }
-      const r = await localiza(f, m); if (!document.body.contains(el)) return;
+      const r = await localiza(f, m, FL); if (!document.body.contains(el)) return;
       marcas[i] = window.L.marker(r.ll, {icon: pino, title: f[0]}).addTo(mp).bindPopup(`<b>${esc(f[0])}</b><br>${esc(f[1])}${f[2] ? `, ${esc(f[2])}` : ""}<br><small>${esc(m.nome)} (${m.uf})${PREC[r.prec]}</small>`);
       if (abrir) {
         mp.setView(r.ll, r.prec === "rua" ? 16 : 14); marcas[i].openPopup();
