@@ -510,11 +510,19 @@
   });
 
   // ---------- etiqueta do mapa (funciona com toque e com mouse) ----------
+  // selecionado: vai para a frente dos vizinhos, com borda escura sobre um contorno branco (aparece em qualquer cor)
+  const limpaSel = (fig) => {
+    fig.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado")); fig.querySelectorAll("path.halo").forEach((x) => x.remove());
+  };
+  const marcaSel = (fig, p) => {
+    if (p.classList.contains("tocado")) return; limpaSel(fig);
+    const h = p.cloneNode(false); h.setAttribute("class", "halo"); h.setAttribute("aria-hidden", "true"); p.parentNode.append(h, p); p.classList.add("tocado");
+  };
   function dica(ev, fixar) {
     const p = ev.target.closest && ev.target.closest(".mapa path"); if (!p) return;
     const fig = p.closest(".mapa"), d = fig.querySelector(".mapa-dica"), r = fig.getBoundingClientRect();
     if (fig.dataset.fixo && !fixar) return; // etiqueta fixada: passar o mouse não troca
-    fig.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado")); p.classList.add("tocado");
+    marcaSel(fig, p);
     const link = p.dataset.lk === "-" ? "" : `<a class="lk" href="${p.dataset.href || `#/uf/${p.dataset.uf}`}">${p.dataset.lk || "Abrir estado"}</a>`;
     d.innerHTML = `${fixar ? '<button class="dica-x" type="button" aria-label="Fechar">×</button>' : ""}<b>${p.dataset.t}</b><span>${p.dataset.v}</span>${link}${!fixar && ev.pointerType === "mouse" ? '<small class="dica-h">clique para fixar</small>' : ""}`;
     d.hidden = false; d.classList.toggle("fixa", !!fixar); if (fixar) fig.dataset.fixo = "1";
@@ -523,7 +531,7 @@
   }
   function soltaDicas(exceto) {
     document.querySelectorAll(".mapa").forEach((f) => {
-      if (f === exceto) return; delete f.dataset.fixo; const d = f.querySelector(".mapa-dica"); if (d) d.hidden = true; f.querySelectorAll("path.tocado").forEach((x) => x.classList.remove("tocado"));
+      if (f === exceto) return; delete f.dataset.fixo; const d = f.querySelector(".mapa-dica"); if (d) d.hidden = true; limpaSel(f);
     });
   }
   document.addEventListener("click", (ev) => {
@@ -542,7 +550,7 @@
   document.addEventListener("pointerout", (ev) => {
     if (ev.pointerType !== "mouse" || !(ev.target.closest && ev.target.closest(".mapa path"))) return; const fig = ev.target.closest(".mapa"); if (fig.dataset.fixo) return;
     if (!(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".mapa path, .mapa-dica"))) {
-      fig.querySelector(".mapa-dica").hidden = true; ev.target.classList.remove("tocado");
+      fig.querySelector(".mapa-dica").hidden = true; limpaSel(fig);
     }
   });
 
@@ -2113,6 +2121,9 @@ ${comoLer}${sumario}
     if (fr && raH) {
       if (![...fr.options].some((o) => o.value === raH)) fr.insertAdjacentHTML("beforeend", `<option value="${esc(raH)}">${esc(nomeRA(raH))} (0)</option>`);
       fr.value = raH; filtra(); focaRA(raH); el.closest(".card").scrollIntoView({block: "start"});
+    } else if (FL.length <= 300 && semPos(FL) <= LIMITE_RA) {
+      // o mapa já abre com as farmácias marcadas (cidades muito grandes continuam pelo botão "Mostrar todas")
+      mostraPinos(visiveis(), !orig);
     }
   }
 
