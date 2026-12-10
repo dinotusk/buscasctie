@@ -1863,8 +1863,9 @@ ${comoLer}${sumario}
         <p class="e">Posição pelo endereço do IBGE (CNEFE, Censo 2022) ou, sem ele, pelo OpenStreetMap. Ponto aproximado aparece escrito.${FL.length ? "" : " A distância usa a mesma rota da tabela do entorno."} Mapa: © colaboradores do OpenStreetMap.</p>`);
       // mapa da cidade ao lado do mapa do estado; a tabela do entorno desce e ocupa a largura toda
       const gm = main.querySelector(".grid-mapa"); const ent = gm && gm.children[1];
-      // no DF o mapa das RAs é largo e a lista tem o seletor de RA: fica o arranjo antigo, com a cidade na largura toda
-      if (ent && a.uf !== "DF") { gm.classList.add("lado"); ent.classList.add("span2"); ent.insertAdjacentHTML("beforebegin", cc); }
+      if (ent) { gm.classList.add("lado");
+        // no DF o mapa das RAs é largo: a tabela das RAs já abre e ocupa o espaço que sobra no card
+        if (a.uf === "DF") { gm.classList.add("lado-df"); const dt = gm.querySelector(".card details.tab-acess"); if (dt) dt.open = true; } ent.classList.add("span2"); ent.insertAdjacentHTML("beforebegin", cc); }
       else main.insertAdjacentHTML("beforeend", `<section class="grid2" style="margin-top:16px">${cc.replace('class="card ', 'class="card span2 ')}</section>`);
       mapaCidade(a, LF, FL.length ? null : m);
     }
