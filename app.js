@@ -1852,7 +1852,7 @@ ${comoLer}${sumario}
       const a = FL.length ? m : alvo; const LF = FL.length ? FL : FA;
       const dist = !FL.length ? (!nulo(alvo.rk) && alvo.rk < Infinity ? (alvo.rh && alvo.rk / alvo.rh < 25 ? `${n(alvo.rk, 0)} km pelo trajeto calculado (cerca de ${hTxt(alvo.rh)}, com trecho lento ou de balsa)` : `${n(alvo.rk, 0)} km de carro (cerca de ${hTxt(alvo.rh)})`) : `${n(alvo.d, 0)} km em linha reta`) : "";
       const tit = FL.length ? `FARMÁCIAS PARTICIPANTES EM ${esc(m.nome.toUpperCase())} · MAPA DA CIDADE` : `${esc(m.nome.toUpperCase())} NÃO TEM FARMÁCIA · AS MAIS PRÓXIMAS FICAM EM ${esc(alvo.nome.toUpperCase())} (${alvo.uf})`;
-      main.insertAdjacentHTML("beforeend", `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>${tit}</span><span class="d">${fonteTxt("lista")}</span></div>
+      const cc = cardWrap(`<div class="kind"><span>${tit}</span><span class="d">${fonteTxt("lista")}</span></div>
         ${FL.length ? "" : `<p class="aviso-sem-farm"><b>${esc(m.nome)}</b> não tem farmácia participante na lista oficial. A cidade mais próxima com farmácia é <a href="#/municipio/${esc(alvo.ibge)}"><b>${esc(alvo.nome)}</b> (${alvo.uf})</a>, a ${dist}. O ponto cinza no mapa é a sede de ${esc(m.nome)}.</p>${semEstrada ? '<p class="w">Não há ligação por estrada aos municípios do entorno; o acesso pode ser fluvial ou aéreo.</p>' : ""}`}
         <div class="cidade-wrap"><div class="mapa-cidade" id="mapa-cidade" role="region" aria-label="Mapa das ruas de ${esc(a.nome)}"></div>
         <div class="lista-farm"><div class="lista-farm-topo"><b>${n(LF.length)} farmácia${LF.length > 1 ? "s" : ""}${FL.length ? "" : ` em ${esc(a.nome)}`}</b><button type="button" class="b1" id="farm-todas"${semPos(LF) <= LIMITE_RA ? "" : " hidden"}>Mostrar todas no mapa</button></div>
@@ -1860,7 +1860,11 @@ ${comoLer}${sumario}
           ${LF.length > 8 ? `<input type="search" id="farm-filtro" class="farm-filtro" placeholder="Filtrar por nome, rua ou bairro" aria-label="Filtrar farmácias">` : ""}
           <p class="e farm-status" id="farm-status" aria-live="polite"></p>
           <ol id="farm-lista">${LF.map((f, i) => `<li data-t="${esc(norm(f.join(" ")))}" data-ra="${esc(f[3] || (a.uf === "DF" ? "Sem RA identificada" : ""))}"><b>${esc(f[0])}</b><span>${esc(f[1])}${f[2] ? ` · ${esc(f[2])}` : ""}</span>${f[3] ? `<span class="farm-ra">RA ${esc(nomeRA(f[3]))}</span>` : ""}<span class="farm-acts"><button type="button" class="b2 ver-farm" data-i="${i}">Ver no mapa</button><a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(`${f[1]}, ${a.nome}, ${a.uf}`)}" target="_blank" rel="noopener">Abrir no OpenStreetMap</a></span></li>`).join("")}</ol></div></div>
-        <p class="e">Lista de farmácias participantes publicada pelo Ministério (02/10/2026): nome, endereço e bairro. A posição vem do Cadastro Nacional de Endereços do IBGE (CNEFE, Censo 2022), pelo CEP e número do cadastro da farmácia; quando o número não é achado, o ponto fica no meio da rua ou no centro do CEP. Sem essa informação, o endereço é buscado no OpenStreetMap. Quando o ponto é aproximado, isso aparece escrito.${FL.length ? "" : " A distância usa a mesma rota da tabela do entorno."} Mapa: © colaboradores do OpenStreetMap.</p>`, "span2")}</section>`);
+        <p class="e">Posição pelo endereço do IBGE (CNEFE, Censo 2022) ou, sem ele, pelo OpenStreetMap. Ponto aproximado aparece escrito.${FL.length ? "" : " A distância usa a mesma rota da tabela do entorno."} Mapa: © colaboradores do OpenStreetMap.</p>`);
+      // mapa da cidade ao lado do mapa do estado; a tabela do entorno desce e ocupa a largura toda
+      const gm = main.querySelector(".grid-mapa"); const ent = gm && gm.children[1];
+      if (ent) { gm.classList.add("lado"); ent.classList.add("span2"); ent.insertAdjacentHTML("beforebegin", cc); }
+      else main.insertAdjacentHTML("beforeend", `<section class="grid2" style="margin-top:16px">${cc.replace('class="card ', 'class="card span2 ')}</section>`);
       mapaCidade(a, LF, FL.length ? null : m);
     }
     if (document.getElementById("mapa-mun")) mapaMun(document.getElementById("mapa-mun"), m.uf, c);

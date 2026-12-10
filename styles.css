@@ -775,3 +775,16 @@ body>header,body>footer{flex-shrink:0}
 .grid2:has(details[open])>.card,.grid-mapa:has(details[open])>.card{align-self:start}
 
 .aviso-fundo{max-width:260px;background:#fff;border:1px solid #c5d4eb;border-radius:6px;padding:8px 10px;font-size:13px;line-height:1.4;color:#333;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+
+/* estado e cidade lado a lado, com a mesma largura */
+.grid-mapa.lado{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid-mapa.lado .cidade-wrap{grid-template-columns:1fr}
+.grid-mapa.lado .mapa-cidade{height:380px}
+.grid-mapa.lado .lista-farm{max-height:340px}
+.grid-mapa.lado .farm-filtro~#farm-lista{min-height:150px}
+/* o mapa do estado cresce até a altura do card da cidade, sem sobrar espaço branco embaixo */
+.grid-mapa.lado>.card:first-child{display:flex;flex-direction:column}
+.grid-mapa.lado .mapa-mun-box{flex:1;display:flex;flex-direction:column;min-height:0}
+.grid-mapa.lado .mapa-mun{flex:1;display:flex;flex-direction:column;min-height:0}
+.grid-mapa.lado .mapa-mun svg{flex:1;width:100%;height:auto;min-height:300px;max-height:none}
+@media(max-width:900px){.grid-mapa.lado{grid-template-columns:1fr}.grid-mapa.lado .mapa-cidade{height:340px}}
