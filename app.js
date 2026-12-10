@@ -716,7 +716,7 @@
   const subAbas = (lista, ativo, base) => `<nav class="sub-abas" aria-label="${base === "#/dep/DAF" ? "Frentes do DAF" : "Seções desta frente"}">${lista.map(([k, t]) => `<a href="${base}/${k}" class="${k === ativo ? "on" : ""}">${t}</a>`).join("")}</nav>`;
   const FRENTES_DAF = [["pfpb", "Farmácia Popular"], ["ceaf", "CEAF"], ["cesaf", "CESAF"], ["aquisicoes", "Aquisições"], ["outros", "Outros"]];
   const SUBS = {
-    pfpb: [["atendimento", "Atendimento e histórico"], ["condicoes", "Condições de saúde"], ["rede", "Rede de farmácias"], ["territorial", "Distribuição territorial · IBGE"], ["df", "DF · Farmácias por RA"], ["indicadores", "Indicadores"]],
+    pfpb: [["atendimento", "Atendimento e histórico"], ["condicoes", "Condições de saúde"], ["rede", "Rede de farmácias"], ["territorial", "Distribuição territorial"], ["indicadores", "Indicadores"]],
     ceaf: [["atendimento", "Atendimento e grupos"], ["uf", "Por UF"], ["medicamentos", "Medicamentos"], ["pcdts", "PCDTs"], ["indicadores", "Indicadores"]],
     cesaf: [["programas", "Programas"], ["indicadores", "Indicadores"]],
     aquisicoes: [["geral", "Geral"], ["sctie", "Unidades SCTIE"], ["medicamentos", "Medicamentos"], ["fornecedores", "Fornecedores"], ["labof", "Laboratórios oficiais e PDP"], ["indicadores", "Indicadores"]],
