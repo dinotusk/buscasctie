@@ -38,13 +38,18 @@
 
   // ---------- métricas por UF ----------
   const pop = (u) => B.uf[u].pop;
+  // o DF tem um só município (Brasília): a cobertura dele é contada pelas Regiões Administrativas com farmácia
+  const RAS_DF_N = 37;
+  const rasDFcom = () => Object.keys(B.df_ras || {}).length;
+  const coberturaMun = (u) => (u === "DF" ? rasDFcom() / RAS_DF_N * 100 : B.uf[u].mun_com_farmacia / B.uf[u].mun_total * 100);
+  const coberturaTxt = (u) => (u === "DF" ? `${rasDFcom()} de ${RAS_DF_N} RAs` : `${B.uf[u].mun_com_farmacia} de ${B.uf[u].mun_total}`);
   const METRICAS = {
     pfpb: {nome: "Pessoas atendidas pelo Farmácia Popular", unid: "por 100 habitantes · pessoas 2025 / população IBGE 2026", d: 1, fonte: "boletim", val: (u) => B.uf[u].pfpb_2025 / pop(u) * 100},
     ceaf: {nome: "Usuários do CEAF", unid: "por 100 habitantes · usuários 2025 / população IBGE 2026", d: 2, fonte: "dbdmbnafar", val: (u) => {
       const c = B.uf[u].ceaf && B.uf[u].ceaf["2025"]; return c ? c.total / pop(u) * 100 : null;
     }},
     farm: {nome: "Farmácias participantes", unid: "por 100 mil habitantes · DBDMPOPFARMA 30/11/2026 / população IBGE 2026", d: 1, fonte: "lista", val: (u) => B.uf[u].farmacias / pop(u) * 1e5},
-    mun: {nome: "Municípios com farmácia participante", unid: "% dos municípios", d: 0, fonte: "lista", val: (u) => B.uf[u].mun_com_farmacia / B.uf[u].mun_total * 100},
+    mun: {nome: "Municípios com farmácia participante", unid: "% dos municípios", d: 0, fonte: "lista", val: coberturaMun},
     abs: {nome: "Pessoas atendidas com absorventes", unid: `por 100 habitantes · atendidos ${PER_BOL} / população IBGE 2026`, d: 2, fonte: "boletim", val: (u) => B.uf[u].abs_2026 / pop(u) * 100}
   };
   // Detalhe da dica do mapa: número absoluto, unidade e população do IBGE usada no denominador
@@ -54,7 +59,7 @@
       const c = B.uf[u].ceaf && B.uf[u].ceaf["2025"]; return c ? `${n(c.total)} usuários em 2025${c.conflito ? " · A conferir: valores conflitantes na origem" : ""} · população IBGE 2026: ${n(pop(u))}` : "Sem dado";
     },
     farm: (u) => `${n(B.uf[u].farmacias)} farmácias participantes · população IBGE 2026: ${n(pop(u))}`,
-    mun: (u) => `${B.uf[u].mun_com_farmacia} de ${B.uf[u].mun_total} municípios com farmácia participante`,
+    mun: (u) => (u === "DF" ? `O DF tem um só município (Brasília). Por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} com farmácia` : `${B.uf[u].mun_com_farmacia} de ${B.uf[u].mun_total} municípios com farmácia participante`),
     abs: (u) => `${n(B.uf[u].abs_2026)} pessoas atendidas ${PER_BOL} · população IBGE 2026: ${n(pop(u))}`
   };
   const valores = (k) => {
@@ -749,7 +754,7 @@
     };
     const rec = pm.reduce((a, b) => (b[1] > a[1] ? b : a)); const R = regiaoPfpb(); const tx = (g) => R[g].p25 / R[g].pop * 100; const rg = Object.keys(R).sort((a, b) => tx(a) - tx(b));
     const fx = (g) => R[g].farm / R[g].pop * 1e5; const rf = Object.keys(R).sort((a, b) => fx(b) - fx(a));
-    const mm = MUN.length ? MUN.filter((x) => x.farm).length / MUN.length * 100 : 0; const ufp = UFS.slice().sort((a, b) => B.uf[a].mun_com_farmacia / B.uf[a].mun_total - B.uf[b].mun_com_farmacia / B.uf[b].mun_total);
+    const mm = MUN.length ? MUN.filter((x) => x.farm).length / MUN.length * 100 : 0; const ufp = UFS.slice().sort((a, b) => coberturaMun(a) - coberturaMun(b));
     const [sg] = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop), [mt] = B.municipios_menor_taxa.slice().sort((a, b) => a.taxa - b.taxa);
     return [
       {q: "Pessoas atendidas pelo Farmácia Popular por mês", a: `Sim. <b>${mesTxt(ult[0])}</b>${rec === ult ? " teve o maior atendimento da série" : ""}: <b>${mi(ult[1], 2).replace(" mi", " milhões")}</b> de pessoas.`, e: `${ant ? `${sinal(pct(ult[1], ant[1]), 1)} sobre ${mesTxt(ant[0])}. ` : ""}Média mensal de janeiro a ${MES[+ult[0].slice(5, 7) - 1]}: ${mi(media("2023"), 1).replace(" mi", " milhões")} em 2023 e ${mi(media(ult[0].slice(0, 4)), 1).replace(" mi", " milhões")} em ${ult[0].slice(0, 4)} (mesmos meses). Em 2025 foram ${n(br.pessoas[3] / 1e6, 1)} milhões de pessoas no ano, ${sinal(pct(br.pessoas[3], br.pessoas[0]), 1)} desde 2022.`, w: "Cada mês conta pessoas distintas naquele mês; a mesma pessoa pode ser atendida em vários meses."},
@@ -813,7 +818,7 @@
         <section class="colunas2"><div class="col-a">${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES POR UF</span><span class="d">${fonteTxt("lista")}</span></div><div class="seg-box">${blocoMapaFarm()}</div>`)}
         ${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES POR REGIÃO E UF</span><span class="d">${fonteTxt("lista")} · ${fonteTxt("ibge")}</span></div>${(() => {
     const ordR = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]; const us = UFS.slice().sort((a, b) => ordR.indexOf(B.uf[a].regiao) - ordR.indexOf(B.uf[b].regiao) || B.uf[a].nome.localeCompare(B.uf[b].nome));
-    const linhas = us.map((u) => [esc(B.uf[u].regiao), `<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, `${B.uf[u].mun_com_farmacia} de ${B.uf[u].mun_total}`, n(B.uf[u].farmacias), n(B.uf[u].farmacias / pop(u) * 1e5, 1)]);
+    const linhas = us.map((u) => [esc(B.uf[u].regiao), `<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, coberturaTxt(u), n(B.uf[u].farmacias), n(B.uf[u].farmacias / pop(u) * 1e5, 1)]);
     const tf = UFS.reduce((s2, u) => s2 + B.uf[u].farmacias, 0), tm = UFS.reduce((s2, u) => s2 + B.uf[u].mun_com_farmacia, 0), tt = UFS.reduce((s2, u) => s2 + B.uf[u].mun_total, 0), tp = UFS.reduce((s2, u) => s2 + pop(u), 0);
     return tabela(["Região", "UF", "Municípios com farmácia", "Farmácias", "Por 100 mil habitantes (IBGE 2026)"], [...linhas, ["<b>Total</b>", "<b>Brasil</b>", `<b>${n(tm)} de ${n(tt)}</b>`, `<b>${n(tf)}</b>`, `<b>${n(tf / tp * 1e5, 1)}</b>`]], [3, 4]);
   })()}`)}</div><div class="col-b">${cardWrap(`<div class="kind"><span>MAIORES CIDADES SEM FARMÁCIA</span><span class="d">${fonteTxt("lista")}</span></div>${tabela(["Município", "UF", "População"], B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop).map((m) => {
@@ -1490,7 +1495,7 @@ ${comoLer}${sumario}
     };
     const resumo = ks.map((k) => {
       const {hi, lo, vs} = ext(k);
-      return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${esc(METRICAS[k].unid)}</div><div class="s">Maior: <a href="#/uf/${hi}">${hi}</a> (${fmtMet(k, vs[hi])}) · menor: <a href="#/uf/${lo}">${lo}</a> (${fmtMet(k, vs[lo])})</div>${rodape(METRICAS[k].fonte)}</div>`;
+      return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${esc(METRICAS[k].unid)}</div><div class="s">Maior: <a href="#/uf/${hi}">${hi}</a> (${fmtMet(k, vs[hi])}) · menor: <a href="#/uf/${lo}">${lo}</a> (${fmtMet(k, vs[lo])})</div>${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
     const itens = ks.map((k) => {
       const {hi, lo, vs} = ext(k);
@@ -1602,7 +1607,7 @@ ${comoLer}${sumario}
     }
     if (d === "municipios") return {valor: 4983, ref: "30/11/2026", fonte: "lista", serie: anos.map((a, k) => [a, br.municipios[k]]), mapa: ["mun", (v) => `${n(v, 0)}%`]};
     if (d === "municipios_regiao") return {valor: br.municipios[4], ref: "2026*", fonte: "boletim", tabela: tabela(["Região", ...anos], Object.entries(br.municipios_regiao).map(([r, s]) => [esc(r), ...s.map((v) => n(v))]), [1, 2, 3, 4, 5])};
-    if (d === "municipios_uf") return {valor: 4983, ref: "30/11/2026", fonte: "lista", mapa: ["mun", (v) => `${n(v, 0)}%`], tabela: tabela(["UF", "Com farmácia", "Municípios", "%"], UFS.map((u) => [u, n(B.uf[u].mun_com_farmacia), n(B.uf[u].mun_total), `${n(B.uf[u].mun_com_farmacia / B.uf[u].mun_total * 100, 0)}%`]), [1, 2, 3])};
+    if (d === "municipios_uf") return {valor: 4983, ref: "30/11/2026", fonte: "lista", mapa: ["mun", (v) => `${n(v, 0)}%`], tabela: tabela(["UF", "Com farmácia", "Municípios", "%"], UFS.map((u) => (u === "DF" ? ["DF (por RA)", n(rasDFcom()), n(RAS_DF_N), `${n(coberturaMun(u), 0)}%`] : [u, n(B.uf[u].mun_com_farmacia), n(B.uf[u].mun_total), `${n(coberturaMun(u), 0)}%`])), [1, 2, 3])};
     if (d === "farmacias") return {valor: 27538, ref: "30/11/2026", fonte: "lista", serie: anos.map((a, k) => [a, br.farmacias_participantes[k]]), mapa: ["farm", (v) => n(v, 1)], nota: `Farmácias em funcionamento: ${n(B.cad_func.farmacias)} (DBDMPOPFARMA, extração ${B.cad_func.data}). A lista de participantes inclui farmácias sem funcionamento no momento.`};
     if (d === "farmacias_municipio") return {tabela: `${tabela(["Município", "UF", "População", "Farmácias por 100 mil hab."], B.municipios_menor_taxa.slice().sort((a, b) => a.taxa - b.taxa).map((m) => [esc(m.municipio), m.uf, n(m.pop), n(m.taxa, 2)]), [2, 3])}<div class="sec-kicker" style="margin-top:14px">MAIORES CIDADES SEM FARMÁCIA</div>${tabela(["Município", "UF", "População"], B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop).map((m) => [esc(m.municipio), m.uf, n(m.pop)]), [2])}`, fonte: "lista"};
     if (d.startsWith("ceaf:")) {
