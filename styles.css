@@ -864,3 +864,9 @@ body>header,body>footer{flex-shrink:0}
 .br-breadcrumb .crumb a{color:#1351b4}
 .br-breadcrumb [aria-current="page"]{color:#333;font-weight:600}
 .trilha-txt{min-width:0}
+
+/* relatório: tabelas sempre inteiras, sem barra de rolagem (na tela e no PDF) */
+.rel-dupla.rel-empilha{grid-template-columns:1fr;gap:12px}
+.doc .tabela-wrap{overflow:visible!important;max-height:none!important}
+.doc table{width:100%;table-layout:auto}
+.doc th,.doc td{white-space:normal!important;font-size:13px;padding:7px 8px!important}
