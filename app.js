@@ -787,6 +787,42 @@
       {q: "Programa com mais medicamentos no período", a: `<b>${esc(titulo(cx[0]))}</b>: são <b>${cx[1].medicamentos} medicamentos</b> diferentes.`, e: `Os outros programas tiveram 1 ou 2 medicamentos enviados. ${esc(titulo(cx[0]))}: ${n(cx[1].unidades)} unidades enviadas.`},
       {q: "Unidades enviadas e tratamentos equivalentes", a: `São <b>medidas diferentes</b>.`, e: `Unidades são os itens físicos enviados, como comprimidos, cápsulas ou frascos, conforme a apresentação. Tratamentos equivalentes estimam quantos esquemas de tratamento o volume enviado pode cobrir; não contam pacientes tratados.${inf ? ` Na influenza, neste recorte, ${n(inf.unidades)} unidades enviadas correspondem a ${n(inf.tratamentos)} tratamentos equivalentes; essa relação vale só para esse medicamento.` : ""}`, w: "Há dados apenas do 3º trimestre de 2026, sem outro período para comparar."}];
   }
+  // Vazios assistenciais: municípios prioritários (Mais Médicos com IVS alto ou muito alto) sem farmácia participante (data/prioritarios.js)
+  function blocoPrioritarios(frente, sub) {
+    if (!window.PRIO) {
+      if (!blocoPrioritarios.pediu) {
+        blocoPrioritarios.pediu = 1; const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || ""; const sc = document.createElement("script");
+        sc.src = `data/prioritarios.js?v=${v}`; sc.onload = () => location.hash.includes("/pfpb/territorial") && pgDAF(frente, sub); document.head.appendChild(sc);
+      }
+      return `<section class="grid2" style="margin-top:16px">${cardWrap('<p class="e">Carregando os municípios prioritários…</p>', "span2")}</section>`;
+    }
+    const P = window.PRIO, M = Object.fromEntries(B.municipios.map((m) => [m[0], m]));
+    const S = P.sem.map(([c, iv, md, vz, km, h, kr]) => ({c, iv, md, vz, km, h, kr, m: M[c], v: M[vz]})).filter((o) => o.m);
+    const popS = S.reduce((a, o) => a + (o.m[4] || 0), 0), medS = S.reduce((a, o) => a + (o.md || 0), 0);
+    const ks = S.filter((o) => o.km != null).map((o) => o.km).sort((a, b) => a - b), semE = S.length - ks.length;
+    const hT = (h) => { const mi2 = Math.round(h * 60); return mi2 < 60 ? `${mi2} min` : `${Math.floor(mi2 / 60)} h${mi2 % 60 ? ` ${String(mi2 % 60).padStart(2, "0")}` : ""}`; };
+    const dist = (o) => (o.km == null ? `<b>Sem estrada</b><br><span class="e">cerca de ${n(o.kr)} km em linha reta</span>`
+      : `<b>${n(o.km)} km</b><br><span class="e">${o.km / o.h < 25 ? "trajeto com balsa ou trecho lento" : `cerca de ${hT(o.h)} de carro`}</span>`);
+    const kp = (k2, v, sb, cls = "") => `<div class="kpi ${cls}"><div class="k">${k2}</div><div class="v">${v}</div><div class="s">${sb}</div></div>`;
+    const reg = Object.entries(P.regiao).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]);
+    const ufsS = [...new Set(S.map((o) => o.m[2]))].sort();
+    const linhas = S.slice().sort((a, b) => (b.km == null ? 1e6 + b.kr : b.km) - (a.km == null ? 1e6 + a.kr : a.km)).map((o) => `<tr data-uf="${o.m[2]}"><td><a href="#/municipio/${o.c}">${esc(o.m[1])}</a></td><td>${o.m[2]}</td><td>${o.iv === 1 ? "Muito alto" : "Alto"}</td><td class="n">${nulo(o.m[4]) ? "—" : n(o.m[4])}</td><td class="n">${o.md == null ? "—" : n(o.md)}</td><td>${o.v ? `<a href="#/municipio/${o.v[0]}">${esc(o.v[1])}</a> (${o.v[2]})` : "—"}</td><td>${dist(o)}</td></tr>`).join("");
+    const medD = P.dsei.reduce((a, x) => a + x[2], 0);
+    return `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>VAZIOS ASSISTENCIAIS · MUNICÍPIOS PRIORITÁRIOS SEM FARMÁCIA PARTICIPANTE</span><span class="d">${fonteTxt("lista")} · Mais Médicos</span></div>
+      <p class="e">Prioritário é o município com médico do Mais Médicos e IVS (Índice de Vulnerabilidade Social) alto ou muito alto, o mesmo critério do artigo da Saúde em Debate (e10993, 2026). Nesses lugares há médico receitando, mas o paciente não tem onde retirar o medicamento pelo programa na própria cidade.</p>
+      <section class="kpis kpis-4">${kp("Municípios prioritários", n(P.total), "Mais Médicos e IVS alto ou muito alto")}${kp("Sem farmácia participante", n(S.length), `${n(S.length / P.total * 100, 1)}% dos prioritários`, "kpi-alerta")}${kp("Habitantes", `${n(popS / 1e6, 1)} mi`, `vivem nesses ${n(S.length)} municípios`)}${kp("Distância mediana", `${n(ks[ks.length >> 1])} km`, `por estrada até a farmácia mais próxima; ${n(semE)} sem ligação por estrada`)}</section>
+      <div class="grid2" style="margin-top:12px"><div><p class="e"><b>Por região</b> · % dos prioritários sem farmácia</p>${barrasH(reg.map(([r, [t, s2]]) => [r, s2 / t * 100, `${n(s2)} de ${n(t)}`]), (v) => `${n(v, 1)}%`)}</div>
+      <div><p class="e"><b>Por faixa de IVS</b> · % dos prioritários sem farmácia</p>${barrasH([["Muito alto", 1], ["Alto", 2]].map(([r, k]) => [r, P.ivs[k][1] / P.ivs[k][0] * 100, `${n(P.ivs[k][1])} de ${n(P.ivs[k][0])}`]), (v) => `${n(v, 1)}%`)}
+      <p class="e">${n(medS)} médicos do Mais Médicos atuam nesses municípios.</p></div></div>
+      <p class="e" style="margin-top:12px"><label>UF <select id="prio-uf"><option value="">Todas</option>${ufsS.map((u) => `<option>${u}</option>`).join("")}</select></label> <span id="prio-conta">${n(S.length)} municípios</span>, do mais distante ao mais perto da farmácia.</p>
+      <div class="tabela-wrap" style="max-height:480px;overflow:auto"><table class="tbl"><thead><tr><th scope="col">Município</th><th scope="col">UF</th><th scope="col">IVS</th><th scope="col" class="n">População</th><th scope="col" class="n">Médicos</th><th scope="col">Farmácia mais próxima</th><th scope="col">Distância</th></tr></thead><tbody id="prio-corpo">${linhas}</tbody></table></div>
+      <p class="e">Os 34 Distritos Sanitários Especiais Indígenas (${n(medD)} médicos do programa) ficam fora da conta: cada distrito atende aldeias de vários municípios e, nas aldeias, o medicamento chega pela equipe do DSEI. Fontes: Mais Médicos, profissionais ativos em 09/11/2026 (faixa de IVS do Atlas do Ipea, base Censo 2010); lista de farmácias participantes de ${P.lista}; população IBGE 2026; distâncias por estrada calculadas em 16/11/2026 (OpenRouteService). Médicos sem dado (—) em municípios que perderam farmácia depois de 09/11/2026.</p>`, "span2")}</section>`;
+  }
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "prio-uf") return; const u = ev.target.value; let k = 0;
+    document.querySelectorAll("#prio-corpo tr").forEach((tr) => { const ok = !u || tr.dataset.uf === u; tr.hidden = !ok; k += ok; });
+    const c = document.getElementById("prio-conta"); if (c) c.textContent = `${n(k)} municípios`;
+  });
   function pgDAF(frentePedida, subPedida) {
     filtros(null, ""); const frente = SUBS[frentePedida] ? frentePedida : "pfpb"; const sub = SUBS[frente].some((x) => x[0] === subPedida) ? subPedida : SUBS[frente][0][0];
     const base = `#/dep/DAF/${frente}`; const br = B.boletim; let corpo = "";
@@ -835,6 +871,7 @@
         ${cardWrap(`<div class="kind"><span>POR UF</span><span class="d">${fonteTxt("boletim")} · ${fonteTxt("ibge")}</span></div>${tabela(["UF", "Região", "Pessoas 2022", "Pessoas 2025", "Variação", "Por 100 hab. (2025 / IBGE 2026)", "Absorventes 2026"], UFS.slice().sort((a, b) => METRICAS.pfpb.val(b) - METRICAS.pfpb.val(a)).map((u) => {
     const U = B.uf[u]; return [`<a href="#/uf/${u}">${esc(U.nome)}</a>`, esc(U.regiao), n(U.pfpb_2022), n(U.pfpb_2025), sinal(pct(U.pfpb_2025, U.pfpb_2022), 0), n(U.pfpb_2025 / pop(u) * 100, 1), n(U.abs_2026)];
   }), [2, 3, 4, 5, 6])}`, "span2")}</section>`;
+      if (sub === "territorial") corpo += blocoPrioritarios(frente, sub);
       if (sub === "df") corpo = `<section class="grid-mapa">${cardWrap(`<div class="kind"><span>DF · FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA (CADASTRO DE 13/11/2026)</span><span class="d">${fonteTxt("cadastro")} · ${fonteTxt("geoportal")}</span></div><div id="mapa-df"></div>`)}
         ${cardWrap(`<div class="kind"><span>DF · FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA</span><span class="d">${fonteTxt("cadastro")}</span></div>${barrasH(Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [titulo(r), v]))}<p class="e">Ponte Alta e 26 de Setembro: nenhum endereço identificado; limites a conferir.</p>`)}</section>`;
     }
