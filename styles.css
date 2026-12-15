@@ -828,3 +828,39 @@ body>header,body>footer{flex-shrink:0}
 .doc .rel-empilha figure,.doc .rel-empilha .mapa-wrap{max-width:520px}
 .rel-tabela{margin-top:12px}.rel-tabela-tit{font-size:13px;font-weight:700;color:#071d41;margin:0 0 6px}
 @media print{.doc .tbl tr{break-inside:avoid}.rel-tabela{break-inside:auto}}
+
+/* ===== Relatório como documento: um só padrão para todos os blocos ===== */
+.doc .rel-bloco{background:transparent;box-shadow:none;border:0;border-radius:0;border-top:1px solid #cccccc;padding:20px 0 8px;margin:0;break-inside:auto;page-break-inside:auto}
+.doc .rel-bloco .sec-kicker{font-size:11px;letter-spacing:1.2px;color:#1351b4;margin:0}
+.doc .rel-bloco h2.rel-tit{font-size:18px;margin:4px 0 12px;break-after:avoid;page-break-after:avoid}
+.doc .rel-num{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
+.doc .rel-num .big{font-size:28px;line-height:1.1}
+.doc .rel-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#555}
+.doc .rel-meta span+span::before{content:"";display:inline-block;width:1px;height:11px;background:#ccc;margin-right:14px;vertical-align:-1px}
+.doc .rel-dupla{gap:14px}
+.doc .kind{margin:14px 0 6px}.doc .kind span{font-size:11px;letter-spacing:1px;color:#1351b4;font-weight:700}
+.doc .gb{break-inside:avoid;page-break-inside:avoid}
+.doc .mapa small,.doc .mapa-dica{display:none!important}
+.rel-mapa-dados{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:6px}
+.rel-mapa-dados figure{max-width:none!important;margin:0;break-inside:avoid;page-break-inside:avoid}
+.rel-mapa-dados .rel-tabela{margin-top:0}
+.doc .rel-tabela .tbl th,.doc .rel-tabela .tbl td{font-size:12px;padding:5px 8px!important}
+.doc .leit-doc{border-left:3px solid #d4e5ff;padding:2px 0 2px 14px;margin:12px 0 4px;list-style:none}
+.doc .leit-doc li{margin:3px 0}
+.doc .rodape-doc{border-top:1px solid #cccccc;margin-top:8px;padding-top:12px}
+@media(max-width:700px){.rel-mapa-dados{grid-template-columns:1fr}}
+@media print{
+ @page{size:A4;margin:14mm 12mm}
+ html,body,main,.results,.rel-grid,.container{background:#fff!important}
+ .doc{padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;max-width:none}
+ .doc .rel-bloco{padding:14px 0 6px}
+ .doc .rel-bloco h2.rel-tit{font-size:15px}
+ .doc .rel-num .big{font-size:22px}
+ .doc .mapa svg{max-height:240px}
+ .doc .tbl tr{break-inside:avoid}
+}
+.rel-mapa-dados>.kind{grid-column:1/-1;margin-bottom:0}
+.doc .rel-num{break-after:avoid;page-break-after:avoid}.doc .kind{break-after:avoid;page-break-after:avoid}
+.doc .faixas{font-size:10.5px}
+@media print{.rel-mapa-dados{break-inside:avoid;page-break-inside:avoid}}
+@media print{.rel-topo,.doc .rel-curto{break-inside:avoid;page-break-inside:avoid}.doc .leit-doc{break-inside:avoid}}

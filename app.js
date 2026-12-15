@@ -2363,9 +2363,12 @@ ${comoLer}${sumario}
   }
   // ---------- relatório: um bloco por item, com número, gráfico, mapa e leitura ----------
   function blocoRel(k) {
-    const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div>${ref ? `<div class="e">${ref}</div>` : ""}${fonte ? `<div class="rel-fonte">Fonte: ${fonte}</div>` : ""}</div>`;
+    const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div><div class="rel-meta">${ref ? `<span>${ref}</span>` : ""}${fonte ? `<span>Fonte: ${fonte}</span>` : ""}</div></div>`;
     const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(q.q)}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
-    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla${/<table|<figure/.test(esq + (dir || "")) ? " rel-empilha" : ""}"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
+    // bloco longo (com tabela ou mapa): título e primeira parte ficam juntos na página; o resto pode continuar na seguinte
+    const bloco = (kick, tit, esq, dir, it) => /<table|<figure/.test(esq + (dir || ""))
+      ? `<section class="rel-bloco rel-longo"><div class="rel-topo"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2>${esq}</div>${dir ? `<div class="rel-dir">${dir}</div>` : ""}${lst(it || [])}</section>`
+      : `<section class="rel-bloco rel-curto"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
     if (t === "ind") {
       const i = B.indicadores.find((x) => x.id === id); if (!i) return ""; const x = serieInd(i);
       if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${statusInd(i)}</p><p class="e">${esc(i.meta.falta || i.obs || "Sem dados no Painel.")}</p>`, "", []);
@@ -2413,6 +2416,13 @@ ${comoLer}${sumario}
     }
     return "";
   }
+  // ao imprimir o relatório, o arquivo sai com o nome e a data do dia (o navegador usa o título da página)
+  let tituloAntes = "";
+  window.addEventListener("beforeprint", () => {
+    if (!location.hash.startsWith("#/relatorio")) return; const d = new Date(); const dd = (x) => String(x).padStart(2, "0");
+    tituloAntes = document.title; document.title = `Relatório Painel SCTIE - ${dd(d.getDate())}-${dd(d.getMonth() + 1)}-${d.getFullYear()}`;
+  });
+  window.addEventListener("afterprint", () => { if (tituloAntes) { document.title = tituloAntes; tituloAntes = ""; } });
   function pgRelatorio(q) {
     filtros(null, ""); const uf = q.get("uf"); let itens = cesta();
     if (uf && B.uf[uf] && !itens.some((c) => c.k === `uf|${uf}`)) itens = [{k: `uf|${uf}`, rot: `Lugar - ${B.uf[uf].nome}`}, ...itens];
@@ -2429,7 +2439,8 @@ ${comoLer}${sumario}
     main.querySelectorAll(".doc details").forEach((d) => {
       const w = d.querySelector(".tabela-wrap"); if (!w) { d.open = true; return; }
       const sm = (d.querySelector("summary") || {}).textContent || ""; const box = document.createElement("div"); box.className = "rel-tabela";
-      box.innerHTML = `<p class="rel-tabela-tit">${/ver dados em tabela/i.test(sm) ? "Dados por UF" : esc(sm)}</p>`; box.appendChild(w); d.replaceWith(box);
+      box.innerHTML = `<p class="rel-tabela-tit">${/ver dados em tabela/i.test(sm) ? "Dados por UF" : esc(sm)}</p>`; box.appendChild(w);
+      const fig = d.previousElementSibling; if (fig && fig.tagName === "FIGURE") { const g = document.createElement("div"); g.className = "rel-mapa-dados"; const tit = fig.previousElementSibling && fig.previousElementSibling.classList.contains("kind") ? fig.previousElementSibling : null; fig.replaceWith(g); if (tit) g.append(tit); g.append(fig, box); d.remove(); } else d.replaceWith(box);
     });
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => {
       salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota();
