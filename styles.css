@@ -101,7 +101,7 @@ a{color:#1351b4}
 .doc h2{font-family:Rawline,Raleway,sans-serif;color:#071d41;margin:18px 0 12px}
 .doc h3{font-size:14px;color:#1351b4;margin:18px 0 6px}
 .leit-doc{font-size:13px;line-height:1.6;padding-left:18px}
-.rodape-doc{font-size:11px;color:#636363;margin-top:18px;border-top:1px solid #f0f0f0;padding-top:10px}
+.rodape-doc{font-size:13px;color:#555555;margin-top:18px;border-top:1px solid #f0f0f0;padding-top:10px}
 .vazio{padding:40px;text-align:center}
 .site-footer{border-top:1px solid #e6e6e6;background:#f0f0f0;padding:20px 0;color:#636363;font-size:12px}
 .site-footer strong{color:#0c326f}
@@ -805,3 +805,16 @@ body>header,body>footer{flex-shrink:0}
 .faixas .faixa-sem i{width:28px;margin:0 auto 4px;background:repeating-linear-gradient(45deg,#ffffff 0 3px,#cccccc 3px 6px);border:1px solid #cccccc}
 .faixa-br{position:absolute;top:-6px;height:18px;border-left:2px solid #333333}
 .faixa-br em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;color:#333333;white-space:nowrap}
+
+/* revisão de leitura: resumo do mês em grupos, trecho da ficha em foco, relatório vazio, busca */
+.resumo-mes.rm-3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.rm-grupo{border-top:3px solid #1351b4;padding-top:10px}
+.rm-grupo h3{font-size:13px;font-weight:700;color:#1351b4;margin:0 0 8px;letter-spacing:.02em}
+.rm-grupo div{margin-bottom:10px}
+.trecho-alvo{position:relative;top:-90px;height:0}
+.card.trecho-foco{box-shadow:0 0 0 3px #2670e8;scroll-margin-top:90px}
+.rel-vazio{border:1px dashed #cccccc;border-radius:8px;padding:24px;text-align:center;margin:16px 0}
+.rel-vazio p{margin:6px 0}
+.quick-searches a small{color:#636363;margin-left:4px;font-weight:400}
+.lk-fontes{white-space:nowrap}
+.rel-fontes{margin:6px 0 10px;padding-left:18px}.rel-fontes li{margin:2px 0}
