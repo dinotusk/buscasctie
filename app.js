@@ -94,15 +94,35 @@
     const [r, g, b] = [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * u);
     return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
   }
-  function mapa(vals, fmt, destaque, titulo, det) {
+  // faixas de cor no padrão gov.br: tons blue-warm-vivid 10, 30, 50, 70 e 90
+  const FAIXAS = ["#d4e5ff", "#81aefc", "#2670e8", "#1351b4", "#071d41"];
+  const brDe = (k) => (mediaBR[k] ? mediaBR[k]() : null);
+  function mapa(vals, fmt, destaque, titulo, det, br) {
     const dica = (u) => (det ? ` · ${det(u)}` : "");
-    const vs = Object.values(vals); const lo = Math.min(...vs), hi = Math.max(...vs);
+    const vs = Object.values(vals).sort((x, y) => x - y);
+    // até 5 faixas com número parecido de estados (quantis)
+    const qt = Math.min(5, new Set(vs).size) || 1;
+    let cortes = [...new Set(Array.from({length: qt + 1}, (_, i) => vs[Math.round(i / qt * (vs.length - 1))]))];
+    if (cortes.length < 2) cortes = [cortes[0], cortes[0]];
+    const nf = cortes.length - 1;
+    const cores = nf === 5 ? FAIXAS : Array.from({length: nf}, (_, i) => FAIXAS[nf === 1 ? 2 : Math.round(i * 4 / (nf - 1))]);
+    const faixa = (v) => { const i = cortes.slice(1).findIndex((c) => v <= c + 1e-9); return i < 0 ? nf - 1 : i; };
+    const num = (v) => { const t = fmt(v); const m = String(t).match(/^-?[\d.,]+%?/); return m ? m[0] : t; };
+    const qtd = (i) => vs.filter((v) => faixa(v) === i).length;
+    let marca = "";
+    if (!nulo(br) && vs.length) {
+      const i = faixa(br), a0 = cortes[i], a1 = cortes[i + 1];
+      const pos = Math.max(0, Math.min(100, (i + (a1 > a0 ? (Math.max(a0, Math.min(a1, br)) - a0) / (a1 - a0) : 0.5)) / nf * 100));
+      marca = `<span class="faixa-br" style="left:${pos.toFixed(1)}%"><em>Brasil ${esc(num(br))}</em></span>`;
+    }
+    const semDado = vs.length < Object.keys(B.mapa_uf.uf).length;
+    const legenda = `<div class="faixas${marca ? " com-br" : ""}"><div class="fx-b">${cores.map((c, i) => `<div><i style="background:${c}"></i><b>${esc(num(cortes[i]))} a ${esc(num(cortes[i + 1]))}</b><span>${qtd(i)} UF${qtd(i) === 1 ? "" : "s"}</span></div>`).join("")}${marca}</div>${semDado ? '<div class="faixa-sem"><i></i><b>Sem dado</b><span>' + (Object.keys(B.mapa_uf.uf).length - vs.length) + " UF" + (Object.keys(B.mapa_uf.uf).length - vs.length === 1 ? "" : "s") + "</span></div>" : ""}</div>`;
     const paths = Object.entries(B.mapa_uf.uf).map(([u, d]) => {
-      const tem = !nulo(vals[u]); const f = tem ? cor((vals[u] - lo) / (hi - lo || 1)) : "url(#sem-dado)";
+      const tem = !nulo(vals[u]); const f = tem ? cores[faixa(vals[u])] : "url(#sem-dado)";
       return `<path d="${d}" fill="${f}" class="${u === destaque ? "uf-destaque" : ""}" data-uf="${u}" data-t="${esc(B.uf[u].nome)}" data-v="${tem ? esc(fmt(vals[u]) + dica(u)) : "Sem dado"}"><title>${esc(B.uf[u].nome)}: ${tem ? esc(fmt(vals[u]) + dica(u)) : "Sem dado"}</title></path>`;
     }).join("");
     return `<figure class="mapa"><svg viewBox="${B.mapa_uf.viewBox}" role="img" aria-label="${esc(titulo || "Mapa do Brasil por UF")}">${paths}</svg>
-      <div class="mapa-dica" hidden></div><figcaption><div class="escala">${vs.length < Object.keys(B.mapa_uf.uf).length ? '<span class="sem-cx"></span><span style="margin-right:6px">Sem dado</span>' : ""}<span>${fmt(lo)}</span><i></i><span>${fmt(hi)}</span></div><small>Do menor (azul claro) para o maior (azul-escuro); listrado: sem dado. Toque ou passe o mouse no estado para ver o valor.</small></figcaption></figure><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["UF", esc(titulo || "Valor")], Object.keys(B.uf).sort((a, b) => (vals[b] ?? -1) - (vals[a] ?? -1)).map((u) => [esc(B.uf[u].nome), !nulo(vals[u]) ? esc(fmt(vals[u])) : "sem dado"]), [1])}</details>`;
+      <div class="mapa-dica" hidden></div><figcaption>${legenda}<small>Cada cor reúne um número parecido de estados.${marca ? " A linha marca a média do Brasil." : ""} Toque ou passe o mouse no estado para ver o valor.</small></figcaption></figure><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["UF", esc(titulo || "Valor")], Object.keys(B.uf).sort((a, b) => (vals[b] ?? -1) - (vals[a] ?? -1)).map((u) => [esc(B.uf[u].nome), !nulo(vals[u]) ? esc(fmt(vals[u])) : "sem dado"]), [1])}</details>`;
   }
   function carregaMapaMun(u, cb) {
     if (window.MUNMAP && window.MUNMAP[u]) return cb();
@@ -628,7 +648,7 @@
   function blocoMapaFarm(modo = "total") {
     const vals = {}; UFS.forEach((u) => (vals[u] = modo === "total" ? B.uf[u].farmacias : B.uf[u].farmacias / pop(u) * 1e5));
     return `<div class="seg" data-seg="mapafarm"><button type="button" class="${modo === "total" ? "on" : ""}" data-k="total">Total</button><button type="button" class="${modo === "taxa" ? "on" : ""}" data-k="taxa">Por 100 mil hab.</button></div>
-      ${mapa(vals, (v) => (modo === "total" ? `${n(v)} farmácias` : `${n(v, 1)} farmácias por 100 mil habitantes`), null, "Farmácias participantes por UF", (u) => (modo === "total" ? `${n(B.uf[u].farmacias / pop(u) * 1e5, 1)} por 100 mil habitantes · população IBGE 2026: ${n(pop(u))}` : DET.farm(u)))}`;
+      ${mapa(vals, (v) => (modo === "total" ? `${n(v)} farmácias` : `${n(v, 1)} farmácias por 100 mil habitantes`), null, "Farmácias participantes por UF", (u) => (modo === "total" ? `${n(B.uf[u].farmacias / pop(u) * 1e5, 1)} por 100 mil habitantes · população IBGE 2026: ${n(pop(u))}` : DET.farm(u)), modo === "total" ? null : brDe("farm"))}`;
   }
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest(".seg button"); if (!b) return; const {seg} = b.parentElement.dataset; const box = b.closest(".seg-box");
@@ -866,8 +886,8 @@
         ${cardWrap(`<div class="kind"><span>100 MIL+ HAB. COM MENOS FARMÁCIAS · POR 100 MIL HAB.</span><span class="d">${fonteTxt("lista")}</span></div>${tabela(["Município", "UF", "Por 100 mil hab."], B.municipios_menor_taxa.slice().sort((a, b) => a.taxa - b.taxa).map((m) => {
     const x = MUN.find((y) => y.nome === m.municipio && y.uf === m.uf); return [x ? `<a href="#/municipio/${x.ibge}">${esc(m.municipio)}</a>` : esc(m.municipio), m.uf, n(m.taxa, 2)];
   }), [2])}`)}</div></section>`;
-      if (sub === "territorial") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS 2025 POR 100 HAB. IBGE 2026</span><span class="d">${fonteTxt("boletim")}</span></div>${mapa(valores("pfpb"), (v) => `${n(v, 1)} por 100 habitantes`, null, "Pessoas atendidas por 100 habitantes", DET.pfpb)}`)}
-        ${cardWrap(`<div class="kind"><span>ABSORVENTES · PESSOAS ${PER_BOL.toUpperCase()} POR 100 HABITANTES (IBGE 2026)</span><span class="d">${fonteTxt("boletim")}</span></div>${mapa(valores("abs"), (v) => `${n(v, 2)} por 100 habitantes`, null, "Absorventes por 100 habitantes", DET.abs)}`)}
+      if (sub === "territorial") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS 2025 POR 100 HAB. IBGE 2026</span><span class="d">${fonteTxt("boletim")}</span></div>${mapa(valores("pfpb"), (v) => `${n(v, 1)} por 100 habitantes`, null, "Pessoas atendidas por 100 habitantes", DET.pfpb, brDe("pfpb"))}`)}
+        ${cardWrap(`<div class="kind"><span>ABSORVENTES · PESSOAS ${PER_BOL.toUpperCase()} POR 100 HABITANTES (IBGE 2026)</span><span class="d">${fonteTxt("boletim")}</span></div>${mapa(valores("abs"), (v) => `${n(v, 2)} por 100 habitantes`, null, "Absorventes por 100 habitantes", DET.abs, brDe("abs"))}`)}
         ${cardWrap(`<div class="kind"><span>POR UF</span><span class="d">${fonteTxt("boletim")} · ${fonteTxt("ibge")}</span></div>${tabela(["UF", "Região", "Pessoas 2022", "Pessoas 2025", "Variação", "Por 100 hab. (2025 / IBGE 2026)", "Absorventes 2026"], UFS.slice().sort((a, b) => METRICAS.pfpb.val(b) - METRICAS.pfpb.val(a)).map((u) => {
     const U = B.uf[u]; return [`<a href="#/uf/${u}">${esc(U.nome)}</a>`, esc(U.regiao), n(U.pfpb_2022), n(U.pfpb_2025), sinal(pct(U.pfpb_2025, U.pfpb_2022), 0), n(U.pfpb_2025 / pop(u) * 100, 1), n(U.abs_2026)];
   }), [2, 3, 4, 5, 6])}`, "span2")}</section>`;
@@ -883,7 +903,7 @@
         <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS DO CEAF POR ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${barras(as.map((a) => [lb(a), c[a].total]), {fmt: (v) => mi(v, 2), conector: true})}<p class="e">A linha tracejada mostra a variação entre anos completos. 2026 é parcial (janeiro a agosto completos e setembro parcial) e não é comparado com anos completos.</p>`)}
         ${cardWrap(`<div class="kind"><span>USUÁRIOS POR GRUPO E ANO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${linhasMulti(as.map(lb), [{nome: "Grupo 1A", cor: "#155bcb", vals: as.map((a) => c[a]["1A"])}, {nome: "Grupo 1B", cor: "#c2850c", vals: as.map((a) => c[a]["1B"])}, {nome: "Grupo 2", cor: "#071d41", vals: as.map((a) => c[a]["2"])}])}<p class="e">Uma pessoa pode usar medicamentos de mais de um grupo. O Grupo 2 reúne medicamentos sob responsabilidade das Secretarias Estaduais de Saúde e do DF, que financiam, adquirem e dispensam esses medicamentos. É uma classificação dos medicamentos, não um grupo exclusivo de pacientes.</p>`)}
         ${cardWrap(`<div class="kind"><span>SÉRIE POR GRUPO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["Grupo", ...as.map(lb)], [["Total", ...as.map((a) => n(c[a].total))], ...["1A", "1B", "2"].map((k) => [`Grupo ${k}`, ...as.map((a) => n(c[a][k]))])], [1, 2, 3, 4])}`, "span2")}</section>`;
-      if (sub === "uf") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS DO CEAF EM 2025 POR 100 HABITANTES (POPULAÇÃO IBGE 2026)</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${mapa(valores("ceaf"), (v) => `${n(v, 2)} usuários por 100 habitantes`, null, "Usuários do CEAF por 100 habitantes", DET.ceaf)}<p class="e">Escala por 100 habitantes (não por 100 mil, como as taxas de farmácias do Farmácia Popular). Usuários de janeiro a dezembro de 2025. Estados marcados “A conferir” têm valores conflitantes na origem.</p>`)}
+      if (sub === "uf") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS DO CEAF EM 2025 POR 100 HABITANTES (POPULAÇÃO IBGE 2026)</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${mapa(valores("ceaf"), (v) => `${n(v, 2)} usuários por 100 habitantes`, null, "Usuários do CEAF por 100 habitantes", DET.ceaf, brDe("ceaf"))}<p class="e">Escala por 100 habitantes (não por 100 mil, como as taxas de farmácias do Farmácia Popular). Usuários de janeiro a dezembro de 2025. Estados marcados “A conferir” têm valores conflitantes na origem.</p>`)}
         ${cardWrap(`<div class="kind"><span>UFS POR USUÁRIOS DO CEAF POR 100 HABITANTES · 2025</span><span class="d">${fonteTxt("dbdmbnafar")} · ${fonteTxt("ibge")}</span></div><div class="bh-compacto">${barrasH(Object.entries(valores("ceaf")).sort((a, b) => b[1] - a[1]).map(([u, v]) => [`${B.uf[u].nome}${(B.uf[u].ceaf["2025"] || {}).conflito ? " (A conferir)" : ""}`, v]), (v) => n(v, 2))}</div><p class="e">Ordem indicativa: estados “A conferir” têm valores conflitantes na origem, e a posição deles pode mudar.</p>`)}
         ${cardWrap(`<div class="kind"><span>POR UF · USUÁRIOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["UF", ...as.map(lb), "Por 100 hab. (2025 / IBGE 2026)"], UFS.slice().sort((a, b) => (valores("ceaf")[b] || 0) - (valores("ceaf")[a] || 0)).map((u) => {
     const q = B.uf[u].ceaf || {}; const cf = Object.values(q).some((x) => x.conflito); return [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>${cf ? ' <span class="badge b-p">A conferir</span>' : ""}`, ...as.map((a) => (q[a] ? n(q[a].total) : "Sem dado")), nulo(valores("ceaf")[u]) ? "Sem dado" : n(valores("ceaf")[u], 2)];
@@ -1522,7 +1542,7 @@ ${comoLer}${sumario}
   const unidCurta = (k) => (k === "mun" ? "dos municípios" : METRICAS[k].unid.split(" · ")[0]);
   function blocoMapaBR(k = "pfpb") {
     return `<div class="seg" data-seg="mapabr">${Object.keys(NOME_CURTO).map((x) => `<button type="button" class="${x === k ? "on" : ""}" data-k="${x}">${NOME_CURTO[x]}</button>`).join("")}</div>
-      ${mapa(valores(k), (v) => `${fmtMet(k, v)} ${unidCurta(k)}`, null, METRICAS[k].nome, DET[k])}<p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
+      ${mapa(valores(k), (v) => `${fmtMet(k, v)} ${unidCurta(k)}`, null, METRICAS[k].nome, DET[k], brDe(k))}<p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
   }
   function pgBrasil() {
     filtros(null, "");
@@ -1762,7 +1782,7 @@ ${comoLer}${sumario}
     }
     main.innerHTML = `${topo + leitura([...leituraDoPainel(i), ...leituraInd(i, x).filter((q) => !(leituraDoPainel(i).length && /^(Evolução|Evolução do uso|Meta de 2026)$/.test(q.q)))].slice(0, 6), {f: x.fonte || null, ref: x.ref})}<section class="grid2">
       ${!nulo(x.valor) ? cardWrap(`<div class="kind"><span>VALOR MAIS RECENTE</span></div><div class="big">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><p class="e"><b>Referência:</b> ${esc(x.ref)} · <b>Fonte:</b> ${fonteTxt(x.fonte)}</p>${x.nota ? `<p class="e">${esc(x.nota)}</p>` : ""}${x.serie ? barras(x.serie) : ""}`) : ""}
-      ${x.mapa ? cardWrap(`<div class="kind"><span>POR UF · ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span><span class="d">${fonteTxt(METRICAS[x.mapa[0]].fonte)} · ${fonteTxt("ibge")}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]])}`) : ""}
+      ${x.mapa ? cardWrap(`<div class="kind"><span>POR UF · ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span><span class="d">${fonteTxt(METRICAS[x.mapa[0]].fonte)} · ${fonteTxt("ibge")}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]], brDe(x.mapa[0]))}`) : ""}
       ${x.tabela ? cardWrap(`<div class="kind"><span>DETALHAMENTO</span><span class="d">${fonteTxt(x.fonte)}</span></div>${x.tabela}`, "span2") : ""}
       ${x.extra || ""}</section>${fichaTecnica(i, x)}`;
   }
@@ -2344,7 +2364,7 @@ ${comoLer}${sumario}
       if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${statusInd(i)}</p><p class="e">${esc(i.meta.falta || i.obs || "Sem dados no Painel.")}</p>`, "", []);
       const it = [...leituraDoPainel(i), ...leituraInd(i, x)];
       return bloco(`${i.dep} · INDICADOR`, esc(i.nome), `<p class="e">${statusInd(i)} ${esc(i.meta.periodo || "")}</p>${!nulo(x.valor) ? val(n(x.valor, x.unid === "%" ? 2 : 0) + (x.unid || ""), esc(x.ref || ""), fonteTxt(x.fonte)) : `<div class="rel-fonte">Fonte: ${fonteTxt(x.fonte)}</div>`}${x.serie ? barras(x.serie, {h: 120}) : ""}`,
-        x.mapa ? `<div class="kind"><span>POR UF · ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]])}` : (x.tabela || ""), it);
+        x.mapa ? `<div class="kind"><span>POR UF · ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]], brDe(x.mapa[0]))}` : (x.tabela || ""), it);
     }
     if (t === "uf") {
       const U = B.uf[id]; if (!U) return ""; const ks = ["pfpb", "ceaf", "farm", "mun", "abs"];
@@ -2356,7 +2376,7 @@ ${comoLer}${sumario}
         const v = METRICAS[k2].val(id); if (nulo(v)) return; const p2 = posicao(k2, id); if (p2.p <= 3 || p2.p > p2.de - 3 || v < mediaBR[k2]() / 2) it.push({q: `${METRICAS[k2].nome}:`, a: `${p2.p}º de ${p2.de} estados.`, e: `${noUF(id)}: ${k2 === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k2].d)}; Brasil: ${k2 === "mun" ? `${n(mediaBR[k2](), 0)}%` : n(mediaBR[k2](), METRICAS[k2].d)}.`});
       });
       return bloco(`UNIDADE DA FEDERAÇÃO · ${esc(U.regiao.toUpperCase())}`, esc(U.nome), `<p class="e">${n(U.pop)} habitantes · ${U.mun_total} municípios · ${n(U.farmacias)} farmácias participantes</p>${tab}<div class="kind" style="margin-top:12px"><span>CEAF · USUÁRIOS POR ANO</span></div>${barras(["2023", "2024", "2025", "2026"].map((a) => [a === "2026" ? "2026*" : a, cs[a] ? cs[a].total : 0]), {h: 90})}`,
-        `<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS POR 100 HAB.</span></div>${mapa(valores("pfpb"), (v) => `${n(v, 1)} por 100 habitantes`, id, "Pessoas atendidas por 100 habitantes", DET.pfpb)}`, it);
+        `<div class="kind"><span>FARMÁCIA POPULAR · PESSOAS POR 100 HAB.</span></div>${mapa(valores("pfpb"), (v) => `${n(v, 1)} por 100 habitantes`, id, "Pessoas atendidas por 100 habitantes", DET.pfpb, brDe("pfpb"))}`, it);
     }
     if (t === "med") {
       const m = B.medicamentos.find((x) => x.codigo === id); if (!m) return ""; const tx = {}; UFS.forEach((u) => {

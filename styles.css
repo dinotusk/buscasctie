@@ -793,3 +793,15 @@ body>header,body>footer{flex-shrink:0}
 .grid-mapa.lado-df>.card{align-self:stretch!important}
 .grid-mapa.lado-df>.card:first-child>details.tab-acess[open]{flex:1;position:relative;min-height:220px}
 .grid-mapa.lado-df>.card:first-child>details.tab-acess[open]>.tabela-wrap{position:absolute;top:28px;left:0;right:0;bottom:0;max-height:none;overflow:auto;margin:0}
+/* legenda do mapa por UF em faixas (padrão gov.br) */
+.faixas{display:flex;position:relative;margin:4px 0 6px;font-size:12px;text-align:center;color:#333333}
+.faixas.com-br{margin-top:26px}
+.faixas .fx-b{display:flex;flex:1;position:relative;min-width:0}
+.faixas .fx-b>div{flex:1;min-width:0}
+.faixas i{display:block;height:12px;margin-bottom:4px;border-right:1px solid #ffffff}
+.faixas b{display:block;font-weight:600;line-height:1.25}
+.faixas span{display:block;color:#636363;font-size:11px}
+.faixas .faixa-sem{flex:0 0 auto;margin-left:8px;padding-left:8px;border-left:1px solid #e6e6e6}
+.faixas .faixa-sem i{width:28px;margin:0 auto 4px;background:repeating-linear-gradient(45deg,#ffffff 0 3px,#cccccc 3px 6px);border:1px solid #cccccc}
+.faixa-br{position:absolute;top:-6px;height:18px;border-left:2px solid #333333}
+.faixa-br em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;color:#333333;white-space:nowrap}
