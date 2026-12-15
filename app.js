@@ -357,7 +357,7 @@
     const fid = (i) => ("f" in i ? i.f : pad ? pad.f : null);
     const per = (i) => i.ref || (pad && pad.ref) || refPadrao(fid(i));
     const fontes = [...new Set(itens.map(fid).filter(Boolean))];
-    return `<section class="leitura" aria-label="Resumo desta página"><div class="grid3">${itens.map((i) => `<article class="qa"><h3 class="q">${esc(i.q)}</h3><p class="a">${semSimNao(i.a)}</p>${i.e ? `<p class="e">${i.e}</p>` : ""}${i.w ? `<p class="w">${i.w}</p>` : ""}${per(i) ? `<p class="card-meta">${esc(per(i))}</p>` : ""}</article>`).join("")}</div>${fontes.length ? `<p class="nota-leitura"><b>Fonte:</b> ${fontes.map(fonteTxt).join("; ")} - <a href="#/fontes" class="lk-fontes">fontes e cuidados</a></p>` : ""}</section>`;
+    return `<section class="leitura" aria-label="Resumo desta página"><div class="grid3">${itens.map((i) => `<article class="qa"><h3 class="q">${esc(i.q)}</h3><p class="a">${semSimNao(i.a)}</p>${i.e ? `<p class="e">${i.e}</p>` : ""}${i.w ? `<p class="w">${i.w}</p>` : ""}${per(i) ? `<p class="card-meta">${esc(per(i))}</p>` : ""}</article>`).join("")}</div>${fontes.length ? `<p class="nota-leitura"><b>Fonte:</b> ${fontes.map(fonteTxt).join("; ")} - <a href="#/fontes" class="lk-fontes">fontes e metodologia</a></p>` : ""}</section>`;
   }
 
   const btnRel = (tipo, id, rot) => `<button type="button" class="b2" data-rel="${tipo}|${esc(id)}" data-rot="${esc(rot)}">${cesta().some((c) => c.k === `${tipo}|${id}`) ? "Remover do relatório" : "Adicionar ao relatório"}</button>`;
@@ -471,7 +471,7 @@
     // fonte embaixo da tabela, como nos gráficos
     if (extra && extra.textContent.trim()) {
       let ancora = t.closest(".tabela-wrap") || t; while (ancora.nextElementSibling && ancora.nextElementSibling.matches("p.e")) ancora = ancora.nextElementSibling;
-      ancora.insertAdjacentHTML("afterend", `<p class="fonte-graf"><b>Fonte:</b> ${extra.innerHTML} - <a href="#/fontes" class="lk-fontes">fontes e cuidados</a></p>`);
+      ancora.insertAdjacentHTML("afterend", `<p class="fonte-graf"><b>Fonte:</b> ${extra.innerHTML} - <a href="#/fontes" class="lk-fontes">fontes e metodologia</a></p>`);
     }
     const bt = barra.querySelector(".tbl-acao");
     const fonteTxt0 = extra ? extra.textContent.replace(/\s+/g, " ").trim() : "";
@@ -537,7 +537,7 @@
           notas.push(nx); nx = nx.nextElementSibling;
         }
         const ancora = notas.length ? notas[notas.length - 1] : alvo;
-        ancora.insertAdjacentHTML("afterend", `<p class="fonte-graf"><b>Fonte:</b> ${d.innerHTML} - <a href="#/fontes" class="lk-fontes">fontes e cuidados</a></p>`); d.remove();
+        ancora.insertAdjacentHTML("afterend", `<p class="fonte-graf"><b>Fonte:</b> ${d.innerHTML} - <a href="#/fontes" class="lk-fontes">fontes e metodologia</a></p>`); d.remove();
       });
     });
   }
@@ -761,7 +761,7 @@
         ${kpi("Pessoas atendidas pelo Farmácia Popular no ano", n(br.pessoas[4]), `pessoas distintas de ${PER_BOL_LONGO} de 2026`, "#/indicador/SCTIE-102/anual", "boletim", PER_BOL)}
         ${kpi("Usuários atendidos no Componente Especializado (CEAF) no ano", n(B.ceaf_brasil["2026"].total), `${PER_CEAF} de 2026, setembro parcial`, "#/indicador/SCTIE-033", "dbdmbnafar", `2026, ${PER_CEAF}, setembro parcial`)}
         ${kpi("Farmácias participantes do Farmácia Popular", n(B.lista.farmacias), `na lista oficial do gov.br de ${B.lista.data}`, "#/dep/DAF/pfpb/rede", "lista", `lista de ${B.lista.data}`)}</section>
-      <p class="refs">O acumulado do ano conta cada pessoa uma vez, por isso pode ser menor que a soma dos meses. <a href="#/fontes">Fontes e cuidados de leitura</a></p>
+      <p class="refs">O acumulado do ano conta cada pessoa uma vez, por isso pode ser menor que a soma dos meses. <a href="#/fontes">Fontes e metodologia</a></p>
       <h2 class="leitura-tit" style="margin-top:22px">Principais achados</h2>
       ${cardsDep([
     {k: "Farmácia Popular", f: "boletim", ref: "2022 a 2025", h: `Repasse ${hl(sinal(pct(br.repasse[3], br.repasse[0]), 0))} e pessoas atendidas ${hl(sinal(pct(br.pessoas[3], br.pessoas[0]), 0))} de 2022 a 2025.`, t: `O repasse cresceu mais rápido que o atendimento. Em 2025 foram ${n(br.pessoas[3] / 1e6, 1)} milhões de pessoas atendidas no ano.`, href: "#/indicador/SCTIE-102/anual"},
@@ -2619,7 +2619,7 @@ ${comoLer}${sumario}
   function pgFontes() {
     filtros(null, "");
     const ceafDiv = Object.entries(B.uf).filter(([, U]) => Object.values(U.ceaf || {}).some((c) => c.conflito)).map(([u]) => u);
-    main.innerHTML = `<div class="sec-kicker">TRANSPARÊNCIA</div><h1 class="titulo-pagina">Fontes e cuidados</h1>
+    main.innerHTML = `<div class="sec-kicker">TRANSPARÊNCIA</div><h1 class="titulo-pagina">Fontes e metodologia</h1>
       ${cardWrap(`<div class="kind"><span>TRÊS DATAS DIFERENTES</span></div><ul class="cuidados">
         <li><b>Geração do site:</b> ${esc(B.gerado_em)}. É quando os arquivos foram reunidos; não é a data dos dados.</li>
         <li><b>Extração:</b> data em que cada base foi retirada do sistema de origem (coluna “Extração ou posição”).</li>
