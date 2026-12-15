@@ -7,7 +7,7 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612152200">
+<link rel="stylesheet" href="styles.css?v=202612161000">
 </head>
 <body>
 <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
@@ -60,9 +60,11 @@
     <a href="#/dep/DECIS">DECIS - Complexo Econômico-Industrial</a>
     <a href="#/dep/DGITS">DGITS - Incorporação de Tecnologias</a>
     <a href="#/catalogo">Catálogo de indicadores</a>
+    <a href="#/analise-preditiva">Análise preditiva</a>
     <div class="menu-sep"></div>
     <a href="#/relatorio">Relatório</a>
-    <a href="#/fontes">Fontes e cuidados</a>
+    <a href="#/fontes">Fontes e metodologia</a>
+    <a href="#/sobre">Sobre o painel</a>
     <div class="menu-sep"></div>
     <a href="#/conta">Minha conta</a>
     <a href="#/admin" data-gestao hidden>Administração</a>
@@ -79,15 +81,21 @@
   <div class="container">
     <div class="footer-marcas"><img src="assets/govbr-logo-branco.png" alt="gov.br" class="footer-gov" width="110" height="40"></div>
     <div class="footer-inner">
-      <span><strong>PAINEL SCTIE</strong> - Secretaria de Ciência, Tecnologia e Inovação em Saúde - uso interno</span>
+      <span><strong>PAINEL SCTIE</strong> - <span id="rodape-org">Secretaria de Ciência, Tecnologia e Inovação em Saúde</span> - <span class="selo-interno">uso interno</span></span>
       <span id="rodape-base"></span>
       <a class="sair" href="/api/sair">Sair</a>
     </div>
+    <nav class="footer-links" aria-label="Links institucionais">
+      <div><b>Institucional</b><a href="#/sobre">Sobre o painel</a><a href="https://www.gov.br/saude/pt-br/composicao/secretaria-de-ciencia-tecnologia-e-inovacao-em-saude-sctie/" target="_blank" rel="noopener">SCTIE no gov.br</a><a href="https://www.gov.br/saude/" target="_blank" rel="noopener">Ministério da Saúde</a></div>
+      <div><b>Transparência</b><a href="#/fontes">Fontes e metodologia</a><a href="#/sobre">Histórico de atualizações</a><a href="#/sobre">Como citar</a><a href="https://dadosabertos.saude.gov.br/" target="_blank" rel="noopener">Dados abertos do SUS</a></div>
+      <div><b>Atendimento</b><a href="https://falabr.cgu.gov.br/" target="_blank" rel="noopener">Ouvidoria (Fala.BR)</a><a href="https://www.gov.br/saude/pt-br/acesso-a-informacao/sic" target="_blank" rel="noopener">Acesso à Informação</a></div>
+      <div><b>Informações legais</b><a href="#/sobre">Privacidade</a><a href="#/sobre">Acessibilidade</a></div>
+    </nav>
   </div>
 </footer>
 <script src="/api/base"></script>
 <script src="base-fallback.js"></script>
-<script src="admin.js?v=202612011930"></script>
-<script src="app.js?v=202612152200"></script>
+<script src="admin.js?v=202612161000"></script>
+<script src="app.js?v=202612161000"></script>
 </body>
 </html>

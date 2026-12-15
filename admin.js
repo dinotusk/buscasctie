@@ -273,7 +273,8 @@ ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.a
       }
     };
 
-    document.getElementById("u-busca").addEventListener("input", (ev) => {
+    const uBusca = document.getElementById("u-busca"); if (!uBusca) return;
+    uBusca.addEventListener("input", (ev) => {
       const t = ev.target.value.trim().toLowerCase();
       corpo.querySelectorAll("#u-tabela tbody tr").forEach((tr) => {
         tr.hidden = Boolean(t) && !tr.dataset.busca.includes(t);
