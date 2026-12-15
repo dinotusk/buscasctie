@@ -7,7 +7,7 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612152030">
+<link rel="stylesheet" href="styles.css?v=202612161100">
 </head>
 <body>
 <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
@@ -21,8 +21,6 @@
         <span class="header-sign">Ministério da Saúde</span>
       </a>
       <nav class="header-links" aria-label="Seções">
-        <a href="#/relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a>
-        <a href="#/fontes">Fontes</a>
         <a href="#/admin" data-gestao hidden>Administração</a>
         <a href="#/conta" id="usuario-topo" class="usuario-topo" hidden>Minha conta</a>
         <a href="/api/sair">Sair</a>
@@ -60,6 +58,7 @@
     <a href="#/dep/DECIS">DECIS - Complexo Econômico-Industrial</a>
     <a href="#/dep/DGITS">DGITS - Incorporação de Tecnologias</a>
     <a href="#/catalogo">Catálogo de indicadores</a>
+    <a href="#/analise-preditiva">Análise preditiva (projeções experimentais)</a>
     <div class="menu-sep"></div>
     <a href="#/relatorio">Relatório</a>
     <a href="#/fontes">Fontes e cuidados</a>
@@ -71,7 +70,8 @@
 </div>
 <div class="abas-bar"><div class="container">
 <nav class="abas" id="abas" aria-label="Abas do painel">
-      <a href="#/" data-aba="">Visão estratégica</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a><a href="#/catalogo" data-aba="catalogo">Catálogo</a><a href="#/analise-preditiva" data-aba="analise-preditiva">Análise preditiva</a>
+      <div class="abas-deps"><a href="#/" data-aba="">Visão estratégica</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a></div>
+      <div class="abas-ferr"><a href="#/catalogo" data-aba="catalogo">Catálogo</a><a href="#/fontes" data-aba="fontes">Fontes</a><a href="#/relatorio" data-aba="relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a></div>
     </nav>
 </div></div>
 <main id="conteudo" class="container results" tabindex="-1"><p class="carregando" role="status">Carregando o Painel…</p></main>
@@ -88,6 +88,6 @@
 <script src="/api/base"></script>
 <script src="base-fallback.js"></script>
 <script src="admin.js?v=202612011930"></script>
-<script src="app.js?v=202612152030"></script>
+<script src="app.js?v=202612161100"></script>
 </body>
 </html>

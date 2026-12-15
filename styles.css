@@ -818,3 +818,49 @@ body>header,body>footer{flex-shrink:0}
 .quick-searches a small{color:#636363;margin-left:4px;font-weight:400}
 .lk-fontes{white-space:nowrap}
 .rel-fontes{margin:6px 0 10px;padding-left:18px}.rel-fontes li{margin:2px 0}
+
+/* abas: departamentos à esquerda, ferramentas à direita */
+.abas{justify-content:space-between;align-items:stretch}
+.abas-deps,.abas-ferr{display:flex;gap:4px;flex:none}
+.abas-ferr{border-left:1px solid #dcdcdc;padding-left:10px;margin-left:10px}
+.abas-ferr a{color:var(--gov-azul)}
+.abas-ferr .contador{margin-left:4px}
+
+/* cartões de número da visão estratégica (ícone, período numa faixa embaixo) */
+.sub-menor{font-size:14px;color:#636363;margin-top:2px}
+.kpi-p{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.kpi-p .kpi-cab{display:flex;gap:12px;align-items:flex-start;padding:16px 16px 0}
+.kpi-ico{flex:none;width:44px;height:44px;border-radius:10px;background:#e8f0fe;color:#1351b4;display:flex;align-items:center;justify-content:center}
+.kpi-p .k{display:block;font-size:15px;font-weight:700;color:#071d41;line-height:1.3}
+.kpi-prog{display:block;font-size:12.5px;color:#636363;margin-top:2px}
+.kpi-p .v{padding:10px 16px 0;font-size:30px}
+.kpi-p .s{padding:0 16px;font-size:13px;color:#555}
+.kpi-p .s{margin-bottom:14px}
+.kpi-per{margin-top:auto;padding:10px 16px;background:#f3f5f8;border-top:1px solid #e6e6e6;font-size:13px;color:#333}
+.kpi-p:hover{border-color:#adcdff}
+.kpis-fonte{font-size:13px;color:#555;margin:10px 2px 0;line-height:1.5}
+.evolucao{margin-top:18px;padding:18px 20px}
+.evo-tit{font-size:20px;font-weight:700;color:#071d41;margin:0}
+.evo-sub{font-size:14px;color:#636363;margin:2px 0 12px}
+.evo-fonte{border-top:1px solid #e6e6e6;padding-top:10px;margin-top:12px}
+@media(max-width:620px){.kpi-p .v{font-size:22px}.kpi-ico{width:36px;height:36px}.kpi-p .kpi-cab{padding:12px 12px 0;gap:9px}.kpi-p .v,.kpi-p .s{padding-left:12px;padding-right:12px}.kpi-per{padding:8px 12px;font-size:12px}.evolucao{padding:14px}}
+@media(max-width:620px){.kpi-p .kpi-cab{flex-direction:column;gap:8px}}
+
+/* páginas do DAF: trilha, frentes em cima e seções na lateral */
+.trilha a{color:var(--gov-azul)}
+.daf-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;align-items:start;margin-top:18px}
+.secoes{position:sticky;top:64px;display:flex;flex-direction:column;background:#fff;border:1px solid #e6e6e6;border-radius:12px;padding:8px}
+.secoes a{padding:11px 14px;border-radius:8px;font-size:15px;color:#333;text-decoration:none;border-left:4px solid transparent;line-height:1.3}
+.secoes a+a{border-top:1px solid #f0f0f0}
+.secoes a:hover{background:#f3f6fb;color:var(--gov-azul)}
+.secoes a.on{background:#e8f0fe;color:#071d41;font-weight:700;border-left-color:#1351b4}
+.daf-layout .daf-corpo>*:first-child{margin-top:0}
+.sec-tit{font-size:19px;font-weight:700;color:#071d41;margin:26px 0 12px;scroll-margin-top:70px}
+.ancoras{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 6px;font-size:14px;color:#555}
+.ancoras button{font:inherit;font-weight:600;color:var(--gov-azul);background:#fff;border:1px solid #adcdff;border-radius:20px;padding:6px 14px;cursor:pointer}
+.ancoras button:hover{background:#e8f0fe}
+@media(max-width:1080px){.daf-layout{grid-template-columns:1fr;gap:0}.secoes{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none;border-radius:0 0 12px 12px;border-top:0;padding:0 8px;background:#f8fbfc}.secoes::-webkit-scrollbar{display:none}.secoes a{flex:none;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;border-radius:0;font-size:13.5px;padding:11px 12px 9px}.secoes a+a{border-top:0}.secoes a.on{background:transparent;border-bottom-color:#155bcb;color:#155bcb}.daf-layout{margin-top:0}.daf-layout .daf-corpo{margin-top:16px}}
+@media(max-width:620px){.secoes{margin-left:-14px;margin-right:-14px;border-radius:0}}
+.daf-layout .daf-corpo{margin-top:0}
+@media(min-width:1081px){.sub-abas{border-radius:12px}}
+.tab-acess table{font-size:13px}.tab-acess th,.tab-acess td{padding:7px 8px!important;white-space:nowrap}
