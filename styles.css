@@ -911,3 +911,18 @@ details.citar{margin-top:12px;border-top:1px solid #e6e6e6;padding-top:8px}detai
 .gb-col i.gb-par{background:#adcdff;outline:2px solid #1351b4;outline-offset:-2px;background-image:repeating-linear-gradient(45deg,rgba(19,81,180,.35) 0 3px,transparent 3px 7px)}
 .sit-deps .tbl td a{font-weight:600}
 .grid2 .barras-h:has(a[href^="#/compra"]) .bh:not(.bh-cab){grid-template-columns:44% 1fr auto}
+/* ícones (Font Awesome Free 5.15.4 Solid, SVG local): decorativos, mesma cor institucional */
+svg.ico{flex-shrink:0;width:25px;height:20px;color:#1351b4;vertical-align:middle;overflow:visible}
+svg.ico-p{width:16px;height:16px}
+svg.ico-tit{width:30px;height:24px}
+.kind>span.com-ico,.kpi .k.com-ico,.dep-k.com-ico{display:flex;align-items:center;gap:10px;min-width:0}
+.titulo-pagina.com-ico{display:flex;align-items:center;gap:12px}
+.com-ico-p{display:inline-flex;align-items:center;gap:8px}
+td a.com-ico-p{display:inline;}
+td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
+.res-t.com-ico-p{display:flex}
+.rel-tit svg.ico{margin-right:8px;vertical-align:-3px}
+@media(max-width:620px){.kpi .k.com-ico{display:block}.kpi .k.com-ico svg.ico{display:block;margin:0 0 6px}}
+.abas a svg.ico-p{color:currentColor}
+.b1 svg.ico,.header-links svg.ico{color:currentColor}
+@media print{svg.ico{color:#1351b4!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}

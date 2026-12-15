@@ -3,6 +3,25 @@
 (function () {
   const nulo = (v) => v === null || typeof v === "undefined";
   const B = window.BASE;
+  // ---------- ícones (Font Awesome Free 5.15.4 Solid, desenhos locais em icones.js) ----------
+  const IC = window.ICONES || {desenhos: {}, porIndicador: {}, porDepartamento: {}, gerais: {}};
+  const ICO_GEN = IC.gerais.generico || "fas fa-chart-bar"; const icoPendentes = new Set();
+  // fonte única: o ID (SCTIE-NNN) decide o ícone; IDs sem mapa caem no genérico e ficam registrados
+  function obterIconeIndicador(id) {
+    const m = String(id == null ? "" : id).match(/(\d{1,3})\s*$/); const k = m ? `SCTIE-${m[1].padStart(3, "0")}` : "";
+    if (k && IC.porIndicador[k]) return IC.porIndicador[k];
+    icoPendentes.add(k || String(id)); return ICO_GEN;
+  }
+  window.obterIconeIndicador = obterIconeIndicador; window.iconesPendentes = icoPendentes;
+  // desenha o ícone como SVG decorativo; só nomes que existem em icones.js (lista permitida)
+  function ico(cls, tam) {
+    const d = IC.desenhos[String(cls || "").replace(/^fas\s+fa-/, "")]; if (!d) return "";
+    return `<svg class="ico${tam ? ` ico-${tam}` : ""}" aria-hidden="true" focusable="false" viewBox="0 0 ${d[0]} ${d[1]}" fill="currentColor"><path d="${d[2]}"/></svg>`;
+  }
+  const icoInd = (id, tam) => ico(obterIconeIndicador(id), tam);
+  const icoDep = (dep, tam) => ico(IC.porDepartamento[dep], tam);
+  const icoGer = (k, tam) => ico(IC.gerais[k], tam);
+
   const ORG = "Secretaria de Ciência, Tecnologia e Inovação em Saúde";
   // correções editoriais nos títulos e unidades cadastrados (a origem tem erros de digitação)
   const UNID_FIX = {"SCTIE-013": "estudos secundários", "SCTIE-014": "percentual (%)", "SCTIE-018": "sequências genômicas"};
@@ -2459,9 +2478,10 @@ ${comoLer}${sumario}
     const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div><div class="rel-meta">${ref ? `<span>${ref}</span>` : ""}${fonte ? `<span>Fonte: ${fonte}</span>` : ""}</div></div>`;
     const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(String(q.q).replace(/:\s*$/, ""))}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
     // bloco longo (com tabela ou mapa): título e primeira parte ficam juntos na página; o resto pode continuar na seguinte
+    const icR = t === "ind" ? icoInd(id) : t === "uf" ? icoGer("territorio") : t === "med" ? ico("fas fa-pills") : t === "pcdt" ? ico("fas fa-file-medical") : t === "cond" ? ico("fas fa-users") : "";
     const bloco = (kick, tit, esq, dir, it) => /<table|<figure/.test(esq + (dir || ""))
-      ? `<section class="rel-bloco rel-longo"><div class="rel-topo"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2>${esq}</div>${dir ? `<div class="rel-dir">${dir}</div>` : ""}${lst(it || [])}</section>`
-      : `<section class="rel-bloco rel-curto"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
+      ? `<section class="rel-bloco rel-longo"><div class="rel-topo"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${icR}<span>${tit}</span></h2>${esq}</div>${dir ? `<div class="rel-dir">${dir}</div>` : ""}${lst(it || [])}</section>`
+      : `<section class="rel-bloco rel-curto"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${icR}<span>${tit}</span></h2><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
     if (t === "ind") {
       const i = B.indicadores.find((x) => x.id === id); if (!i) return ""; const x = serieInd(i);
       if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${statusInd(i)}</p><p class="e">${esc(i.meta.falta || i.obs || "Sem dados no Painel.")}</p>`, "", []);
@@ -2649,8 +2669,72 @@ ${comoLer}${sumario}
   document.addEventListener("click", (ev) => {
     if (!ev.target.closest(".voltar")) return; if (navegacoes > 1) history.back(); else location.hash = "#/";
   });
+  // ---------- ícones nas telas: aplicados depois de cada desenho, sem mexer em textos, números ou CSV ----------
+  const ICO_TEMA = [
+    [/REPASSE|CUSTO POR PESSOA/, "fas fa-hand-holding-usd"], [/FORNECEDOR|CONTRATAD|LABORAT/, "fas fa-file-contract"],
+    [/PESSOAS ATENDIDAS|MULHERES|ABSORVENTE|CONDIÇ|FAIXA ETÁRIA|SEXO/, "fas fa-users"], [/FARMÁCIA/, "fas fa-clinic-medical"],
+    [/USUÁRIO/, "fas fa-user-check"], [/PCDT|PROTOCOLO/, "fas fa-file-medical"], [/CONITEC|DGITS|TECNOLOGIA/, "fas fa-clipboard-check"],
+    [/DECIT|PESQUISA|SEQUÊNCIA/, "fas fa-microscope"], [/PDP|DECIS/, "fas fa-industry"], [/ENVIAD|CESAF|PROGRAMA/, "fas fa-boxes"],
+    [/COMPRA|AQUISI|CONTRATO/, "fas fa-shopping-cart"], [/MEDICAMENTO|FÁRMACO/, "fas fa-pills"], [/MUNICÍPIO|CIDADE/, "fas fa-map-marker-alt"],
+    [/POR UF|UFS|REGIÃO|REGIÕES|ESTADO|TERRIT|MAPA/, "fas fa-map-marked-alt"], [/POR MÊS|POR ANO|SÉRIE|EVOLU|TEND|PREVIS|PROJE|HIST/, "fas fa-chart-line"]];
+  const temaDe = (txt) => { const u = String(txt).toUpperCase(); const r = ICO_TEMA.find(([re]) => re.test(u)); return r ? r[1] : ""; };
+  const idDe = (txt) => { const m = String(txt || "").match(/SCTIE-\d{3}/); return m ? m[0] : ""; };
+  const poe = (el, html, cls) => { if (!el || !html || el.dataset.ic) return; el.dataset.ic = "1"; if (cls) el.classList.add(cls); el.insertAdjacentHTML("afterbegin", html); };
+  function decoraIcones(raiz) {
+    const r = raiz || main; const partes = (location.hash.slice(1).split("?")[0] || "/").split("/").filter(Boolean);
+    const naFicha = partes[0] === "indicador";
+    // título da página
+    const h1 = r.querySelector("h1.titulo-pagina");
+    if (h1 && !h1.dataset.ic) {
+      const p0 = partes[0] || ""; const dep = (partes[1] || "").toUpperCase();
+      const c = p0 === "indicador" ? obterIconeIndicador(partes[1]) : p0 === "dep" ? IC.porDepartamento[dep] : p0 === "catalogo" ? IC.gerais.catalogo
+        : p0 === "fontes" ? IC.gerais.fontes : p0 === "relatorio" ? IC.gerais.relatorio : p0 === "sobre" ? IC.gerais.sobre
+          : p0 === "analise-preditiva" || p0 === "previsoes" ? IC.gerais.previsao : p0 === "uf" ? IC.gerais.territorio : p0 === "municipio" ? IC.gerais.municipio
+            : ["medicamento", "medicamentos", "compra"].includes(p0) ? "fas fa-pills" : p0 === "pcdt" ? "fas fa-file-medical" : p0 === "condicao" ? "fas fa-users" : p0 === "cesaf" ? "fas fa-boxes" : "";
+      if (c) { poe(h1, ico(c, "tit"), "com-ico"); }
+    }
+    // cabeçalho dos cartões: ID no título > mapa no cartão > tema do título > genérico
+    r.querySelectorAll(".kind > span:first-child").forEach((sp) => {
+      if (sp.dataset.ic || sp.closest(".rel-bloco")) return; const card = sp.closest(".card");
+      const id = idDe(sp.textContent); const temMapa = card && card.querySelector("figure.mapa, .leaflet-container");
+      let c = id ? obterIconeIndicador(id) : temMapa ? IC.gerais.territorio : temaDe(sp.textContent) || ICO_GEN;
+      if (naFicha && !id && ![IC.gerais.territorio, IC.gerais.municipio, IC.gerais.evolucao].includes(c)) c = IC.gerais.evolucao;
+      poe(sp, ico(c), "com-ico");
+    });
+    // cartões numéricos (Visão estratégica e departamentos)
+    r.querySelectorAll(".kpi .k").forEach((k) => {
+      const a = k.closest(".kpi"); const href = (a && a.getAttribute("href")) || ""; const id = idDe(href);
+      const dep = (k.textContent.trim().match(/^(DAF|DECIT|DECIS|DGITS)\b/) || [])[1];
+      const c = id ? obterIconeIndicador(id) : dep ? IC.porDepartamento[dep] : /pfpb\/rede|farm/i.test(href) ? "fas fa-clinic-medical" : temaDe(k.textContent);
+      if (c) { poe(k, ico(c), "com-ico"); }
+    });
+    // destaques e cartões de indicador
+    r.querySelectorAll(".dep-card .dep-k, .ind-card .dep-k").forEach((k) => {
+      const a = k.closest("a"); const id = idDe(k.textContent) || idDe(a && a.getAttribute("href"));
+      const dep = (k.textContent.match(/\b(DAF|DECIT|DECIS|DGITS)\b/) || [])[1];
+      const c = id ? obterIconeIndicador(id) : dep ? IC.porDepartamento[dep] : temaDe(k.textContent) || ICO_GEN;
+      poe(k, ico(c), "com-ico");
+    });
+    // nome do indicador em tabelas (Catálogo e listas): ícone antes do nome, dentro do link
+    r.querySelectorAll('td a[href^="#/indicador/SCTIE-"], .tit-ind a[href^="#/indicador/SCTIE-"]').forEach((a) => {
+      if (/^\s*SCTIE-\d{3}\s*$/.test(a.textContent)) return; poe(a, ico(obterIconeIndicador(idDe(a.getAttribute("href"))), "p"), "com-ico-p");
+    });
+    // resultados de busca
+    r.querySelectorAll('a.res[href^="#/indicador/"] .res-t').forEach((t) => { poe(t, ico(obterIconeIndicador(idDe(t.closest("a").getAttribute("href"))), "p"), "com-ico-p"); });
+    // ações
+    r.querySelectorAll('button[data-acao="imprimir"]').forEach((b) => { poe(b, icoGer("imprimir", "p"), "com-ico-p"); });
+    r.querySelectorAll("button, a.b1, a.b2").forEach((b) => { if (/^\s*Baixar\b/.test(b.textContent)) { poe(b, icoGer("baixar", "p"), "com-ico-p"); } });
+  }
+  // navegação fixa (abas, menu e links do topo): uma vez só
+  (function decoraNavegacao() {
+    document.querySelectorAll('#abas a[data-aba^="dep/"]').forEach((a) => { poe(a, icoDep(a.dataset.aba.split("/")[1], "p"), "com-ico-p"); });
+    const mapaNav = {"#/dep/DECIT": icoDep("DECIT", "p"), "#/dep/DECIS": icoDep("DECIS", "p"), "#/dep/DGITS": icoDep("DGITS", "p"), "#/catalogo": icoGer("catalogo", "p"),
+      "#/analise-preditiva": icoGer("previsao", "p"), "#/relatorio": icoGer("relatorio", "p"), "#/fontes": icoGer("fontes", "p"), "#/sobre": icoGer("sobre", "p")};
+    document.querySelectorAll(".menu-painel a, .header-links a").forEach((a) => { const h = mapaNav[a.getAttribute("href")]; if (h) { poe(a, h, "com-ico-p"); } });
+    document.querySelectorAll(".menu-grupo").forEach((g) => { const dep = (g.textContent.match(/^(DAF|DECIT|DECIS|DGITS)/) || [])[1]; if (dep) { poe(g, icoDep(dep, "p"), "com-ico-p"); } });
+  })();
   function marcaSeg() { main.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false")); }
-  new MutationObserver(() => { marcaSeg(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
+  new MutationObserver(() => { marcaSeg(); decoraIcones(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
@@ -2689,7 +2773,7 @@ ${comoLer}${sumario}
     navegacoes++;
     { const h1 = main.querySelector("h1"); const tt = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
       document.title = parts[0] === "indicador" && parts[1] ? `${parts[1]} | ${tt} | Painel SCTIE` : tt && parts.length ? `${tt} | Painel SCTIE` : "Painel SCTIE"; }
-    marcaSeg();
+    marcaSeg(); decoraIcones();
     ajustaGraficos(main);
     window.scrollTo(0, 0); main.focus({preventScroll: true});
   }
