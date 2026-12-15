@@ -1722,7 +1722,7 @@ ${comoLer}${sumario}
       const c = B.cesaf[d.slice(6)]; return {valor: c.tratamentos, ref: "jul–set/2026", fonte: "cesaf", nota: `${n(c.unidades)} unidades enviadas - ${pl(c.medicamentos, "medicamento diferente", "medicamentos diferentes")}.`, tabela: tabela(["Programa", "Tratamentos", "Unidades"], Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([p, x]) => [esc(p), n(x.tratamentos), n(x.unidades)]), [1, 2])};
     }
     if (d.startsWith("decit:")) {
-      const m = B.decit[d.slice(6)]; const as = ["2024", "2025", "2026", "2027"]; return {valor: m["2026"].realizado, ref: "2026, até out", fonte: "siplam", unid: d.endsWith("4.01") ? "%" : "", tabela: tabela(["Ano", "Previsto", "Realizado", "% da meta"], as.map((a) => [a, n(m[a].previsto, 2), nulo(m[a].realizado) ? "—" : n(m[a].realizado, 2), nulo(m[a].realizado) ? "—" : `${n(m[a].realizado / m[a].previsto * 100, 1)}%`]), [1, 2, 3])};
+      const m = B.decit[d.slice(6)]; const as = ["2024", "2025", "2026", "2027"]; const dd = d.endsWith("4.01") ? 2 : 0; return {valor: m["2026"].realizado, ref: `2026, ${PER_DECIT}`, fonte: "siplam", unid: d.endsWith("4.01") ? "%" : "", tabela: tabela(["Ano", "Meta", "Realizado", "% da meta"], as.map((a) => [a, n(m[a].previsto, dd), nulo(m[a].realizado) ? "—" : n(m[a].realizado, dd), nulo(m[a].realizado) ? "—" : `${n(m[a].realizado / m[a].previsto * 100, 1)}%`]), [1, 2, 3])};
     }
     if (d.startsWith("dgits:")) {
       const s = B.dgits[d.slice(6)]; return {valor: s["2025"], ref: "2025", fonte: "dgits", serie: Object.entries(s).sort(), nota: "Série anual recebida do DGITS."};
@@ -1755,7 +1755,7 @@ ${comoLer}${sumario}
       const [k] = x.mapa; const vs = valores(k); const o = Object.keys(vs).sort((a, b) => vs[b] - vs[a]); it.push({q: "Maiores e menores valores", a: `Maior em <b>${esc(B.uf[o[0]].nome)}</b>, menor em <b>${esc(B.uf[o[o.length - 1]].nome)}</b>.`, e: `${x.mapa[1](vs[o[0]])} contra ${x.mapa[1](vs[o[o.length - 1]])} ${esc(METRICAS[k].unid)}.`});
     }
     if (i.dado && i.dado.startsWith("decit:")) {
-      const m = B.decit[i.dado.slice(6)]["2026"]; const ok = m.realizado >= m.previsto; it.push({q: "Meta de 2026", a: ok ? "<b>Meta cumprida.</b>" : `Faltam <b>${n(m.previsto - m.realizado, 2)}</b> para a meta.`, e: `Realizado ${n(m.realizado, 2)} de ${n(m.previsto, 2)} previstos, até setembro de 2026.`});
+      const m = B.decit[i.dado.slice(6)]["2026"]; const ok = m.realizado >= m.previsto; const dd = i.dado.endsWith("4.01") ? 2 : 0; it.push({q: "Meta de 2026", a: ok ? "<b>Meta cumprida.</b>" : `Faltam <b>${n(m.previsto - m.realizado, dd)}</b> para a meta.`, e: `Realizado ${n(m.realizado, dd)} de ${n(m.previsto, dd)} previstos, acumulado ${PER_DECIT} de 2026.`});
     }
     if (i.dado === "qualifar" && B.qualifar) {
       const Q = B.qualifar, tot = UFS.reduce((s2, u) => s2 + B.uf[u].mun_total, 0); const pc = (u) => (Q.uf[u] || 0) / B.uf[u].mun_total; const o = UFS.filter((u) => u !== "DF").sort((a, b) => pc(b) - pc(a));
@@ -2365,7 +2365,7 @@ ${comoLer}${sumario}
   function blocoRel(k) {
     const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div>${ref ? `<div class="e">${ref}</div>` : ""}${fonte ? `<div class="rel-fonte">Fonte: ${fonte}</div>` : ""}</div>`;
     const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(q.q)}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
-    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
+    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla${/<table/.test(esq + (dir || "")) ? " rel-empilha" : ""}"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
     if (t === "ind") {
       const i = B.indicadores.find((x) => x.id === id); if (!i) return ""; const x = serieInd(i);
       if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${statusInd(i)}</p><p class="e">${esc(i.meta.falta || i.obs || "Sem dados no Painel.")}</p>`, "", []);
@@ -2425,6 +2425,7 @@ ${comoLer}${sumario}
         <h1 class="doc-tit">${esc(titulo)}</h1>${itens.length ? `<p class="e rel-sub">${itens.length} ${itens.length === 1 ? "item" : "itens"}, com período e fonte em cada bloco</p>` : ""}
         ${itens.length ? itens.map((c) => blocoRel(c.k)).join("") : '<div class="rel-vazio"><p><b>Nenhum indicador selecionado.</b></p><p class="e">Em cada página, o botão “+ Relatório” adiciona o item aqui.</p><p><a class="b1" href="#/catalogo">Escolher indicadores</a></p></div>'}
         ${itens.length ? `<div class="rodape-doc"><b>Fontes utilizadas</b><ul class="rel-fontes">${[...new Set(linhas.map((r) => r[3]).filter(Boolean))].map((f) => `<li>${f}</li>`).join("")}</ul>${itens.some((c) => contaPessoas(c.k)) ? "<p>Nos indicadores de pessoas, cada total conta pessoas distintas no seu período e recorte; a mesma pessoa pode aparecer em mais de um mês, grupo ou UF.</p>" : ""}</div>` : ""}</article></div>`;
+    main.querySelectorAll(".doc details").forEach((d) => (d.open = true)); // no relatório, todas as tabelas aparecem abertas
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => {
       salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota();
     }));

@@ -818,3 +818,9 @@ body>header,body>footer{flex-shrink:0}
 .quick-searches a small{color:#636363;margin-left:4px;font-weight:400}
 .lk-fontes{white-space:nowrap}
 .rel-fontes{margin:6px 0 10px;padding-left:18px}.rel-fontes li{margin:2px 0}
+
+/* relatório: tabelas sempre inteiras, sem barra de rolagem (na tela e no PDF) */
+.rel-dupla.rel-empilha{grid-template-columns:1fr;gap:12px}
+.doc .tabela-wrap{overflow:visible!important;max-height:none!important}
+.doc table{width:100%;table-layout:auto}
+.doc th,.doc td{white-space:normal!important;font-size:13px;padding:7px 8px!important}
