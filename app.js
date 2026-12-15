@@ -741,7 +741,7 @@
   // ---------- abas por departamento ----------
   const DEPS = {DAF: "Departamento de Assistência Farmacêutica e Insumos Estratégicos", DECIT: "Departamento de Ciência e Tecnologia", DECIS: "Departamento do Complexo Econômico-Industrial da Saúde", DGITS: "Departamento de Gestão e Incorporação de Tecnologias em Saúde"};
   // ---------- DAF com sub-abas (mesma organização do painel) ----------
-  const subAbas = (lista, ativo, base) => `<nav class="sub-abas" aria-label="${base === "#/dep/DAF" ? "Frentes do DAF" : "Seções desta frente"}">${lista.map(([k, t]) => `<a href="${base}/${k}" class="${k === ativo ? "on" : ""}">${t}</a>`).join("")}</nav>`;
+  const subAbas = (lista, ativo, base) => `<nav class="sub-abas" aria-label="${base === "#/dep/DAF" ? "Frentes do DAF" : "Seções desta frente"}">${lista.map(([k, t]) => `<a href="${base}/${k}" class="${k === ativo ? "on" : ""}"${k === ativo ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
   const FRENTES_DAF = [["pfpb", "Farmácia Popular"], ["ceaf", "CEAF"], ["cesaf", "CESAF"], ["aquisicoes", "Aquisições"], ["outros", "Outros"]];
   const SUBS = {
     pfpb: [["atendimento", "Atendimento"], ["condicoes", "Perfil e condições de saúde"], ["rede", "Rede e território"], ["indicadores", "Indicadores"]],
@@ -823,7 +823,7 @@
     if (!window.PRIO) {
       if (!blocoPrioritarios.pediu) {
         blocoPrioritarios.pediu = 1; const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || ""; const sc = document.createElement("script");
-        sc.src = `data/prioritarios.js?v=${v}`; sc.onload = () => /\/pfpb\/(territorial|rede)/.test(location.hash) && pgDAF(frente, sub); document.head.appendChild(sc);
+        sc.src = `data/prioritarios.js?v=${v}`; sc.onload = () => /\/pfpb\/(territorial|rede)/.test(location.hash) && rota(); document.head.appendChild(sc);
       }
       return `<section class="grid2" style="margin-top:16px">${cardWrap('<p class="e">Carregando os municípios prioritários…</p>', "span2")}</section>`;
     }
@@ -976,7 +976,7 @@
     }
     const nomeF = FRENTES_DAF.find((x) => x[0] === frente)[1]; const nomeS = SUBS[frente].find((x) => x[0] === sub)[1];
     main.innerHTML = `<nav class="trilha" aria-label="Caminho"><a href="#/dep/DAF/pfpb/atendimento">DAF</a> / <a href="${base}/${SUBS[frente][0][0]}">${esc(nomeF)}</a> / <span>${esc(nomeS)}</span></nav><h1 class="titulo-pagina">DAF - ${esc(nomeF)}</h1><p class="sub sub-menor">${esc(DEPS.DAF)}</p>
-      ${subAbas(FRENTES_DAF, frente, "#/dep/DAF")}<div class="daf-layout"><nav class="secoes" aria-label="Seções de ${esc(nomeF)}">${SUBS[frente].map(([k, t]) => `<a href="${base}/${k}"${k === sub ? ' class="on" aria-current="page"' : ""}>${t}</a>`).join("")}</nav><div class="daf-corpo">${topo}${corpo}</div></div>`;
+      ${subAbas(FRENTES_DAF, frente, "#/dep/DAF")}${subAbas(SUBS[frente], sub, base).replace('class="sub-abas"', 'class="sub-abas sub2"')}<div class="daf-corpo">${topo}${corpo}</div>`;
     if (irPara) requestAnimationFrame(() => { const a = document.getElementById(irPara); if (a) a.scrollIntoView(); });
     if (document.getElementById("mapa-df")) mapaDF(document.getElementById("mapa-df"));
     if (document.getElementById("lista-meds")) listaMeds(document.getElementById("lista-meds"));
@@ -1072,7 +1072,7 @@
     const it = [{q: "Valor contratado", a: `<b>${reais(tv)}</b> de ${as[0]} a ${as[as.length - 1]}.`, e: `É o ${n(rank)}º de ${n(Q.meds.length)} medicamentos em valor.${pico ? ` Maior ano: ${lb(pico)}, com ${reais(m[1][pico])}.` : ""}`},
       {q: "Quem comprou", a: m[3].length ? `<b>${m[3].map((u) => esc(UNID[u] || u)).join(", ")}</b>.` : "Unidade requisitante não informada.", e: [m[4] ? "Tem compra de laboratório oficial." : "", m[5] ? "Tem item de PDP." : ""].filter(Boolean).join(" ") || "Sem compra de laboratório oficial nem PDP."}];
     if (m[2] > 0) it.push({q: "Quantidade e preço médio", a: `<b>${n(m[2])}</b> unidades farmacêuticas contratadas.`, e: `Preço médio de R$ ${n(tv / m[2], tv / m[2] < 100 ? 2 : 0)} por unidade (valor total ÷ quantidade).`});
-    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/aquisicoes/medicamentos">Aquisições</a> / Medicamento</div><div class="sec-kicker">AQUISIÇÕES - MEDICAMENTO</div><h1 class="titulo-pagina">${esc(titulo(nome))}</h1>
+    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/pfpb/atendimento">DAF</a> / <a href="#/dep/DAF/aquisicoes/medicamentos">Aquisições</a> / Medicamento</div><div class="sec-kicker">AQUISIÇÕES - MEDICAMENTO</div><h1 class="titulo-pagina">${esc(titulo(nome))}</h1>
       ${leitura(it, {f: "aquis"})}
       <section class="grid2">${cardWrap(`<div class="kind"><span>VALOR CONTRATADO POR ANO</span><span class="d">${fonteTxt("aquis")}</span></div>${barras(as.map((a) => [lb(a), m[1][a] || 0]), {fmt: reais, eixo: (v) => (v ? reais(v) : "0")})}`)}
       ${cardWrap(`<div class="kind"><span>VALOR CONTRATADO POR ANO - ${as[0]} A ${as[as.length - 1]} (${as[as.length - 1]} PARCIAL)</span><span class="d">${fonteTxt("aquis")}</span></div>${tabela(["Ano", "Valor contratado"], as.map((a) => [lb(a), m[1][a] ? reais(m[1][a]) : "—"]).concat([["<b>Total</b>", `<b>${reais(tv)}</b>`]]), [1])}${ceaf.length ? `<div class="sec-kicker" style="margin-top:12px">NO CEAF</div>${tabela(["Medicamento", "Usuários 2025"], ceaf.map((x) => [`<a href="#/medicamento/${x.codigo}">${esc(x.nome)}</a>`, n(x.serie["2025"])]), [1])}` : ""}`)}</section>
@@ -1109,7 +1109,7 @@
     const extra = dep === "DECIT" ? cardWrap(`<div class="kind"><span>METAS 2026</span><span class="d">${fonteTxt("siplam")}</span></div>${blocoDecit()}`, "span2") :
       dep === "DGITS" ? cardWrap(`<div class="kind"><span>CONITEC POR ANO</span></div><div class="seg-box">${blocoConitec()}</div>`, "span2") :
         dep === "DAF" ? cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`) + cardWrap(`<div class="kind"><span>CESAF - UNIDADES DE MEDICAMENTOS ENVIADAS POR PROGRAMA - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}`) : "";
-    main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> / Departamento</div><div class="sec-kicker">${dep}</div><h1 class="titulo-pagina">${esc(DEPS[dep])}</h1>
+    main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> / ${dep}</div><div class="sec-kicker">${dep}</div><h1 class="titulo-pagina">${esc(DEPS[dep])}</h1>
       <section class="kpis kpis-4"><div class="kpi"><div class="k">Indicadores no catálogo</div><div class="v">${inds.length}</div></div><div class="kpi"><div class="k">Com dados completos</div><div class="v">${com.length}</div></div><div class="kpi"><div class="k">Com dados parciais</div><div class="v">${par.length}</div></div>
         <div class="kpi ${sem.length === inds.length ? "kpi-alerta" : ""}"><div class="k">Sem dados</div><div class="v">${sem.length}</div></div></section>
       ${leitura(leituraDep(dep), {f: {DECIT: "siplam", DGITS: "dgits"}[dep] || null})}
@@ -1589,7 +1589,7 @@ ${comoLer}${sumario}
     const pc = PCDT.map((x) => ({x, q: (x.br["2025"] || [0])[0]})).filter((o) => o.q > 0).sort((a, b) => b.q - a.q);
     const md = B.medicamentos.filter((m) => m.serie["2025"]).sort((a, b) => b.serie["2025"] - a.serie["2025"]);
     const cz = Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos); const czT = cz.reduce((s2, [, v]) => s2 + v.tratamentos, 0);
-    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> / Lugar</div><div class="sec-kicker">PAÍS - 27 UNIDADES DA FEDERAÇÃO</div><h1 class="titulo-pagina">Brasil</h1>
+    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> / Brasil</div><div class="sec-kicker">PAÍS - 27 UNIDADES DA FEDERAÇÃO</div><h1 class="titulo-pagina">Brasil</h1>
       <p class="sub">${n(popBR)} habitantes (IBGE 2026) - ${n(munT)} municípios. Cada indicador mostra a taxa nacional e as UFs com o maior e o menor resultado; toque no estado para abrir a página dele.</p>
       <section class="kpis">${resumo}</section>
       ${leitura(itens)}
@@ -1643,7 +1643,7 @@ ${comoLer}${sumario}
     const conflito = Object.values(cs).some((c) => c.conflito);
     const ceafSerie = ["2023", "2024", "2025", "2026"].map((a) => [a === "2026" ? "2026*" : a, cs[a] ? cs[a].total : null]);
     const dfBloco = u === "DF" ? cardWrap(`<div class="kind"><span>DF - FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA</span><span class="d">${fonteTxt("cadastro")}</span></div>${tabela(["Região Administrativa", "Farmácias em funcionamento (cadastro)"], Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [esc(r), n(v)]), [1])}<p class="e">Ponte Alta e 26 de Setembro: nenhum endereço identificado; limites a conferir.</p>`) : "";
-    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> / Lugar</div><div class="sec-kicker">UNIDADE DA FEDERAÇÃO - ${esc(U.regiao.toUpperCase())}</div><h1 class="titulo-pagina">${nome}</h1>
+    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> / ${esc(U.nome)}</div><div class="sec-kicker">UNIDADE DA FEDERAÇÃO - ${esc(U.regiao.toUpperCase())}</div><h1 class="titulo-pagina">${nome}</h1>
       <p class="sub">${n(U.pop)} habitantes (IBGE 2026) - ${U.mun_total} municípios. Taxas com numerador de 2025 usam esta população de 2026 como referência; a UF registrada pode representar local de atendimento, a confirmar com o DAF.</p>
       <div class="acts" style="margin-bottom:14px">${btnRel("uf", u, `Lugar - ${U.nome}`)}<a class="b2" href="#/relatorio?uf=${u}">Relatório deste estado</a></div>
       <section class="kpis">${resumo}</section>
@@ -1794,7 +1794,7 @@ ${comoLer}${sumario}
   function pgIndicador(id, trecho) {
     const i = B.indicadores.find((x) => x.id === id); if (!i) return pgNaoEncontrado(); filtros(null, "");
     const x = serieInd(i);
-    const topo = `<div class="trilha"><a href="#/">Início</a> / <a href="#/catalogo?dep=${i.dep}">Catálogo</a> / Indicador</div><div class="sec-kicker">${esc(i.id)} - ${esc(i.dep)}</div><h1 class="titulo-pagina">${esc(i.nome)}</h1>
+    const topo = `<div class="trilha"><a href="#/">Início</a> / <a href="#/catalogo?dep=${i.dep}">Catálogo</a> / ${esc(i.id)}</div><div class="sec-kicker">${esc(i.id)} - ${esc(i.dep)}</div><h1 class="titulo-pagina">${esc(i.nome)}</h1>
       <div class="acts" style="margin-bottom:14px">${statusInd(i)}${btnRel("ind", i.id, i.nome)}</div>`;
     if (!x) {
       main.innerHTML = topo + leitura([...leituraDoPainel(i), ...leituraInd(i, null)].slice(0, 6), {f: null}) + cardWrap(`<div class="kind"><span>SITUAÇÃO NO PAINEL</span></div><p class="e">${esc(i.meta.falta || i.obs || "Sem observação.")}</p><p class="e">Para incluir, o departamento precisa enviar valor, unidade, período e fonte.</p>`) + fichaTecnica(i, null); return;
@@ -2242,7 +2242,7 @@ ${comoLer}${sumario}
       const ms = Object.entries(x.med).sort((a, b) => (b[1]["2025"] || 0) - (a[1]["2025"] || 0)); const md = B.medicamentos.find((y) => y.codigo === ms[0][0]); if (md && ms[0][1]["2025"]) it.push({q: "Medicamentos do protocolo", a: `<b>${pl(ms.length, "medicamento", "medicamentos")}</b>; o mais usado é <b>${esc(md.nome)}</b>.`, e: `${n(ms[0][1]["2025"])} usuários em 2025.`});
     }
     const g = x.br["2025"] || [0, 0, 0, 0];
-    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/ceaf/atendimento">DAF / CEAF</a> / <a href="#/dep/DAF/ceaf/pcdts">PCDTs</a> / Protocolo</div><div class="sec-kicker">PCDT - CEAF - USUÁRIOS ATENDIDOS</div><h1 class="titulo-pagina">${esc(x.t)}</h1>${homonimos.length > 1 ? `<p class="w">A origem contém ${homonimos.length} entradas com este nome ou variação de acento. Esta é a entrada ${homonimos.indexOf(x) + 1}; mantidas separadas até conciliação do código com o DAF.</p>` : ""}
+    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/pfpb/atendimento">DAF</a> / <a href="#/dep/DAF/ceaf/atendimento">CEAF</a> / <a href="#/dep/DAF/ceaf/pcdts">PCDTs</a> / Protocolo</div><div class="sec-kicker">PCDT - CEAF - USUÁRIOS ATENDIDOS</div><h1 class="titulo-pagina">${esc(x.t)}</h1>${homonimos.length > 1 ? `<p class="w">A origem contém ${homonimos.length} entradas com este nome ou variação de acento. Esta é a entrada ${homonimos.indexOf(x) + 1}; mantidas separadas até conciliação do código com o DAF.</p>` : ""}
       <div class="acts" style="margin-bottom:14px">${btnRel("pcdt", x.id, `PCDT - ${x.t}`)}<a class="b2" href="#/indicador/SCTIE-037">Ver indicador SCTIE-037</a></div>${leitura(it, {f: "pcdt"})}
       <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS POR ANO</span></div><div class="big">${n(v("2025"))}</div><p class="e">em 2025 - <b>Fonte:</b> ${fonteTxt("pcdt")}</p>${barras(ANOS_P.map((a) => [a === "2026" ? "2026*" : a, v(a)]), {cor: "#1351b4"})}
         <p class="e">Grupos em 2025: 1A ${n(g[1])} - 1B ${n(g[2])} - 2 ${n(g[3])}. Brasil = soma das UFs (quem foi atendido em mais de uma UF conta mais de uma vez; diferença abaixo de 0,2%).</p>`)}
@@ -2493,6 +2493,24 @@ ${comoLer}${sumario}
   document.addEventListener("click", (ev) => {
     if (!ev.target.closest(".voltar")) return; if (navegacoes > 1) history.back(); else location.hash = "#/";
   });
+  // Trilha (breadcrumb) no padrão gov.br: começa no ícone de casa e separa os itens com o ícone de seta
+  const ICO_CASA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3.2 2.5 11h2.7v9.3h5.3v-6h3v6h5.3V11h2.7z"/></svg>';
+  const ICO_SETA = '<svg class="crumb-seta" viewBox="0 0 8 14" width="7" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg>';
+  function trilhaGov(t) {
+    const partes = []; let cur = "";
+    t.childNodes.forEach((nd) => {
+      if (nd.nodeType === 3) nd.textContent.split(/\s+\/\s+|\s*›\s*/).forEach((x, i) => { if (i) { partes.push(cur); cur = ""; } cur += esc(x); });
+      else cur += nd.outerHTML;
+    });
+    partes.push(cur);
+    let itens = partes.map((x) => x.trim()).filter(Boolean);
+    if (itens.length && /^<a href="#\/"/.test(itens[0])) itens = itens.slice(1);
+    const ult = itens.length - 1;
+    const lis = itens.map((x, i) => `<li class="crumb">${ICO_SETA}${i === ult && !/^<a /.test(x) ? `<span aria-current="page">${x.replace(/^<span>|<\/span>$/g, "")}</span>` : x}</li>`).join("");
+    const nav = document.createElement("nav"); nav.className = `${t.className} br-breadcrumb`; nav.setAttribute("aria-label", "Você está aqui");
+    nav.innerHTML = `<ol class="crumb-list"><li class="crumb home"><a href="#/" title="Página inicial">${ICO_CASA}<span class="sr-only">Página inicial</span></a></li>${lis}</ol>`;
+    t.replaceWith(nav); return nav;
+  }
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
@@ -2522,9 +2540,9 @@ ${comoLer}${sumario}
     else pgNaoEncontrado();
     if (parts[0] !== "busca") campo.value = "";
     if (parts.length) {
-      const t = main.querySelector(".trilha"); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior"><svg viewBox="0 0 320 512" width="10" height="14" fill="currentColor" aria-hidden="true"><path d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"/></svg>Voltar</button>`;
+      let t = main.querySelector(".trilha"); if (t) t = trilhaGov(t); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior"><svg viewBox="0 0 320 512" width="10" height="14" fill="currentColor" aria-hidden="true"><path d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"/></svg>Voltar</button>`;
       if (t) {
-        t.classList.add("trilha-com-voltar"); t.innerHTML = `${bt}<span class="trilha-txt">${t.innerHTML}</span>`;
+        t.classList.add("trilha-com-voltar"); t.innerHTML = `${bt}<div class="trilha-txt">${t.innerHTML}</div>`;
       } else main.insertAdjacentHTML("afterbegin", `<div class="trilha trilha-com-voltar">${bt}</div>`);
     }
     navegacoes++;
