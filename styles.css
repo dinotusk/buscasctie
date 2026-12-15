@@ -824,3 +824,7 @@ body>header,body>footer{flex-shrink:0}
 .doc .tabela-wrap{overflow:visible!important;max-height:none!important}
 .doc table{width:100%;table-layout:auto}
 .doc th,.doc td{white-space:normal!important;font-size:13px;padding:7px 8px!important}
+.doc .tbl th{position:static!important}
+.doc .rel-empilha figure,.doc .rel-empilha .mapa-wrap{max-width:520px}
+.rel-tabela{margin-top:12px}.rel-tabela-tit{font-size:13px;font-weight:700;color:#071d41;margin:0 0 6px}
+@media print{.doc .tbl tr{break-inside:avoid}.rel-tabela{break-inside:auto}}

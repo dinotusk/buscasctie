@@ -408,7 +408,7 @@
     [...(corpo ? corpo.rows : [])].forEach((tr, k) => {
       tr.dataset.ordem = k;
     });
-    if (!corpo || corpo.rows.length < 3) return;
+    if (!corpo || corpo.rows.length < 3 || t.closest(".doc")) return;
     t.querySelectorAll("thead th").forEach((th) => {
       const rotulo = th.innerHTML; th.setAttribute("aria-sort", "none");
       th.innerHTML = `<button type="button" class="tbl-ord" title="Ordenar">${rotulo}${icoOrd("none")}</button>`;
@@ -2365,7 +2365,7 @@ ${comoLer}${sumario}
   function blocoRel(k) {
     const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div>${ref ? `<div class="e">${ref}</div>` : ""}${fonte ? `<div class="rel-fonte">Fonte: ${fonte}</div>` : ""}</div>`;
     const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(q.q)}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
-    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla${/<table/.test(esq + (dir || "")) ? " rel-empilha" : ""}"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
+    const bloco = (kick, tit, esq, dir, it) => `<section class="rel-bloco"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2><div class="rel-dupla${/<table|<figure/.test(esq + (dir || "")) ? " rel-empilha" : ""}"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
     if (t === "ind") {
       const i = B.indicadores.find((x) => x.id === id); if (!i) return ""; const x = serieInd(i);
       if (!x) return bloco(i.dep, esc(i.nome), `<p class="e">${statusInd(i)}</p><p class="e">${esc(i.meta.falta || i.obs || "Sem dados no Painel.")}</p>`, "", []);
@@ -2425,7 +2425,12 @@ ${comoLer}${sumario}
         <h1 class="doc-tit">${esc(titulo)}</h1>${itens.length ? `<p class="e rel-sub">${itens.length} ${itens.length === 1 ? "item" : "itens"}, com período e fonte em cada bloco</p>` : ""}
         ${itens.length ? itens.map((c) => blocoRel(c.k)).join("") : '<div class="rel-vazio"><p><b>Nenhum indicador selecionado.</b></p><p class="e">Em cada página, o botão “+ Relatório” adiciona o item aqui.</p><p><a class="b1" href="#/catalogo">Escolher indicadores</a></p></div>'}
         ${itens.length ? `<div class="rodape-doc"><b>Fontes utilizadas</b><ul class="rel-fontes">${[...new Set(linhas.map((r) => r[3]).filter(Boolean))].map((f) => `<li>${f}</li>`).join("")}</ul>${itens.some((c) => contaPessoas(c.k)) ? "<p>Nos indicadores de pessoas, cada total conta pessoas distintas no seu período e recorte; a mesma pessoa pode aparecer em mais de um mês, grupo ou UF.</p>" : ""}</div>` : ""}</article></div>`;
-    main.querySelectorAll(".doc details").forEach((d) => (d.open = true)); // no relatório, todas as tabelas aparecem abertas
+    // no relatório, a tabela que na tela fica escondida embaixo do mapa vira uma tabela comum, inteira e sem rolagem
+    main.querySelectorAll(".doc details").forEach((d) => {
+      const w = d.querySelector(".tabela-wrap"); if (!w) { d.open = true; return; }
+      const sm = (d.querySelector("summary") || {}).textContent || ""; const box = document.createElement("div"); box.className = "rel-tabela";
+      box.innerHTML = `<p class="rel-tabela-tit">${/ver dados em tabela/i.test(sm) ? "Dados por UF" : esc(sm)}</p>`; box.appendChild(w); d.replaceWith(box);
+    });
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => {
       salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota();
     }));
