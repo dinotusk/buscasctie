@@ -910,3 +910,4 @@ details.citar{margin-top:12px;border-top:1px solid #e6e6e6;padding-top:8px}detai
 .voltar{min-height:32px;min-width:32px}.tbl-ord{min-height:24px}button.ajuda,.ajuda-btn{min-width:24px;min-height:24px}
 .gb-col i.gb-par{background:#adcdff;outline:2px solid #1351b4;outline-offset:-2px;background-image:repeating-linear-gradient(45deg,rgba(19,81,180,.35) 0 3px,transparent 3px 7px)}
 .sit-deps .tbl td a{font-weight:600}
+.grid2 .barras-h:has(a[href^="#/compra"]) .bh:not(.bh-cab){grid-template-columns:44% 1fr auto}

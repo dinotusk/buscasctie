@@ -97,7 +97,18 @@
   // utilitários usados por várias funções (declarados antes do primeiro uso)
   const tabela = (cab, linhas, num = []) => `<div class="tabela-wrap"><table class="tbl"><thead><tr>${cab.map((c, i) => `<th scope="col" class="${num.includes(i) ? "n" : ""}">${c}</th>`).join("")}</tr></thead><tbody>${linhas.map((l) => `<tr>${l.map((c, i) => `<td class="${num.includes(i) ? "n" : ""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const PEQ = new Set(["de", "da", "do", "das", "dos", "e", "em", "com", "a", "o", "na", "no", "nas", "nos", "por", "para", "ao", "aos", "à", "às", "ou"]);
-  const titulo = (t) => t.toLowerCase().split(" ").map((w, i) => (/^(i|ii|iii|iv|v|vi|vii|ix|x|tdah|hiv|dpoc|covid19)$/.test(w) ? w.toUpperCase() : i && PEQ.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+  const ACENTO = {distribuicao: "distribuição", farmaceuticos: "farmacêuticos", farmaceutica: "farmacêutica", farmaceuticas: "farmacêuticas", farmaceutico: "farmacêutico", comercio: "comércio", industria: "indústria", laboratorio: "laboratório", laboratorios: "laboratórios", quimica: "química", quimico: "químico", quimicos: "químicos", biologico: "biológico", farmacos: "fármacos", medicinais: "medicinais", genericos: "genéricos", biociencias: "biociências", ciencias: "ciências", biologicos: "biológicos", importacao: "importação", exportacao: "exportação", saude: "saúde", servicos: "serviços", tecnologia: "tecnologia", hemoderivados: "hemoderivados", fundacao: "fundação", instituto: "instituto", farmacia: "farmácia"};
+  const SIGLA = new Set(["tdah", "hiv", "dpoc", "nph", "pdp", "ptc", "covid19", "ucb", "gsk", "msd", "ems", "eireli", "epp", "sus", "fiocruz", "hemobras", "lfm", "iquego", "lafepe", "funed", "tecpar", "bahiafarma", "nuplam", "lifal", "furp", "lqfex", "lafergs", "far-manguinhos", "dna", "rna", "imunoglobulina-g"]);
+  const UNIDADE = /^(\d+[.,]?\d*)?(mg|mcg|ug|ml|g|ui|u|vg|gv|kg|l|mmol|meq|cm|mm)(\/(mg|mcg|ml|g|ui|vg|kg|l|dose|h|cm2|m2|kg))*$/;
+  const titulo = (t) => String(t).toLowerCase().split(" ").map((w, i) => {
+    const m = /^([(]?)(.*?)([.,;:)]*)$/.exec(w); let c = m[2];
+    if (ACENTO[c]) c = ACENTO[c];
+    if (/^(i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii|xiii)$/.test(c) || SIGLA.has(c)) c = c.toUpperCase().replace("COVID19", "COVID-19").replace("HEMOBRAS", "Hemobrás").replace("FIOCRUZ", "Fiocruz").replace("BAHIAFARMA", "Bahiafarma").replace("FAR-MANGUINHOS", "Farmanguinhos").replace("EIRELI", "EIRELI");
+    else if (c === "s.a" || c === "s/a" || c === "sa") c = c.toUpperCase();
+    else if (UNIDADE.test(c)) c = c.replace(/ml/g, "mL").replace(/ui/g, "UI").replace(/(^|\d)u(\/|$)/, "$1U$2").replace(/(^|\/|\d)l$/, "$1L");
+    else if (!(i && PEQ.has(c))) c = c.charAt(0).toUpperCase() + c.slice(1);
+    return m[1] + c + m[3];
+  }).join(" ").replace(/ S a\.?$/, " S.A.").replace(/^Não Informado$/, "Não informado").replace(/^Abbvie\b/, "AbbVie");
   const MUN = (B.municipios || []).map(([ibge, nome, uf, farm, pop, lat, lon]) => ({ibge, nome, uf, farm, pop, lat, lon}));
   const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
   function cor(t) {
@@ -503,7 +514,7 @@
       }
       const rot = [...g.querySelectorAll(".bh-r")].map((e) => e.textContent.trim()); const ufs = new Set(UFS.map((u) => B.uf[u].nome)); const regs = new Set(["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]); const muns = new Set(MUN.map((m) => m.nome));
       const ex = rot.every((r) => ufs.has(r)) ? "Estado" : rot.every((r) => regs.has(r)) ? "Região" : rot.every((r) => /anos$/.test(r)) ? "Faixa etária" : rot.every((r) => muns.has(r)) ? "Município" : rot.every((r) => B.medicamentos.some((m) => m.nome === r)) ? "Medicamento" : "";
-      const tk = kind ? kind.querySelector("span").textContent.split(" - ").map((x) => x.trim()) : []; const per = (x) => /^(\d{4}|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(x); const ey = tk.length ? frase(per(tk[tk.length - 1]) ? tk[0] : tk[tk.length - 1]) : "";
+      const tk = kind ? kind.querySelector("span").textContent.split(" - ").map((x) => x.trim()) : []; const per = (x) => /^(\d{4}|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(x); const ey = tk.length > 1 && !per(tk[tk.length - 1]) ? frase(tk[tk.length - 1]) : "";
       if (ex || ey) g.insertAdjacentHTML("afterbegin", `<div class="bh bh-cab" aria-hidden="true"><span class="bh-r">${ex}</span><span class="bh-t"></span><b>${esc(ey)}</b></div>`);
     });
     raiz.querySelectorAll(".grafico-linha:not([data-eixos]), .gl-multi:not([data-eixos])").forEach((g) => {
@@ -1029,7 +1040,7 @@
     const sv = (o, lista = fech) => lista.reduce((s2, a) => s2 + (o[a] || 0), 0); const tot = sv(Object.fromEntries(as.map((a) => [a, Q.ano[a].valor])));
     const anoV = Object.fromEntries(as.map((a) => [a, Q.ano[a].valor])); const [pico] = fech.slice().sort((a, b) => anoV[b] - anoV[a]);
     const kp = (k2, v, sb, cls = "", f = "aquis", ref = "") => `<div class="kpi ${cls}"><div class="k">${k2}</div><div class="v">${v}</div><div class="s">${sb}</div>${rodape(f, ref)}</div>`;
-    const bi = (v) => `R$ ${n(v / 1e9, 2)} bi`; const eixoBi = (v) => (v ? `R$ ${n(v / 1e9, 0)} bi` : "0");
+    const bi = (v) => (Math.abs(v) >= 1e9 ? `R$ ${n(v / 1e9, 2)} bi` : Math.abs(v) >= 1e6 ? `R$ ${n(v / 1e6, 1)} mi` : `R$ ${n(v, 0)}`); const eixoBi = (v) => (v ? `R$ ${n(v / 1e9, 0)} bi` : "0");
     const fonte = `<p class="e">Fonte: ${fonteTxt("aquis")}. Valores por ano de assinatura do contrato (não é execução financeira). 2026 parcial.</p>`;
     if (sub === "geral") {
       const mods = Object.entries(Q.modalidade).map(([m, o]) => [m, sv(o)]).sort((a, b) => b[1] - a[1]); const inc = sv(Object.fromEntries(as.map((a) => [a, Q.ano[a].inconsistente]))), semU = sv(Object.fromEntries(as.map((a) => [a, Q.ano[a].sem_unidade]))) + (Q.unidade["Não informada|—"] ? 0 : 0);
@@ -1062,7 +1073,7 @@
     if (sub === "fornecedores") {
       const t = sum(Object.fromEntries(as.map((a) => [a, anoV[a]]))); const [f0] = Q.forn;
       const L = [{q: "Maiores fornecedores", a: `<b>${esc(titulo(f0[0]))}</b>: ${bi(sum(f0[1]))} (${n(sum(f0[1]) / t * 100, 0)}% do valor).`, e: `${Q.n_fornecedores} fornecedores no total. Os 5 maiores somam ${n(Q.forn.slice(0, 5).reduce((s2, f) => s2 + sum(f[1]), 0) / t * 100, 0)}%.`}];
-      return leitura(L, {f: "aquis"}) + cardWrap(`<div class="kind"><span>20 MAIORES FORNECEDORES - ${as[0]}–${as[as.length - 1]}</span></div><div class="bh-largo">${barrasH(Q.forn.slice(0, 20).map((f) => [titulo(f[0]), sum(f[1]), f[2] ? "laboratório oficial" : ""]), bi)}</div>`) + cardWrap(`<div class="kind"><span>POR ANO</span></div>${tabela(["Fornecedor", ...as.map(lb), "Total"], Q.forn.slice(0, 40).map((f) => [esc(titulo(f[0])) + (f[2] ? ' <span class="badge b-ok">lab. oficial</span>' : ""), ...as.map((a) => (f[1][a] ? bi(f[1][a]) : "—")), bi(sum(f[1]))]), as.map((_, k) => k + 1).concat([as.length + 1]))}`) + fonte;
+      return leitura(L, {f: "aquis"}) + cardWrap(`<div class="kind"><span>20 MAIORES FORNECEDORES - ${as[0]}–${as[as.length - 1]}</span></div><div class="bh-largo">${barrasH(Q.forn.slice(0, 20).map((f) => [titulo(f[0]), sum(f[1]), f[2] ? "laboratório oficial" : ""]), bi)}</div>`) + cardWrap(`<div class="kind"><span>40 FORNECEDORES COM MAIOR VALOR CONTRATADO, POR ANO DE ASSINATURA - ${as[0]}–${as[as.length - 1]} (${as[as.length - 1]} PARCIAL)</span><span class="d">${fonteTxt("aquis")}</span></div>${tabela(["Fornecedor", ...as.map(lb), "Total"], Q.forn.slice(0, 40).map((f) => [esc(titulo(f[0])) + (f[2] ? ' <span class="badge b-ok">lab. oficial</span>' : ""), ...as.map((a) => (f[1][a] ? bi(f[1][a]) : "—")), bi(sum(f[1]))]), as.map((_, k) => k + 1).concat([as.length + 1]))}`) + fonte;
     }
     if (sub === "labof") {
       const lab = Object.fromEntries(as.map((a) => [a, Q.ano[a].labof])), pdp = Object.fromEntries(as.map((a) => [a, Q.ano[a].pdp])); const pl = Object.entries(Q.pdp).map(([k2, o]) => [k2, Object.values(o).reduce((s2, x) => s2 + x[0], 0)]).sort((a, b) => b[1] - a[1]);
