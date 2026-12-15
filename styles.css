@@ -226,7 +226,7 @@ a{color:#1351b4}
 .barra .col{position:relative}
 .barra .col i{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
 .barra .col{align-self:stretch;width:100%}
-.tbl td:first-child a{white-space:nowrap}
+.tbl td:first-child a{white-space:normal}
 /* barras mais finas e leves */
 .barras{gap:18px}
 .barra .col i{max-width:38px;border-radius:7px 7px 2px 2px}
@@ -893,3 +893,9 @@ body>header,body>footer{flex-shrink:0}
  .doc .tbl tr{break-inside:avoid}
  .tab-cols:not(.longa),.doc-resumo,.doc .rel-curto{break-inside:avoid;page-break-inside:avoid}
 }
+.vazio-cat{text-align:center;padding:18px 8px}.vazio-cat p{margin:6px 0}
+/* tabelas cabem na tela: título longo de coluna numérica e nome de medicamento quebram linha */
+.tbl th.n{white-space:normal}
+.tbl th.n .tbl-ord{white-space:normal;text-align:right}
+.tbl td:first-child{min-width:110px}
+.doc-resumo .tbl td:first-child,.doc .tab-cols td:first-child{min-width:0}

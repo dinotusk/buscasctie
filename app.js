@@ -151,16 +151,25 @@
         <div class="mapa-dica" hidden></div><figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Sem farmácia</span><span>${legenda[0]}</span><i></i><span>${legenda[1]}</span></div><small>${legenda[2]} Toque no município para ver os números.${semCont.length ? ` Sem contorno no mapa: ${semCont.map((x) => esc(x.nome)).join(", ")}.` : ""}</small></figcaption></figure><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["Município", "Farmácias participantes", "Por 100 mil hab."], ms.slice().sort((a, b) => b.farm - a.farm || a.nome.localeCompare(b.nome)).map((x) => [esc(x.nome), n(x.farm), x.pop ? n(taxa(x), 1) : "—"]), [1, 2])}</details>`;
     });
   }
+  // farmácias participantes por RA (lista de 30/11/2026), quando a lista do DF já foi carregada
+  const partRA = () => {
+    const L = window.FARM && window.FARM.DF && window.FARM.DF["5300108"]; if (!L) return null; const c = {}; L.forEach((f) => (c[f[3]] = (c[f[3]] || 0) + 1)); return c;
+  };
+  const linkRA = (ra, pc) => (pc ? `Ver as ${n(pc[ra] || 0)} farmácias participantes desta RA (lista de 30/11/2026)` : "Ver as farmácias participantes desta RA (lista de 30/11/2026)");
+  // tabela das RAs: mesmos números do mapa, as participantes da lista e o link que o balão do mapa oferece (acessível por teclado)
+  function tabelaRAs() {
+          const pc = partRA(); return `${tabela(["Região Administrativa", "Em funcionamento (13/11)", ...(pc ? ["Participantes (30/11)"] : []), "Mapa"], Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [esc(titulo(r)), n(v), ...(pc ? [n(pc[r] || 0)] : []), `<a href="#/municipio/5300108/ra/${encodeURIComponent(r)}">Abrir<span class="sr-only"> as farmácias participantes de ${esc(titulo(r))}</span></a>`]), pc ? [1, 2] : [1])}<p class="e">Em funcionamento: cadastro de 13/11/2026. Participantes: lista oficial de 30/11/2026. As duas bases podem diferir; o link abre as participantes.</p>`;
+          }
   function mapaDF(el) {
     el.innerHTML = '<p class="e">Carregando mapa das Regiões Administrativas…</p>';
     carregaMapaMun("DF_RA", (erro) => {
       const g = window.MUNMAP && window.MUNMAP.DF_RA; if (erro || !g) {
         el.innerHTML = '<p class="e">Mapa indisponível.</p>'; return;
       }
-      const mx = Math.max(...Object.values(B.df_ras));
+      const mx = Math.max(...Object.values(B.df_ras)); const pc = partRA();
       const paths = Object.entries(g.p).map(([ra, d]) => {
         const q = B.df_ras[ra] || 0;
-        return `<path d="${d}" fill="${q ? cor(Math.log(q) / Math.log(mx)) : "url(#sem-dado)"}" data-t="${esc(titulo(ra))}" data-v="${q ? `${n(q)} farmácia${q > 1 ? "s em funcionamento" : " em funcionamento"} (cadastro de 13/11/2026)` : "Sem farmácia em funcionamento identificada"}" data-href="#/municipio/5300108/ra/${encodeURIComponent(ra)}" data-lk="Ver as farmácias desta RA no mapa"></path>`;
+        return `<path d="${d}" fill="${q ? cor(Math.log(q) / Math.log(mx)) : "url(#sem-dado)"}" data-t="${esc(titulo(ra))}" data-v="${q ? `${n(q)} farmácia${q > 1 ? "s em funcionamento" : " em funcionamento"} (cadastro de 13/11/2026)` : "Sem farmácia em funcionamento identificada"}" data-href="#/municipio/5300108/ra/${encodeURIComponent(ra)}" data-lk="${esc(linkRA(ra, pc))}"></path>`;
       }).join("");
       el.innerHTML = `<figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Regiões Administrativas do DF por farmácias ativas">${paths}</svg>
         <div class="mapa-dica" hidden></div><figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Nenhuma</span><span>1</span><i></i><span>${n(mx)}</span></div><small>Farmácias do Farmácia Popular em funcionamento no cadastro de 13/11/2026, por Região Administrativa (escala logarítmica). Toque na RA para ver o número e abrir as farmácias dela no mapa de Brasília. Limites: Geoportal do DF.</small></figcaption></figure>`;
@@ -256,7 +265,11 @@
     const rec = pts.reduce((a, b) => (b[1] > a[1] ? b : a));
     return `<div class="serie-topo"><div><div class="big">${mi(ult[1], 2)}</div><p class="e">pessoas atendidas em ${mesTxt(ult[0])}${rec === ult ? ` - <b>maior valor mensal desde ${mesTxt(pts[0][0])}</b>` : ""}</p></div>
       ${ant ? `<div class="var ${ult[1] >= ant[1] ? "up" : "down"}"><b>${sinal(pct(ult[1], ant[1]), 1)}</b><span>vs ${mesTxt(ant[0])}</span></div>` : ""}</div>
-      ${linha(pts, opts)}<p class="e">Pessoas distintas atendidas em cada mês, de ${mesTxt(pts[0][0])} a ${mesTxt(ult[0])}. A mesma pessoa pode ser atendida em vários meses. Toque ou passe o mouse na linha para ver cada mês.</p>`;
+      ${linha(pts, opts)}<p class="e">Pessoas distintas atendidas em cada mês, de ${mesTxt(pts[0][0])} a ${mesTxt(ult[0])}. A mesma pessoa pode ser atendida em vários meses. Toque ou passe o mouse na linha para ver cada mês, ou abra a tabela.</p>
+      <details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["Mês", "Pessoas atendidas", "Variação sobre o mês anterior", "Variação sobre o mesmo mês do ano anterior"], pts.slice().reverse().map((p) => {
+        const k = pts.indexOf(p); const a1 = pts.find((q) => q[0] === `${+p[0].slice(0, 4) - 1}${p[0].slice(4)}`);
+        return [mesTxt(p[0]), n(p[1]), k ? sinal(pct(p[1], pts[k - 1][1]), 1) : "—", a1 ? sinal(pct(p[1], a1[1]), 1) : "—"];
+      }), [1, 2, 3])}</details>`;
   }
   // Mesmo mês em cada ano da série (comparação sem somar meses)
   function mesmoMes(pts) {
@@ -299,9 +312,16 @@
       g.querySelector(".linha-dica").hidden = true; g.querySelectorAll(".guia,.ponto").forEach((e) => e.setAttribute("visibility", "hidden"));
     }
   }, true);
-  const badgeSit = {"com_dados": '<span class="badge b-ok">Com dados</span>', parcial: '<span class="badge b-ok">Com dados</span>', "sem_dados": '<span class="badge b-no">Sem dados disponíveis</span>'};
+  // atalho "Ir para o conteúdo": não troca o endereço (o roteador leria #conteudo como página); só leva o foco ao conteúdo
+  document.addEventListener("click", (ev) => {
+    const a = ev.target.closest(".skip-link"); if (!a) return; ev.preventDefault();
+    const m = document.getElementById("conteudo"); m.focus({preventScroll: true});
+    const h = document.querySelector(".br-header, header"); const y = m.getBoundingClientRect().top + window.scrollY - (h ? h.offsetHeight : 0) - 8;
+    window.scrollTo(0, Math.max(0, y));
+  });
+  const badgeSit = {"com_dados": '<span class="badge b-ok">Com dados</span>', parcial: '<span class="badge b-p">Parcial</span>', "sem_dados": '<span class="badge b-no">Sem dados disponíveis</span>'};
   // status central: disponibilidade dos dados no Painel (meta.disp)
-  const DISP = {completo: ["b-ok", "Com dados"], parcial: ["b-ok", "Com dados"], "sem_dados": ["b-no", "Sem dados disponíveis"]};
+  const DISP = {completo: ["b-ok", "Com dados"], parcial: ["b-p", "Parcial"], "sem_dados": ["b-no", "Sem dados disponíveis"]};
   const divergencia = '<span class="badge b-p" title="A origem traz mais de uma linha para o mesmo estado e ano">Divergência na origem</span>';
   const dispTxt = (i) => DISP[i.meta.disp][1];
   const stDisp = (i) => `<span class="badge ${DISP[i.meta.disp][0]}">${DISP[i.meta.disp][1]}</span>`;
@@ -364,6 +384,7 @@
   // Número em formato brasileiro ("1.234,5", "12%", "3,4 mi"); null quando a célula não é número
   function numeroCelula(txt) {
     const t = txt.replace(/\s+/g, " ").trim();
+    if (/^[A-Za-zÀ-ú]+-\d+$/.test(t)) return null; // códigos como SCTIE-118: o hífen não é sinal de menos
     const m = /^[^\d-]*(-?[\d.]+(?:,\d+)?)\s*(mil|mi|bi)?\b/i.exec(t);
     if (!m || !/\d/.test(m[1])) return null;
     const mult = {bi: 1e9, mi: 1e6, mil: 1e3}[(m[2] || "").toLowerCase()] || 1;
@@ -430,7 +451,13 @@
       ancora.insertAdjacentHTML("afterend", `<p class="fonte-graf"><b>Fonte:</b> ${extra.innerHTML} - <a href="#/fontes" class="lk-fontes">fontes e cuidados</a></p>`);
     }
     const bt = barra.querySelector(".tbl-acao");
-    if (bt) bt.onclick = () => baixarCSV(nome, [[...t.tHead.rows[0].cells].map((c) => c.textContent.trim()), ...[...t.tBodies[0].rows].map((tr) => [...tr.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim()))]);
+    const fonteTxt0 = extra ? extra.textContent.replace(/\s+/g, " ").trim() : "";
+    if (bt) bt.onclick = () => {
+      const w = t.closest(".tabela-wrap") || t; const notas = []; let q = w.nextElementSibling; while (q && q.matches("p.e")) {
+        notas.push(q.textContent.replace(/\s+/g, " ").trim()); q = q.nextElementSibling;
+      }
+      baixarCSV(nome, [[...t.tHead.rows[0].cells].map((c) => c.textContent.replace(/\s+/g, " ").trim()), ...[...t.tBodies[0].rows].map((tr) => [...tr.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())), [], ...notas.map((x) => ["Nota", x]), ...(fonteTxt0 ? [["Fonte", fonteTxt0]] : []), ["Versão do painel", B.gerado_em]]);
+    };
   }
   function ajustaTabelas(raiz) {
     raiz.querySelectorAll("table.tbl:not([data-ds])").forEach((t, i) => {
@@ -957,17 +984,26 @@
     if (document.getElementById("lista-pcdt-box")) listaPcdt(document.getElementById("lista-pcdt-box"));
     if (document.getElementById("lista-aq")) listaAq(document.getElementById("lista-aq"));
   }
+  // CSV de tabela filtrável: um botão baixa o que está na tela; quando há filtro, outro baixa a lista inteira
+  const btnCSV = (id) => `<button type="button" class="b2" id="${id}">Baixar CSV</button><button type="button" class="b2" id="${id}-todos" hidden>Baixar todos</button>`;
+  function ligaCSV(id, todos, filtrados, arq, linhas, cab) {
+    const b1 = document.getElementById(id), b2 = document.getElementById(`${id}-todos`); const filtrou = filtrados.length !== todos.length;
+    b1.textContent = filtrou ? `Baixar ${n(filtrados.length)} ${filtrados.length === 1 ? "resultado" : "resultados"} (CSV)` : `Baixar todos os ${n(todos.length)} (CSV)`;
+    b2.hidden = !filtrou; b2.textContent = `Baixar todos os ${n(todos.length)}`;
+    b1.onclick = () => baixarCSV(filtrou ? arq.replace(".csv", "_filtrado.csv") : arq, [cab, ...filtrados.map(linhas)]);
+    b2.onclick = () => baixarCSV(arq, [cab, ...todos.map(linhas)]);
+  }
   function listaMeds(el) {
     const v = (m, a) => m.serie[a] || 0; const grupos = [...new Set(B.medicamentos.map((m) => m.grupo))].sort();
     el.innerHTML = `<div class="filtro-mun"><input type="search" id="f-med" placeholder="Filtrar medicamento (ex.: insulina, adalimumabe)" aria-label="Filtrar medicamento">
-      <select id="f-grupo" aria-label="Grupo"><option value="">Todos os grupos</option>${grupos.map((g) => `<option>${esc(g)}</option>`).join("")}</select><button type="button" class="b2" id="csv-med">Baixar CSV</button></div><div id="tab-meds"></div>`;
+      <select id="f-grupo" aria-label="Grupo"><option value="">Todos os grupos</option>${grupos.map((g) => `<option>${esc(g)}</option>`).join("")}</select>${btnCSV("csv-med")}</div><div id="tab-meds"></div>`;
     const desenha = () => {
       const f = norm(document.getElementById("f-med").value), g = document.getElementById("f-grupo").value;
       const l = B.medicamentos.filter((m) => (!f || norm(m.nome).includes(f)) && (!g || m.grupo === g));
+      ligaCSV("csv-med", B.medicamentos, l, "medicamentos_ceaf.csv", (m) => [m.codigo, m.nome, m.grupo, v(m, "2023"), v(m, "2024"), v(m, "2025"), v(m, "2026")], ["Código", "Medicamento", "Grupo", "Usuários 2023", "Usuários 2024", "Usuários 2025", `Usuários 2026 (${PER_CEAF}, parcial)`]);
       document.getElementById("tab-meds").innerHTML = `${tabela(["Medicamento", "Grupo", "2023", "2024", "2025", "2026*", "Variação 2023–2025"], l.map((m) => [`<a href="#/medicamento/${m.codigo}">${esc(m.nome)}</a>`, esc(m.grupo), n(v(m, "2023")), n(v(m, "2024")), n(v(m, "2025")), n(v(m, "2026")), v(m, "2023") ? sinal(pct(v(m, "2025"), v(m, "2023")), 0) : "novo"]), [2, 3, 4, 5, 6])}<p class="e">${l.length} de ${B.medicamentos.length} medicamentos - 2026 parcial.</p>`;
     };
     document.getElementById("f-med").oninput = desenha; document.getElementById("f-grupo").onchange = desenha; desenha();
-    document.getElementById("csv-med").onclick = () => baixarCSV("medicamentos_ceaf.csv", [["Código", "Medicamento", "Grupo", "2023", "2024", "2025", "2026"], ...B.medicamentos.map((m) => [m.codigo, m.nome, m.grupo, v(m, "2023"), v(m, "2024"), v(m, "2025"), v(m, "2026")])]);
   }
   function pgListaMeds() {
     filtros(null, ""); main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Medicamentos</div><div class="sec-kicker">CEAF - MEDICAMENTOS</div><h1 class="titulo-pagina">${B.medicamentos.length} medicamentos com dados</h1>${cardWrap(`<div id="lista-meds"></div>`)}`; listaMeds(document.getElementById("lista-meds"));
@@ -1027,13 +1063,13 @@
   }
   function listaAq(el) {
     const Q = B.aquisicoes, as = Q.anos;
-    el.innerHTML = `<div class="filtro-mun"><input type="search" id="f-aq" placeholder="Filtrar medicamento comprado" aria-label="Filtrar"><button type="button" class="b2" id="csv-aq">Baixar CSV</button></div><div id="tab-aq"></div>`;
+    el.innerHTML = `<div class="filtro-mun"><input type="search" id="f-aq" placeholder="Filtrar medicamento comprado" aria-label="Filtrar">${btnCSV("csv-aq")}</div><div id="tab-aq"></div>`;
     const desenha = () => {
       const f = norm(document.getElementById("f-aq").value); const l = Q.meds.filter((m) => !f || norm(m[0]).includes(f));
+      ligaCSV("csv-aq", Q.meds, l, "aquisicoes_medicamentos.csv", (m) => [m[0], m[3].join(", "), ...as.map((a) => m[1][a] || 0), m[2], m[4], m[5]], ["Medicamento", "Unidades", ...as.map((a) => (a === "2026" ? "2026 (parcial)" : a)), "Quantidade total", "Lab. oficial", "PDP"]);
       document.getElementById("tab-aq").innerHTML = `${tabela(["Medicamento", "Unidade", ...as.map((a) => (a === "2026" ? "2026*" : a)), "Total"], l.slice(0, 300).map((m) => [`<a class="quebra" href="${hrefCompra(m[0])}">${esc(m[0])}</a>` + (m[5] ? ' <span class="badge b-p">PDP</span>' : ""), m[3].join(", "), ...as.map((a) => (m[1][a] ? compacto(m[1][a]) : "—")), `R$ ${compacto(sum(m[1]))}`]), as.map((_, k) => k + 2).concat([as.length + 2]))}<p class="e">${l.length} medicamentos${l.length > 300 ? " (mostrando 300; refine o filtro)" : ""}. Valores em R$.</p>`;
     };
     document.getElementById("f-aq").oninput = desenha; desenha();
-    document.getElementById("csv-aq").onclick = () => baixarCSV("aquisicoes_medicamentos.csv", [["Medicamento", "Unidades", ...as, "Quantidade total", "Lab. oficial", "PDP"], ...Q.meds.map((m) => [m[0], m[3].join(", "), ...as.map((a) => m[1][a] || 0), m[2], m[4], m[5]])]);
   }
   const hrefCompra = (nome) => `#/compra/${encodeURIComponent(nome)}`;
   function pgCompra(nome) {
@@ -1401,7 +1437,7 @@
       const rot = x.p ? fmt(x.p.v) : fmt(x.v); const yr = x.p ? Y(x.p.hi) - 5 : Y(x.v) - 5;
       return `${s2}<text x="${cx}" y="${yr}" class="eixo" style="font-weight:700;fill:${x.p ? "#7a5600" : "#071d41"}">${rot}</text><text x="${cx}" y="${H - 20}" class="eixo">${x.a}</text><text x="${cx}" y="${H - 7}" class="eixo" style="font-size:9.5px">${x.tipo === "par" ? "parcial" : x.tipo === "prev" ? "previsão" : ""}</text>`;
     }).join("");
-    const tab = `<table class="sr-only"><caption>Valores registrados e previstos</caption>${lista.map((x) => `<tr><th scope="row">${x.a}</th><td>${nulo(x.v) ? "" : `registrado${x.tipo === "par" ? " (parcial)" : ""}: ${n(x.v)}`}${x.p ? ` previsão: ${n(x.p.v)}, faixa de ${n(x.p.lo)} a ${n(x.p.hi)}` : ""}</td></tr>`).join("")}</table>`;
+    const tab = `<table class="sr-only"><caption>Valores registrados e previstos</caption>${lista.map((x) => `<tr><th scope="row">${x.a}</th><td>${nulo(x.v) ? "" : `registrado${x.tipo === "par" ? " (parcial)" : ""}: ${fmt(x.v)}`}${x.p ? `${nulo(x.v) ? "" : "; "}previsão: ${fmt(x.p.v)}, faixa de ${fmt(x.p.lo)} a ${fmt(x.p.hi)}` : ""}</td></tr>`).join("")}</table>`;
     const dicas = lista.map((x) => ({t: `${x.a}${x.tipo === "par" ? " (parcial)" : x.tipo === "prev" ? " (previsão)" : ""}`, l: [...(nulo(x.v) ? [] : [[x.tipo === "par" ? "Registrado até agora" : "Registrado", fmt(x.v), x.tipo === "par" ? "#7fa3dd" : "#1351b4"]]), ...(x.p ? [["Previsão do ano", fmt(x.p.v), "#c2850c"], ["Faixa 80%", `${fmt(x.p.lo)} a ${fmt(x.p.hi)}`, "#e0b860"]] : [])]}));
     return {T, html: `${tab}<div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, lista.length, "col", dicas)}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${cols}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div></div>`};
   }
@@ -1438,6 +1474,9 @@
     const CORES = {hw: ["#c2850c", "6 4"], ml: ["#168821", "2 3"], sn: ["#8a8a8a", "8 3 2 3"]};
     // tendências anuais de todos os indicadores com pelo menos 3 anos completos
     const TEND = [];
+    // quando a série do Painel não mede exatamente o indicador oficial, a projeção usa o nome do que é medido
+    const SERIE_REAL = {"SCTIE-118": ["Participação de itens marcados como PDP (todas as fases) nas compras do MS", "A série soma todos os itens marcados como PDP. O indicador oficial pede só produtos em fase III; essa projeção fica suspensa até o DECIS validar a lista de produtos em fase III."]};
+    const nomeT = (i) => (SERIE_REAL[i.id] ? SERIE_REAL[i.id][0] : i.nome);
     B.indicadores.forEach((i) => {
       let r = null;
       try {
@@ -1459,9 +1498,9 @@
     const deps = [...new Set(TEND.map((x) => x.i.dep))];
     const seloConf = (c) => `<span class="badge ${c === "média" ? "b-p" : "b-no"}">confiança ${c}</span>`;
     const cardT = (x) => cardWrap(`<div class="kind"><span>${esc(x.i.id)} - ${esc(x.r.fonte ? fonteCurta(x.r.fonte) : x.i.dep)}</span>${seloConf(x.conf)}</div>
-        <h3 class="tit-ind"><a href="#/indicador/${esc(x.i.id)}">${esc(x.i.nome)}</a></h3>${x.g.html}
+        <h3 class="tit-ind"><a href="#/indicador/${esc(x.i.id)}">${esc(nomeT(x.i))}</a></h3>${SERIE_REAL[x.i.id] ? `<p class="e aviso-serie"><b>Atenção:</b> ${esc(SERIE_REAL[x.i.id][1])}</p>` : ""}${x.g.html}
         <p class="e">Previsão para 2027: <b>${x.fmt(x.p27.v)}</b> (faixa de ${x.fmt(x.p27.lo)} a ${x.fmt(x.p27.hi)}). Calculada com ${x.g.T.nn} anos completos${x.par ? "; o ano parcial não entra na conta" : ""}.</p>${x.r.fonte ? rodape(x.r.fonte) : ""}`);
-    const resumoT = tabela(["Indicador", "Último ano completo", "Previsão 2027", "Faixa provável 80%", "Tendência", "Confiança"], TEND.map((x) => [`<a href="#/indicador/${esc(x.i.id)}">${esc(x.i.id)}</a> ${esc(x.i.nome)}`, `${x.fmt(x.ultC[1])} <small>(${esc(String(x.ultC[0]))})</small>`, `<b>${x.fmt(x.p27.v)}</b>`, `${x.fmt(x.p27.lo)} a ${x.fmt(x.p27.hi)}`, x.dir, seloConf(x.conf)]), [1, 2, 3]);
+    const resumoT = tabela(["Indicador", "Último ano completo", "Previsão 2027", "Faixa provável 80%", "Tendência", "Confiança"], TEND.map((x) => [`<a href="#/indicador/${esc(x.i.id)}">${esc(x.i.id)}</a> ${esc(nomeT(x.i))}`, `${x.fmt(x.ultC[1])} <small>(${esc(String(x.ultC[0]))})</small>`, `<b>${x.fmt(x.p27.v)}</b>`, `${x.fmt(x.p27.lo)} a ${x.fmt(x.p27.hi)}`, x.dir, seloConf(x.conf)]), [1, 2, 3]);
     const decitCard = (o) => {
       const sr = ["2024", "2025", "2026", "2027"];
       return cardWrap(`<div class="kind"><span>DECIT ${o.kk} - META E REALIZADO</span><span class="d">${fonteTxt("siplam")}</span></div><p class="e" style="margin-top:0">${esc(o.nome)}</p>
@@ -1532,7 +1571,7 @@ ${comoLer}${sumario}
   // ---------- Brasil: a mesma leitura da página do estado, para o país inteiro ----------
   const NOME_CURTO = {pfpb: "Farmácia Popular", ceaf: "CEAF", farm: "Farmácias", mun: "Municípios", abs: "Absorventes"};
   const fmtMet = (k, v) => (k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d));
-  const unidCurta = (k) => (k === "mun" ? "dos municípios" : METRICAS[k].unid.split(" - ")[0]);
+  const unidCurta = (k) => (k === "mun" ? "% dos municípios" : METRICAS[k].unid.split(" - ")[0]);
   function blocoMapaBR(k = "pfpb") {
     return `<div class="seg" data-seg="mapabr">${Object.keys(NOME_CURTO).map((x) => `<button type="button" class="${x === k ? "on" : ""}" data-k="${x}">${NOME_CURTO[x]}</button>`).join("")}</div>
       ${mapa(valores(k), (v) => `${fmtMet(k, v)} ${unidCurta(k)}`, null, METRICAS[k].nome, DET[k], brDe(k))}<p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
@@ -1574,7 +1613,7 @@ ${comoLer}${sumario}
           <div class="sec-kicker" style="margin-top:12px">ESTADOS COM MAIS FARMÁCIAS</div>${barrasH(UFS.slice().sort((a, b) => B.uf[b].farmacias - B.uf[a].farmacias).slice(0, 8).map((u) => [B.uf[u].nome, B.uf[u].farmacias, `${n(B.uf[u].farmacias / farmBR * 100, 1)}% do país`, `#/uf/${u}`]))}`)}
         ${cardWrap(`<div class="kind"><span>MAPA POR ESTADO</span></div><div class="seg-box">${blocoMapaBR()}</div>`)}
         ${cardWrap(`<div class="kind"><span>POR REGIÃO</span><span class="d">${fonteTxt("lista")} - ${fonteTxt("boletim")}</span></div>${tabela(["Região", "Farmácias por 100 mil hab.", "Municípios com farmácia", "Pessoas no Farmácia Popular por 100 hab. (2025)"], Object.keys(reg).sort((a, b) => reg[b].farm / reg[b].pop - reg[a].farm / reg[a].pop).map((r) => [esc(r), n(reg[r].farm / reg[r].pop * 1e5, 1), `${n(reg[r].munF / reg[r].mun * 100, 0)}%`, n(reg[r].pf / reg[r].pop * 100, 1)]), [1, 2, 3])}<p class="e">Soma dos estados de cada região, com a população do IBGE 2026.</p>`, "span2")}
-        ${cardWrap(`<div class="kind"><span>TODOS OS ESTADOS</span><span class="d">mesmos indicadores da página de cada estado</span></div>${tabela(["Estado", "Região", ...ks.map((k) => NOME_CURTO[k])], UFS.slice().sort((a, b) => B.uf[a].nome.localeCompare(B.uf[b].nome)).map((u) => [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, esc(B.uf[u].regiao), ...ks.map((k) => (nulo(valores(k)[u]) ? "Sem dado" : fmtMet(k, valores(k)[u])))]), ks.map((_, i) => i + 2))}<p class="e">${ks.map((k) => `${NOME_CURTO[k]}: ${esc(unidCurta(k))}`).join(" - ")}.</p>`, "span2")}
+        ${cardWrap(`<div class="kind"><span>TODOS OS ESTADOS</span><span class="d">mesmos indicadores da página de cada estado</span></div>${tabela(["Estado", "Região", ...ks.map((k) => `${NOME_CURTO[k]} <small>(${esc(unidCurta(k))})</small>`)], UFS.slice().sort((a, b) => B.uf[a].nome.localeCompare(B.uf[b].nome)).map((u) => [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, esc(B.uf[u].regiao), ...ks.map((k) => (nulo(valores(k)[u]) ? "Sem dado" : fmtMet(k, valores(k)[u])))]), ks.map((_, i) => i + 2))}<p class="e">${ks.map((k) => `${NOME_CURTO[k]}: ${esc(unidCurta(k))}`).join(" - ")}.</p>`, "span2")}
         ${pc.length ? cardWrap(`<div class="kind"><span>PCDTs COM MAIS USUÁRIOS - 2025</span><span class="d">${fonteTxt("pcdt")}</span></div><div class="bh-largo">${barrasH(pc.slice(0, 10).map((o) => [o.x.t, o.q, "", `#/pcdt/${o.x.id}`]))}</div>`) : ""}
         ${md.length ? cardWrap(`<div class="kind"><span>MEDICAMENTOS DO CEAF COM MAIS USUÁRIOS - 2025</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="bh-largo">${barrasH(md.slice(0, 10).map((m) => [titulo(m.nome), m.serie["2025"], esc(m.grupo), `#/medicamento/${m.codigo}`]))}</div>`) : ""}
         ${czT ? cardWrap(`<div class="kind"><span>CESAF - TRATAMENTOS EQUIVALENTES - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(cz.slice(0, 10).map(([p2, v]) => [titulo(p2), v.tratamentos, `${n(v.tratamentos / czT * 100, 1)}% do total - ${n(v.unidades)} unidades`, `#/cesaf/${encodeURIComponent(p2)}`]), (v) => n(v, 0))}`) : ""}
@@ -1616,7 +1655,7 @@ ${comoLer}${sumario}
     }
     const conflito = Object.values(cs).some((c) => c.conflito);
     const ceafSerie = ["2023", "2024", "2025", "2026"].map((a) => [a === "2026" ? "2026*" : a, cs[a] ? cs[a].total : null]);
-    const dfBloco = u === "DF" ? cardWrap(`<div class="kind"><span>DF - FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA</span><span class="d">${fonteTxt("cadastro")}</span></div>${tabela(["Região Administrativa", "Farmácias em funcionamento (cadastro)"], Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [esc(r), n(v)]), [1])}<p class="e">Ponte Alta e 26 de Setembro: nenhum endereço identificado; limites a conferir.</p>`) : "";
+    const dfBloco = u === "DF" ? cardWrap(`<div class="kind"><span>DF - FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA</span><span class="d">${fonteTxt("cadastro")}</span></div>${tabelaRAs()}<p class="e">Ponte Alta e 26 de Setembro: nenhum endereço identificado; limites a conferir.</p>`) : "";
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Lugar</div><div class="sec-kicker">UNIDADE DA FEDERAÇÃO - ${esc(U.regiao.toUpperCase())}</div><h1 class="titulo-pagina">${nome}</h1>
       <p class="sub">${n(U.pop)} habitantes (IBGE 2026) - ${U.mun_total} municípios. Taxas com numerador de 2025 usam esta população de 2026 como referência; a UF registrada pode representar local de atendimento, a confirmar com o DAF.</p>
       <div class="acts" style="margin-bottom:14px">${btnRel("uf", u, `Lugar - ${U.nome}`)}<a class="b2" href="#/relatorio?uf=${u}">Relatório deste estado</a></div>
@@ -1774,7 +1813,13 @@ ${comoLer}${sumario}
       main.innerHTML = topo + leitura([...leituraDoPainel(i), ...leituraInd(i, null)].slice(0, 6), {f: null}) + cardWrap(`<div class="kind"><span>SITUAÇÃO NO PAINEL</span></div><p class="e">${esc(i.meta.falta || i.obs || "Sem observação.")}</p><p class="e">Para incluir, o departamento precisa enviar valor, unidade, período e fonte.</p>`) + fichaTecnica(i, null); return;
     }
     main.innerHTML = `${topo + leitura([...leituraDoPainel(i), ...leituraInd(i, x).filter((q) => !(leituraDoPainel(i).length && /^(Evolução|Evolução do uso|Meta de 2026)$/.test(q.q)))].slice(0, 6), {f: x.fonte || null, ref: x.ref})}<section class="grid2">
-      ${!nulo(x.valor) ? cardWrap(`<div id="trecho-anual" class="trecho-alvo"></div><div class="kind"><span>VALOR MAIS RECENTE</span></div><div class="big">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><p class="e"><b>Referência:</b> ${esc(x.ref)} - <b>Fonte:</b> ${fonteTxt(x.fonte)}</p>${x.nota ? `<p class="e">${esc(x.nota)}</p>` : ""}${x.serie ? barras(x.serie) : ""}`) : ""}
+      ${!nulo(x.valor) ? cardWrap(`<div id="trecho-anual" class="trecho-alvo"></div>${(() => {
+        // ano em curso parcial: ele fica em destaque (é o que a página inicial mostra) e o último ano completo vem logo abaixo
+        const dd = x.unid === "%" ? 2 : 0; const par = (x.serie || []).find((p2) => String(p2[0]).includes("*") && !nulo(p2[1]));
+        if (!par) return `<div class="kind"><span>VALOR MAIS RECENTE</span></div><div class="big">${n(x.valor, dd)}${x.unid || ""}</div><p class="e"><b>Referência:</b> ${esc(x.ref)} - <b>Fonte:</b> ${fonteTxt(x.fonte)}</p>`;
+        const ano = String(par[0]).replace("*", "");
+        return `<div class="kind"><span>${ano} ATÉ O CORTE MAIS RECENTE (PARCIAL)</span></div><div class="big">${n(par[1], dd)}${x.unid || ""}</div><p class="e"><b>Período:</b> ${esc(i.meta.periodo || `${ano} parcial`)}</p><p class="e ult-completo"><b>Último ano completo</b> (${esc(String(x.ref).replace(/\D*$/, ""))}): <b>${n(x.valor, dd)}${x.unid || ""}</b> - <b>Fonte:</b> ${fonteTxt(x.fonte)}</p>`;
+      })()}${x.nota ? `<p class="e">${esc(x.nota)}</p>` : ""}${x.serie ? barras(x.serie) : ""}`) : ""}
       ${x.mapa ? cardWrap(`<div class="kind"><span>POR UF - ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span><span class="d">${fonteTxt(METRICAS[x.mapa[0]].fonte)} - ${fonteTxt("ibge")}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]], brDe(x.mapa[0]))}`) : ""}
       ${x.tabela ? cardWrap(`<div class="kind"><span>DETALHAMENTO</span><span class="d">${fonteTxt(x.fonte)}</span></div>${x.tabela}`, "span2") : ""}
       ${x.extra || ""}</section>${fichaTecnica(i, x)}`;
@@ -1816,7 +1861,7 @@ ${comoLer}${sumario}
       const q = ((m.uf || {})[u] || {})["2025"]; if (!nulo(q)) tx[u] = q / pop(u) * 1e5;
     });
     const ox = Object.keys(tx).sort((a, b) => tx[b] - tx[a]);
-    if (ox.length > 1) it.push({q: "Usuários por 100 habitantes: maior e menor UF", a: `Mais em <b>${esc(B.uf[ox[0]].nome)}</b>, menos em <b>${esc(B.uf[ox[ox.length - 1]].nome)}</b>.`, e: `${n(tx[ox[0]], 1)} contra ${n(tx[ox[ox.length - 1]], 1)} usuários por 100 mil habitantes em 2025.${ox.length < 27 ? ` ${pl(27 - ox.length, "UF sem registro", "UFs sem registro")}.` : ""}`});
+    if (ox.length > 1) it.push({q: "Usuários por 100 mil habitantes: maior e menor UF", a: `Mais em <b>${esc(B.uf[ox[0]].nome)}</b>, menos em <b>${esc(B.uf[ox[ox.length - 1]].nome)}</b>.`, e: `${n(tx[ox[0]], 1)} contra ${n(tx[ox[ox.length - 1]], 1)} usuários por 100 mil habitantes em 2025.${ox.length < 27 ? ` ${pl(27 - ox.length, "UF sem registro", "UFs sem registro")}.` : ""}`});
     const pcs = Object.entries(m.pcdt || {}).map(([nm, sr]) => ({x: PCDT.find((y) => y.nome === nm), v: sr["2025"] || 0, sr})).filter((o) => o.x).sort((a, b) => b.v - a.v);
     if (pcs.length && pcs[0].v) {
       const t = pcs.reduce((a, o) => a + o.v, 0); it.push({q: "Protocolos em que é usado", a: pcs.length === 1 ? `Só em <b>${esc(pcs[0].x.t)}</b>.` : `Em <b>${pcs.length}</b> PCDTs; o principal é <b>${esc(pcs[0].x.t)}</b> (${n(pcs[0].v / t * 100, 0)}%).`, e: "Usuários em 2025 por protocolo."});
@@ -1899,7 +1944,7 @@ ${comoLer}${sumario}
       <div class="acts">${btnRel("mun", c, `${m.nome} (${m.uf})`)}<a class="b2" href="#/uf/${m.uf}">Ver ${esc(U.nome)}</a></div></div>
       ${topo}${leitura(it, {f: "lista"})}
       <section class="grid-mapa">
-        ${cardWrap(m.uf === "DF" ? `<div class="kind"><span>DF - FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA (CADASTRO DE 13/11/2026)</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["Região Administrativa", "Farmácias em funcionamento (cadastro)"], Object.entries(B.df_ras).sort((a, b) => b[1] - a[1]).map(([r, v]) => [esc(titulo(r)), n(v)]), [1])}</details>` : `<div class="kind"><span>${esc(m.nome.toUpperCase())} NO MAPA DE ${esc(U.nome.toUpperCase())} - CONTORNO ESCURO</span><span class="d">${fonteTxt("lista")}</span></div><div id="mapa-mun"></div>`)}
+        ${cardWrap(m.uf === "DF" ? `<div class="kind"><span>DF - FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA (CADASTRO DE 13/11/2026)</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabelaRAs()}</details>` : `<div class="kind"><span>${esc(m.nome.toUpperCase())} NO MAPA DE ${esc(U.nome.toUpperCase())} - CONTORNO ESCURO</span><span class="d">${fonteTxt("lista")}</span></div><div id="mapa-mun"></div>`)}
         ${cardWrap(`<div class="kind"><span>MUNICÍPIOS DO ENTORNO</span><span class="d">${RT ? "distância por estrada - OpenStreetMap" : "sedes mais próximas"}</span></div>${tabela(["Município", RT ? "De carro" : "População", "Farmácias"], tabPerto, [1, 2])}<p class="e">${RT ? "Distância e tempo de carro entre as sedes, pela malha viária do OpenStreetMap (OpenRouteService). " : "Em ordem de proximidade das sedes. "}${semUF ? `<a class="lk" href="#/uf/${m.uf}">Ver os ${semUF} municípios sem farmácia de ${esc(U.nome)}</a>` : ""}</p>`)}
       </section>`;
     const FL = ((window.FARM || {})[m.uf] || {})[c] || [];
@@ -2211,7 +2256,7 @@ ${comoLer}${sumario}
     const a0 = ANOS_P.find((a) => v(a)); if (a0 && a0 !== "2025" && v("2025")) {
       const c = pct(v("2025"), v(a0)); it.push({q: "Evolução", a: `${c >= 0 ? "Sim" : "Não"}: <b>${sinal(c)}</b> entre ${a0} e 2025.`, e: `De ${n(v(a0))} para ${n(v("2025"))} usuários.`});
     }
-    if (ou.length > 1) it.push({q: "Usuários por 100 habitantes: maior e menor UF", a: `Maior em <b>${esc(B.uf[ou[0]].nome)}</b>, menor em <b>${esc(B.uf[ou[ou.length - 1]].nome)}</b>.`, e: `${n(taxa[ou[0]], 1)} contra ${n(taxa[ou[ou.length - 1]], 1)} usuários por 100 mil habitantes em 2025.${ou.length < 27 ? ` ${pl(27 - ou.length, "UF sem registro", "UFs sem registro")}.` : ""}`});
+    if (ou.length > 1) it.push({q: "Usuários por 100 mil habitantes: maior e menor UF", a: `Maior em <b>${esc(B.uf[ou[0]].nome)}</b>, menor em <b>${esc(B.uf[ou[ou.length - 1]].nome)}</b>.`, e: `${n(taxa[ou[0]], 1)} contra ${n(taxa[ou[ou.length - 1]], 1)} usuários por 100 mil habitantes em 2025.${ou.length < 27 ? ` ${pl(27 - ou.length, "UF sem registro", "UFs sem registro")}.` : ""}`});
     if (x.med) {
       const ms = Object.entries(x.med).sort((a, b) => (b[1]["2025"] || 0) - (a[1]["2025"] || 0)); const md = B.medicamentos.find((y) => y.codigo === ms[0][0]); if (md && ms[0][1]["2025"]) it.push({q: "Medicamentos do protocolo", a: `<b>${pl(ms.length, "medicamento", "medicamentos")}</b>; o mais usado é <b>${esc(md.nome)}</b>.`, e: `${n(ms[0][1]["2025"])} usuários em 2025.`});
     }
@@ -2230,13 +2275,13 @@ ${comoLer}${sumario}
   }
   function listaPcdt(el) {
     const ord = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])); const v = (x, a) => (x.br[a] ? x.br[a][0] : null);
-    el.innerHTML = `<div class="filtro-mun"><input type="search" id="filtro-pcdt" placeholder="Filtrar PCDT (ex.: artrite, asma, Parkinson)" aria-label="Filtrar PCDT"><button type="button" class="b2" id="csv-pcdt">Baixar CSV</button></div><div id="lista-pcdt"></div>`;
+    el.innerHTML = `<div class="filtro-mun"><input type="search" id="filtro-pcdt" placeholder="Filtrar PCDT (ex.: artrite, asma, Parkinson)" aria-label="Filtrar PCDT">${btnCSV("csv-pcdt")}</div><div id="lista-pcdt"></div>`;
     const desenha = () => {
       const f = norm(document.getElementById("filtro-pcdt").value); const l = ord.filter((x) => !f || norm(x.nome).includes(f));
+      ligaCSV("csv-pcdt", ord, l, "pcdts_ceaf.csv", (x) => [x.t, ...ANOS_P.map((a) => v(x, a))], ["PCDT", ...ANOS_P.map((a) => (a === "2026" ? "Usuários 2026 (parcial)" : `Usuários ${a}`))]);
       document.getElementById("lista-pcdt").innerHTML = `${tabela(["PCDT", "2023", "2024", "2025", "2026*", "Variação 2023–2025"], l.map((x) => [`<a href="#/pcdt/${x.id}">${esc(x.t)}</a>`, n(v(x, "2023")), n(v(x, "2024")), n(v(x, "2025")), n(v(x, "2026")), v(x, "2023") ? sinal(pct(v(x, "2025"), v(x, "2023"))) : "—"]), [1, 2, 3, 4, 5])}<p class="e">${l.length} de ${PCDT.length} entradas de PCDT - 2026 parcial - fonte: ${fonteTxt("pcdt")}. Nomes semelhantes da origem permanecem separados até conferência do código com o DAF; “—” indica ausência de registro.</p>`;
     };
     document.getElementById("filtro-pcdt").oninput = desenha; desenha();
-    document.getElementById("csv-pcdt").onclick = () => baixarCSV("pcdts_ceaf.csv", [["PCDT", ...ANOS_P], ...ord.map((x) => [x.t, ...ANOS_P.map((a) => v(x, a))])]);
   }
   function pgListaPcdt() {
     filtros(null, ""); const ord = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0]));
@@ -2317,11 +2362,11 @@ ${comoLer}${sumario}
       <section class="kpis">${deps.map((d) => `<a class="kpi" href="${link("", d)}"><div class="k">${d}</div><div class="v">${cnt(d, "")} <small>indicadores</small></div><div class="s">${n(cnt(d, "com"))} com dados, ${n(cnt(d, "parcial"))} parciais e ${n(cnt(d, "sem_dados"))} sem dados</div></a>`).join("")}</section>
       ${leitura([{f: null, q: "Indicadores com dados no Painel", a: `<b>${cnt("", "com")} com dados</b>, ${n(cnt("", "parcial"))} parciais e ${n(cnt("", "sem_dados"))} sem dados, de ${B.indicadores.length}.`},
     {q: "Indicadores por departamento", a: deps.map((d) => `<b>${d}</b>: ${resumo(d)}`).join("<br>"), e: "Sem dados disponíveis significa que o dado ainda não chegou ao Painel; não é avaliação de desempenho."}])}
-      <div class="filter-pills claro">${[["", "Todos"], ["com", "Com dados"], ["parcial", "Parciais"], ["sem_dados", "Sem dados"]].map(([s2, t]) => `<a class="pill ${s2 === sit ? "on" : ""}" href="${link(s2, dep)}">${t} (${cnt(dep, s2)})</a>`).join("")}
-        ${["", ...deps].map((d) => `<a class="pill ${d === dep ? "on" : ""}" href="${link(sit, d)}">${d || "Todos os departamentos"}</a>`).join("")}</div>
-      ${cardWrap(`${tabela(["ID", "Departamento", "Indicador oficial", "Situação", "Fonte dos dados", "Acesso", "Período ou o que falta"], lista.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}">${esc(i.nome)}</a>`, stDisp(i), `<small>${fonteInd(i)}</small>`, seloAcesso(acessoInd(i)), `<small>${esc(i.meta.falta || i.meta.periodo || i.obs)}</small>`]))}<div class="acts"><button type="button" class="b1" id="baixar-catalogo">Baixar esta lista (CSV)</button></div>`)}`;
+      <div class="filter-pills claro">${[["", "Todos"], ["com", "Com dados"], ["parcial", "Parciais"], ["sem_dados", "Sem dados"]].map(([s2, t]) => `<a class="pill ${s2 === sit ? "on" : ""}"${s2 === sit ? ' aria-current="true"' : ""} href="${link(s2, dep)}">${t} (${cnt(dep, s2)})</a>`).join("")}
+        ${["", ...deps].map((d) => `<a class="pill ${d === dep ? "on" : ""}"${d === dep ? ' aria-current="true"' : ""} href="${link(sit, d)}">${d || "Todos os departamentos"}</a>`).join("")}</div>
+      ${lista.length ? cardWrap(`${tabela(["ID", "Departamento", "Indicador oficial", "Situação", "Fonte dos dados", "Acesso", "Período ou o que falta"], lista.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}">${esc(i.nome)}</a>`, stDisp(i), `<small>${fonteInd(i)}</small>`, seloAcesso(acessoInd(i)), `<small>${esc(i.meta.falta || i.meta.periodo || i.obs)}</small>`]))}<div class="acts"><button type="button" class="b1" id="baixar-catalogo">Baixar esta lista (CSV)</button></div>`) : cardWrap(`<div class="vazio-cat" role="status"><p><b>Nenhum indicador ${{com: "com dados", parcial: "parcial", sem_dados: "sem dados"}[sit] || ""}${dep ? ` no ${dep}` : ""}.</b></p><p class="e">Troque a situação ou o departamento, ou mostre todos.</p><p><a class="b1" href="#/catalogo">Limpar filtros</a></p></div>`)}`;
     if (!dep && !sit) main.insertAdjacentHTML("beforeend", cardWrap(`<div class="kind"><span>SITUAÇÃO DAS FRENTES E PRÓXIMOS DADOS</span></div>${tabela(["Frente", "O que já pode ser acompanhado", "Próxima informação necessária"], FRENTES.map((f) => f.map(esc)))}`));
-    document.getElementById("baixar-catalogo").onclick = () => baixarCSV("catalogo_sctie.csv", [["ID", "Departamento", "Indicador", "Disponibilidade", "Fonte dos dados (Painel)", "Acesso à fonte", "Período de referência", "O que falta", "Unidade", "Cobertura", "Fonte indicada (COMAV)", "Área responsável"],
+    const bc = document.getElementById("baixar-catalogo"); if (bc) bc.onclick = () => baixarCSV("catalogo_sctie.csv", [["ID", "Departamento", "Indicador", "Disponibilidade", "Fonte dos dados (Painel)", "Acesso à fonte", "Período de referência", "O que falta", "Unidade", "Cobertura", "Fonte indicada (COMAV)", "Área responsável"],
       ...lista.map((i) => {
         const c = i.meta.comav || {}; return [i.id, i.dep, i.nome, dispTxt(i), fonteInd(i, false), acessoInd(i) || "—", i.meta.periodo, i.meta.falta, i.meta.unidade, i.meta.cobertura, c.origem || c.onde || "", c.coord || ""];
       })]);
@@ -2432,7 +2477,7 @@ ${comoLer}${sumario}
       <aside class="card nao-imprime"><div class="kind"><span>ITENS DO RELATÓRIO</span></div>${itens.length ? `<ul class="itens">${itens.map((c) => `<li>${esc(c.rot)} <button type="button" class="link" data-rem="${esc(c.k)}">remover</button></li>`).join("")}</ul>` : `<p class="e">Selecione indicadores para montar o relatório: use o botão “+ Relatório” nas páginas.</p><p><a class="b2" href="#/catalogo">Abrir o catálogo</a></p>`}
         <div class="acts"><button class="b1" type="button" data-acao="imprimir">Imprimir ou salvar em PDF</button><button type="button" class="b2" id="rel-csv">Baixar Excel (CSV)</button>${itens.length ? '<button type="button" class="b2" id="rel-limpar">Limpar</button>' : ""}</div></aside>
       <article class="doc"><header><span class="doc-marca"><img src="assets/logo-sus.png" alt="SUS"><span class="ms ms-doc">MINISTÉRIO DA<br>SAÚDE</span><b>SCTIE</b></span><span class="doc-cab-dir"><b>Relatório emitido em ${new Date().toLocaleDateString("pt-BR")}</b><span>Versão do painel: ${esc(B.gerado_em)}</span></span></header>
-        <div class="doc-capa"><p class="doc-org">Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde</p><h1 class="doc-tit">${esc(titulo)}</h1>${itens.length ? `<p class="doc-sub">${itens.length} ${itens.length === 1 ? "item selecionado" : "itens selecionados"}. Cada seção traz o período e a fonte do dado.</p>` : ""}</div>
+        <div class="doc-capa"><p class="doc-org">Secretaria de Ciência, Tecnologia e Inovação em Saúde</p><h1 class="doc-tit">${esc(titulo)}</h1>${itens.length ? `<p class="doc-sub">${itens.length} ${itens.length === 1 ? "item selecionado" : "itens selecionados"}. Cada seção traz o período e a fonte do dado.</p>` : ""}</div>
         ${itens.length ? '<section class="doc-resumo"><h2 class="doc-h">Resumo</h2><div class="doc-resumo-tab"></div></section>' : ""}
         ${itens.length ? itens.map((c) => blocoRel(c.k)).join("") : '<div class="rel-vazio"><p><b>Nenhum indicador selecionado.</b></p><p class="e">Em cada página, o botão “+ Relatório” adiciona o item aqui.</p><p><a class="b1" href="#/catalogo">Escolher indicadores</a></p></div>'}
         ${itens.length ? `<div class="rodape-doc"><b>Fontes utilizadas</b><ul class="rel-fontes">${[...new Set(linhas.map((r) => r[3]).filter(Boolean))].map((f) => `<li>${f}</li>`).join("")}</ul>${itens.some((c) => contaPessoas(c.k)) ? "<p>Nos indicadores de pessoas, cada total conta pessoas distintas no seu período e recorte; a mesma pessoa pode aparecer em mais de um mês, grupo ou UF.</p>" : ""}</div>` : ""}</article></div>`;

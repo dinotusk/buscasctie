@@ -1,6 +1,6 @@
 # Painel SCTIE
 
-Site de consulta para uso interno da Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde (SCTIE/MS). Busca por estado, indicador, medicamento do CEAF, programa ou município, e cada página traz a **leitura gerencial** (perguntas e respostas calculadas a partir dos dados), mapa do Brasil por UF, fontes e botão para montar relatório (imprimir/PDF ou CSV).
+Site de consulta para uso interno da Secretaria de Ciência, Tecnologia e Inovação em Saúde (SCTIE/MS). Busca por estado, indicador, medicamento do CEAF, programa ou município, e cada página traz a **leitura gerencial** (perguntas e respostas calculadas a partir dos dados), mapa do Brasil por UF, fontes e botão para montar relatório (imprimir/PDF ou CSV).
 
 Não usa Superset nem servidor: são arquivos estáticos (`index.html`, `app.js`, `styles.css`) que leem `data/base.js`.
 
