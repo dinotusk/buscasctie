@@ -722,10 +722,24 @@
     ["DECIS", "Um indicador com dados parciais (PDP nas compras); demais fichas no catálogo", "Identificar os produtos de PDP fase III e receber os primeiros resultados completos"],
     ["DGITS", "Séries da Conitec 2022–2025", "Resolver definições das posições de PCDTs e completar lacunas"]];
 
-  const EXEMPLOS_BUSCA = [["Município", "Parintins"], ["Medicamento", "insulina"], ["Indicador", "SCTIE-102"]];
+  // sugestões que trocam sozinhas; nomes longos ficam de fora para não aparecerem cortados
+  const POOL_EXP = (() => [...UFS.map((u) => B.uf[u].nome), ...PCDT.slice(0, 30).map((x) => x.t).filter((t) => t.length <= 26), ...B.medicamentos.slice(0, 40).map((m) => titulo(m.nome.split(" ")[0].replace(/,$/, ""))), ...Object.keys(B.boletim.condicoes), "CEAF", "CESAF", "farmácias", "influenza", "malária", "Conitec", "DECIT", "aquisições", "PDP",
+    ...MUN.filter((m) => m.pop > 300000).map((m) => m.nome), "Parintins", "Francisco Morato", "SCTIE-102"].filter((v, i, a) => v && a.indexOf(v) === i))();
+  function trocaExperimente(animar) {
+    const el = document.querySelector("#experimente .qs-lista"); if (!el) return;
+    const novo = POOL_EXP.slice().sort(() => Math.random() - 0.5).slice(0, window.innerWidth < 620 ? 6 : 8);
+    const pinta = () => {
+      el.innerHTML = novo.map((a) => `<a href="#/busca?q=${encodeURIComponent(a)}">${esc(a)}</a>`).join(""); el.classList.remove("saindo");
+    };
+    if (animar && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.classList.add("saindo"); setTimeout(pinta, 280);
+    } else pinta();
+  }
   function pgInicio() {
     filtros(null, "");
-    document.getElementById("filtros").innerHTML = `<div class="quick-searches" id="experimente"><span>Como buscar:</span>${EXEMPLOS_BUSCA.map(([t, ex]) => `<a href="#/busca?q=${encodeURIComponent(ex)}">Buscar ${t.toLowerCase()} <small>ex.: ${esc(ex)}</small></a>`).join("")}</div>`;
+    document.getElementById("filtros").innerHTML = `<div class="quick-searches" id="experimente"><span>Experimente:</span><span class="qs-lista"></span></div>`; trocaExperimente(); clearInterval(window.__exp); window.__exp = setInterval(() => {
+      if (!document.getElementById("experimente")) return clearInterval(window.__exp); trocaExperimente(true);
+    }, 6500);
     const br = B.boletim; const pm = B.pfpb_mensal; const ult = pm[pm.length - 1];
     const vf = valores("farm"); const of = Object.keys(vf).sort((a, b) => vf[b] - vf[a]);
     const reg = {}; UFS.forEach((u) => {
@@ -740,7 +754,7 @@
     const kpi = (t, v, sub, href, f) => `<a class="kpi kpi-g" href="${href}"><div class="k">${t}</div><div class="v">${v}</div><div class="s">${sub}</div><p class="card-meta" title="Atualizado em ${esc(dataAtual(f))}"><b>Fonte:</b> ${fonteTxt(f)}</p></a>`;
     const [semGrande] = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
     const nSit = (st) => B.indicadores.filter((i) => i.situacao === st).length; const RM = B.boletim.resumo_mes;
-    main.innerHTML = `<div class="faixa-visao"><div class="sec-kicker">VISÃO ESTRATÉGICA</div><h1 class="titulo-pagina">Painel de indicadores da Secretaria de Ciência, Tecnologia e Inovação em Saúde (SCTIE)</h1>
+    main.innerHTML = `<div class="faixa-visao"><h1 class="titulo-pagina">Visão estratégica</h1>
       <p class="sub">${B.indicadores.length} indicadores dos 4 departamentos: ${nSit("com_dados")} com dados completos, ${nSit("parcial")} com dados parciais e ${nSit("sem_dados")} aguardando dados. Versão do painel de ${esc(B.gerado_em)}; o período de cada número varia conforme a fonte.</p><div class="acts" style="margin:14px 0 18px"><a class="b2" href="#/uf/BR">Brasil: comparar as 27 UFs</a></div></div>
       <section class="kpis kpis-4">
         ${kpi("Pessoas atendidas pelo Farmácia Popular no mês", n(ult[1]), `pessoas distintas em ${mesTxt(ult[0])}`, "#/indicador/SCTIE-102/mensal", "oracle", mesTxt(ult[0]))}
@@ -2733,7 +2747,7 @@ ${comoLer}${sumario}
   document.getElementById("form-busca").addEventListener("submit", (e) => {
     e.preventDefault(); fechaSug(); location.hash = `#/busca?q=${encodeURIComponent(campo.value.trim())}`;
   });
-  document.getElementById("faixa-base").textContent = `${B.exemplo ? "⚠ Dados fictícios de exemplo - " : ""}${B.indicadores.length} indicadores - 27 UFs - ${n(UFS.reduce((s, u) => s + B.uf[u].mun_total, 0))} municípios - ${B.medicamentos.length} medicamentos e ${PCDT.length} PCDTs do CEAF - ${B.fontes.length} fontes`;
+  document.getElementById("faixa-base").textContent = `${B.exemplo ? "Dados fictícios de exemplo - " : ""}${ORG}`;
   document.getElementById("rodape-base").textContent = `Versão do painel: ${B.gerado_em} - período e extração de cada dado em Fontes`;
   { const ro = document.getElementById("rodape-org"); if (ro) ro.textContent = ORG; }
   window.addEventListener("hashchange", rota); atualizarContador(); rota();
