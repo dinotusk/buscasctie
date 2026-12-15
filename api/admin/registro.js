@@ -1,4 +1,4 @@
-// GET /api/admin/registro?dias=7 · registro de acessos e ações (somente Administrador)
+// GET /api/admin/registro?dias=7: registro de acessos e ações (somente Administrador)
 import {ler} from "../_lib/armazem.js";
 import {leSessao} from "../_lib/sessao.js";
 import {carregaUsuarios} from "../_lib/usuarios.js";

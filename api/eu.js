@@ -1,5 +1,5 @@
-// GET /api/eu · dados do usuário logado (nome, perfil, se precisa trocar a senha)
-// POST /api/eu · troca a própria senha {atual, nova}
+// GET /api/eu: dados do usuário logado (nome, perfil, se precisa trocar a senha)
+// POST /api/eu: troca a própria senha {atual, nova}
 import {cookieApaga, leSessao} from "./_lib/sessao.js";
 import {alteraUsuarios, carregaUsuarios, confere, embaralha, ipDe, publico, registra, senhaFraca} from "./_lib/usuarios.js";
 

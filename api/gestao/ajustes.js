@@ -1,4 +1,4 @@
-// /api/gestao/ajustes · correções manuais dos dados (perfis Atualizador e Administrador)
+// /api/gestao/ajustes: correções manuais dos dados (perfis Atualizador e Administrador)
 // GET  ?bloco=decit → blocos disponíveis, campos do bloco (valor da base e valor em uso) e histórico de ajustes
 // POST {acao: "ajustar", bloco, caminho, valor, motivo} | {acao: "desfazer", id}
 import {BLOCOS, camposDoBloco, gravarAjustes, lerAjustes, montaBase, pega, rotulo} from "../_lib/dados.js";

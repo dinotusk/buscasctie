@@ -1,4 +1,4 @@
-// POST /api/entrar · confere usuário e senha e abre a sessão
+// POST /api/entrar: confere usuário e senha e abre a sessão
 import {cookieSessao, criaSessao, destinoSeguro} from "./_lib/sessao.js";
 import {alteraUsuarios, bloqueioAte, carregaUsuarios, confere, embaralha, ipDe, registra, registraFalha, salvaUsuarios, usuarioValido} from "./_lib/usuarios.js";
 

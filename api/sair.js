@@ -1,4 +1,4 @@
-// GET /api/sair · encerra a sessão
+// GET /api/sair: encerra a sessão
 import {cookieApaga, leSessao} from "./_lib/sessao.js";
 import {ipDe, registra} from "./_lib/usuarios.js";
 

@@ -1,4 +1,4 @@
-// GET /api/base · dados do Painel (base publicada + ajustes manuais), no formato window.BASE = {...}
+// GET /api/base: dados do Painel (base publicada + ajustes manuais), no formato window.BASE = {...}
 import {montaBase} from "./_lib/dados.js";
 import {leSessao} from "./_lib/sessao.js";
 

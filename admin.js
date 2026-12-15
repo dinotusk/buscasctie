@@ -1,4 +1,4 @@
-// Painel SCTIE · usuário logado, página Minha conta e área de Administração (Usuários e Registro de acessos)
+// Painel SCTIE: usuário logado, página Minha conta e área de Administração (Usuários e Registro de acessos)
 (function () {
   "use strict";
   const PERFIL_NOME = {administrador: "Administrador", atualizador: "Atualizador", consulta: "Consulta"};
@@ -172,7 +172,7 @@ ${bloco ? `<section class="adm-caixa" aria-labelledby="t-campos"><h2 class="adm-
 <input id="aj-motivo" class="adm-motivo" maxlength="300" placeholder="Ex.: valor corrigido conforme planilha do DECIT de 20/11/2026">
 <div class="tabela-wrap" tabindex="0" role="region" aria-label="Campos que podem ser ajustados"><table class="adm-t"><caption class="sr-only">Campos que podem ser ajustados</caption>
 <thead><tr><th scope="col">Campo</th><th scope="col">Valor em uso</th><th scope="col">Novo valor</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
-${dados.campos.map((f, i) => `<tr><td>${esc(f.rotulo)}${f.ajuste ? `<br><small class="adm-ajustado">ajustado por ${esc(f.ajuste.autor)} · antes: ${valorTxt(f.ajuste.original)}</small>` : ""}</td>
+${dados.campos.map((f, i) => `<tr><td>${esc(f.rotulo)}${f.ajuste ? `<br><small class="adm-ajustado">ajustado por ${esc(f.ajuste.autor)}, antes: ${valorTxt(f.ajuste.original)}</small>` : ""}</td>
 <td>${valorTxt(f.valor)}</td>
 <td><label class="sr-only" for="aj-v${i}">Novo valor para ${esc(f.rotulo)}</label><input id="aj-v${i}" class="adm-num" inputmode="decimal" placeholder="${esc(f.valor ?? "")}"></td>
 <td class="adm-linha-acoes"><button type="button" class="adm-bt adm-ter" data-salvar="${i}">Salvar</button>${f.ajuste ? `<button type="button" class="adm-bt adm-ter" data-desfazer="${esc(f.ajuste.id)}">Desfazer</button>` : ""}</td></tr>`).join("")}

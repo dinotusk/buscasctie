@@ -189,7 +189,7 @@ if os.path.exists(P('cesaf_gaia_3tri26.xlsx')):
     print('CESAF detalhado: confere com os totais;', len(cesaf_det['med']), 'medicamentos,', len(cesaf_det['uf']), 'UFs')
 
 
-# ---- aquisições centralizadas de medicamentos (ComprasGov · painel de Aquisições, SQL Lab 30/11/2026)
+# ---- aquisições centralizadas de medicamentos (ComprasGov: painel de Aquisições, SQL Lab 30/11/2026)
 aquis = None
 if os.path.exists(P('aquisicoes_totais.csv')):
     _t = open(P('aquisicoes_totais.csv'), encoding='utf-8-sig').read(); _sp = ';' if _t.split('\n', 1)[0].count(';') > _t.split('\n', 1)[0].count(',') else ','
@@ -276,24 +276,24 @@ for i in indicadores:
 
 # ---- fontes: extração, período e acesso separados (sem inventar: "não informada" quando não há registro)
 FONTES = [
- {'id': 'boletim', 'nome': 'DBDMPOPFARMA · dados anuais do Farmácia Popular', 'extracao': '06/11/2026', 'atualizado': '01/12/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a outubro', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'lista', 'nome': 'DBDMPOPFARMA · farmácias participantes (cadastro filtrado pela lista oficial do gov.br)', 'extracao': '30/11/2026 (cadastro); lista oficial de 02/10/2026', 'atualizado': '01/12/2026', 'periodo': 'Farmácias da lista oficial de 02/10/2026 localizadas no cadastro de 30/11/2026', 'acesso': 'Base interna do DAF; lista oficial pública', 'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
- {'id': 'cadastro', 'nome': 'DBDMPOPFARMA · cadastro de farmácias', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Posição em 30/11/2026', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'oracle', 'nome': 'DBDMPOPFARMA · pessoas atendidas por mês', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR · CEAF', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': '2023 a 2025 (anos completos); 2026: janeiro a setembro', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'pcdt', 'nome': 'Extração DAF · CEAF por PCDT e por faixa etária', 'extracao': '22/09/2026 (data do arquivo)', 'periodo': '2020 a 2025 (anos completos); 2026 parcial, mês de corte não identificado', 'acesso': 'Base interna do DAF', 'link': ''},
- {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov) · consulta SQL Lab', 'extracao': '30/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
+ {'id': 'boletim', 'nome': 'DBDMPOPFARMA, dados anuais do Farmácia Popular', 'extracao': '06/11/2026', 'atualizado': '01/12/2026', 'periodo': '2022 a 2025 (anos completos); 2026: janeiro a outubro', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'lista', 'nome': 'DBDMPOPFARMA, farmácias participantes (cadastro filtrado pela lista oficial do gov.br)', 'extracao': '30/11/2026 (cadastro); lista oficial de 02/10/2026', 'atualizado': '01/12/2026', 'periodo': 'Farmácias da lista oficial de 02/10/2026 localizadas no cadastro de 30/11/2026', 'acesso': 'Base interna do DAF; lista oficial pública', 'link': 'https://www.gov.br/saude/pt-br/composicao/sectics/farmacia-popular/publicacoes/farmacias-participante-do-programa-farmacia-popular/view'},
+ {'id': 'cadastro', 'nome': 'DBDMPOPFARMA, cadastro de farmácias', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Posição em 30/11/2026', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'oracle', 'nome': 'DBDMPOPFARMA, pessoas atendidas por mês', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Mensal, janeiro/2023 a outubro/2026', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'dbdmbnafar', 'nome': 'Extração DBDMBNAFAR, CEAF', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': '2023 a 2025 (anos completos); 2026: janeiro a setembro', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'pcdt', 'nome': 'Extração DAF, CEAF por PCDT e por faixa etária', 'extracao': '22/09/2026 (data do arquivo)', 'periodo': '2020 a 2025 (anos completos); 2026 parcial, mês de corte não identificado', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'aquis', 'nome': 'Painel de Aquisições centralizadas (ComprasGov), consulta SQL Lab', 'extracao': '30/11/2026 (data da consulta)', 'periodo': 'Ano de assinatura do contrato, 2022 a 2026; 2026 até a data da consulta', 'acesso': 'DataHub / Superset (interno)', 'link': ''},
  {'id': 'cesaf', 'nome': 'Planilha de envios CESAF (GAIA)', 'extracao': 'não informada na planilha', 'periodo': '3º trimestre de 2026 (julho a setembro)', 'acesso': 'Planilha interna do DAF', 'link': ''},
  {'id': 'dgits', 'nome': 'Série anual DGITS/Conitec', 'extracao': 'não informada (arquivo recebido)', 'periodo': '2022 a 2025 (anos completos)', 'acesso': 'Arquivo recebido do DGITS', 'link': ''},
- {'id': 'qualifar', 'nome': 'Qualifar-SUS · habilitação de municípios (banco do DATASUS)', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
- {'id': 'popfarma', 'nome': 'DBDMPOPFARMA · pessoas, mulheres e Bolsa Família', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Competência out/2026; ano 2026 até outubro; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'qualifar', 'nome': 'Qualifar-SUS, habilitação de municípios (banco do DATASUS)', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Habilitações de 2012 a 2019 (última em 19/12/2019)', 'acesso': 'Base interna (DATASUS)', 'link': ''},
+ {'id': 'popfarma', 'nome': 'DBDMPOPFARMA, pessoas, mulheres e Bolsa Família', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Competência out/2026; ano 2026 até outubro; acumulado desde janeiro/2023', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'conitec', 'nome': 'Páginas públicas da Conitec (painéis e listas compilados em planilha)', 'extracao': '29/10/2026', 'periodo': '2012 a 2026; PCDT em andamento: posição em 29/10/2026', 'acesso': 'Pública', 'link': 'https://www.gov.br/conitec/pt-br/protocolos-clinicos-e-diretrizes-terapeuticas/pcdt-em-elaboracao'},
- {'id': 'oracle_daf', 'nome': 'DBDMPOPFARMA · patologias e dignidade menstrual', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Patologias: 2023 a 2025 e 2026 (jan–out); absorventes: outubro/2026 comparado a outubro/2025', 'acesso': 'Base interna do DAF', 'link': ''},
+ {'id': 'oracle_daf', 'nome': 'DBDMPOPFARMA, patologias e dignidade menstrual', 'extracao': '30/11/2026', 'atualizado': '01/12/2026', 'periodo': 'Patologias: 2023 a 2025 e 2026 (jan–out); absorventes: outubro/2026 comparado a outubro/2025', 'acesso': 'Base interna do DAF', 'link': ''},
  {'id': 'siplam', 'nome': 'Monitoramento das metas do DECIT no SIPLAM', 'extracao': '01/12/2026 (consolidação recebida do DECIT)', 'atualizado': '01/12/2026', 'periodo': 'Metas anuais 2024 a 2027; realizado acumulado até outubro/2026', 'acesso': 'SIPLAM (interno)', 'link': ''},
- {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa) · tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
- {'id': 'geoportal', 'nome': 'Geoportal do DF · limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
+ {'id': 'ibge', 'nome': 'População IBGE 2026 (estimativa), tabela do painel', 'extracao': '16/11/2026 (consulta SQL Lab)', 'periodo': 'Estimativa populacional 2026', 'acesso': 'IBGE, via DataHub', 'link': 'https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html'},
+ {'id': 'geoportal', 'nome': 'Geoportal do DF, limites das 37 Regiões Administrativas', 'extracao': 'novembro/2026 (download)', 'periodo': 'Limites vigentes no download', 'acesso': 'Pública', 'link': 'https://www.geoservicos.ide.df.gov.br/'},
  {'id': 'malha', 'nome': 'Contorno dos municípios (IBGE, via geodata-br)', 'extracao': '16/11/2026 (download)', 'periodo': 'Malha municipal', 'acesso': 'Pública', 'link': 'https://github.com/tbrugz/geodata-br'},
- {'id': 'rotas', 'nome': 'Distância por estrada · OpenRouteService (OpenStreetMap)', 'extracao': 'cálculo de 16/11/2026', 'periodo': 'Malha viária no momento do cálculo', 'acesso': 'Pública (API)', 'link': 'https://openrouteservice.org/'}]
+ {'id': 'rotas', 'nome': 'Distância por estrada, OpenRouteService (OpenStreetMap)', 'extracao': 'cálculo de 16/11/2026', 'periodo': 'Malha viária no momento do cálculo', 'acesso': 'Pública (API)', 'link': 'https://openrouteservice.org/'}]
 for f_ in FONTES: f_['data'] = f_['extracao']  # compatibilidade com telas antigas
 
 # ---- metadados centrais de cada indicador (disponibilidade NO SITE, validação, período, metodologia COMAV)
@@ -413,6 +413,6 @@ if os.path.exists(P('distancias_estrada.json')):
     for u_, d in _por.items():
         open(os.path.join(_dir, u_ + '.js'), 'w', encoding='utf-8').write('window.ROTAS=window.ROTAS||{};window.ROTAS.' + u_ + '=' + json.dumps(d, separators=(',', ':')) + ';\n')
     print('rotas por estrada:', len(_rt), 'municípios em', len(_por), 'arquivos')
-open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE · base de dados gerada por scripts/gerar_base.py em ' + _dt.date.today().strftime('%d/%m/%Y') + '. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
+open(OUT, 'w', encoding='utf-8').write('/* Painel SCTIE, base de dados gerada por scripts/gerar_base.py em ' + _dt.date.today().strftime('%d/%m/%Y') + '. */\nwindow.BASE = ' + json.dumps(base, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print('ok', OUT, os.path.getsize(OUT), 'bytes | UFs', len(uf), '| medicamentos', len(medicamentos), '| indicadores', len(indicadores),
       '| conflitos CEAF', sum(1 for u in uf.values() for a in u.get('ceaf', {}).values() if a['conflito']))

@@ -1,4 +1,4 @@
-// /api/admin/usuarios · somente perfil Administrador
+// /api/admin/usuarios: somente perfil Administrador
 // GET  → lista de usuários (sem senhas)
 // POST → {acao: "criar" | "alterar" | "redefinir", usuario, nome, area, perfil, ativo}
 import {leSessao} from "../_lib/sessao.js";
