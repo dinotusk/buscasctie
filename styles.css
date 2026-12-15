@@ -361,19 +361,6 @@ html{scroll-padding-top:60px}
  .abas-bar,.voltar,.trilha,.mapa-dica{display:none!important}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .doc header{border-bottom-color:#1351b4}
- .rel-bloco{break-inside:avoid}
- @page{margin:14mm}
-}
-@media print{
- .rel-bloco{padding:10px 0 4px}
- .rel-bloco h3{font-size:15px;margin-bottom:6px}
- .rel-num .big{font-size:22px}
- .rel-bloco .mapa svg{max-height:175px}
- .rel-bloco .mapa small{display:none}
- .rel-bloco .gb{min-height:115px!important;margin-top:6px}
- .rel-bloco .leit-doc{font-size:11px;margin-top:6px}
- .rel-bloco .tbl td,.rel-bloco .tbl th{padding:4px 6px}
- .doc h2{font-size:20px;margin:10px 0 4px}
 }
 /* seta dos links: ícone fino desenhado que desliza ao passar o mouse */
 .lk{display:inline-flex;align-items:center;gap:5px}
@@ -518,7 +505,6 @@ main#conteudo:focus,main#conteudo:focus-visible{outline:none!important}
 h2.sec-kicker{font-family:inherit;line-height:1.3;margin-top:0}
 .rel-bloco h2.rel-tit{font-family:Rawline,Raleway,sans-serif;font-size:18px;color:#071d41;margin:2px 0 10px}
 .doc h1.doc-tit{font-family:Rawline,Raleway,sans-serif;color:#071d41;margin:18px 0 12px;font-size:24px}
-@media print{.rel-bloco h2.rel-tit{font-size:15px;margin-bottom:6px}.doc h1.doc-tit{font-size:20px;margin:10px 0 4px}}
 .b-ok{color:#154c21}
 .var b{color:#154c21!important}
 .mb-var.up{color:#154c21}.mb-var.up small{color:#154c21;opacity:1}
@@ -819,48 +805,91 @@ body>header,body>footer{flex-shrink:0}
 .lk-fontes{white-space:nowrap}
 .rel-fontes{margin:6px 0 10px;padding-left:18px}.rel-fontes li{margin:2px 0}
 
-/* relatório: tabelas sempre inteiras, sem barra de rolagem (na tela e no PDF) */
-.rel-dupla.rel-empilha{grid-template-columns:1fr;gap:12px}
-.doc .tabela-wrap{overflow:visible!important;max-height:none!important}
-.doc table{width:100%;table-layout:auto}
-.doc th,.doc td{white-space:normal!important;font-size:13px;padding:7px 8px!important}
-.doc .tbl th{position:static!important}
-.doc .rel-empilha figure,.doc .rel-empilha .mapa-wrap{max-width:520px}
-.rel-tabela{margin-top:12px}.rel-tabela-tit{font-size:13px;font-weight:700;color:#071d41;margin:0 0 6px}
-@media print{.doc .tbl tr{break-inside:avoid}.rel-tabela{break-inside:auto}}
-
-/* ===== Relatório como documento: um só padrão para todos os blocos ===== */
-.doc .rel-bloco{background:transparent;box-shadow:none;border:0;border-radius:0;border-top:1px solid #cccccc;padding:20px 0 8px;margin:0;break-inside:auto;page-break-inside:auto}
-.doc .rel-bloco .sec-kicker{font-size:11px;letter-spacing:1.2px;color:#1351b4;margin:0}
-.doc .rel-bloco h2.rel-tit{font-size:18px;margin:4px 0 12px;break-after:avoid;page-break-after:avoid}
-.doc .rel-num{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:4px 0 10px}
-.doc .rel-num .big{font-size:28px;line-height:1.1}
-.doc .rel-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#555}
-.doc .rel-meta span+span::before{content:"";display:inline-block;width:1px;height:11px;background:#ccc;margin-right:14px;vertical-align:-1px}
-.doc .rel-dupla{gap:14px}
-.doc .kind{margin:14px 0 6px}.doc .kind span{font-size:11px;letter-spacing:1px;color:#1351b4;font-weight:700}
+/* ===== Relatório: documento oficial, igual na tela e no PDF ===== */
+.doc{max-width:980px;color:#1b1b1b}
+.doc header{align-items:center;border-bottom:4px solid #1351b4;padding-bottom:12px}
+.doc-cab-dir{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;color:#555555;letter-spacing:.3px}
+.doc-cab-dir b{color:#071d41;font-size:12px}
+.doc-capa{padding:22px 0 18px;border-bottom:1px solid #cccccc}
+.doc-org{margin:0 0 8px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#1351b4;font-weight:700}
+.doc h1.doc-tit{font-family:Rawline,Raleway,sans-serif;font-size:30px;line-height:1.15;margin:0;color:#071d41}
+.doc-sub{margin:8px 0 0;font-size:13px;color:#555555}
+.doc h2.doc-h{font-family:Rawline,Raleway,sans-serif;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#071d41;margin:22px 0 8px}
+.doc-resumo .tbl th:first-child,.doc-resumo .tbl td:first-child{width:36px;text-align:center}
+.doc-resumo .tbl td:first-child{color:#1351b4;font-weight:700}
+.doc-resumo .tbl td:nth-child(3){white-space:nowrap!important;font-size:14px;color:#071d41}
+.rs-k{display:block;font-size:10px;letter-spacing:1px;color:#1351b4;font-weight:700;text-transform:uppercase;margin-bottom:1px}
+.doc .rel-bloco{background:transparent;box-shadow:none;border:0;border-radius:0;padding:28px 0 6px;margin:0;break-inside:auto;page-break-inside:auto}
+.rel-k{display:block;font-size:10.5px;letter-spacing:1.2px;color:#1351b4;font-weight:700;margin-bottom:3px}
+.doc .rel-bloco h2.rel-tit .rel-n{margin-top:17px}
+.doc .rel-fonte{font-size:11px;color:#636363;margin:0 0 6px}
+.doc .rel-bloco h2.rel-tit{display:flex;gap:12px;align-items:flex-start;font-family:Rawline,Raleway,sans-serif;font-size:18px;line-height:1.3;color:#071d41;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid #cccccc;break-after:avoid;page-break-after:avoid}
+.rel-n{flex:none;width:28px;height:28px;border-radius:4px;background:#1351b4;color:#fff;font-size:14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.doc .rel-bloco p.e{font-size:12px;color:#555555;margin:0 0 8px;break-after:avoid}
+.doc .rel-bloco p.e:empty{display:none}
+.doc .rel-num{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;background:#edf5ff;border-left:4px solid #1351b4;break-after:avoid;page-break-after:avoid}
+.doc .rel-num .big{font-size:26px;line-height:1.1;color:#071d41;font-weight:700}
+.doc .rel-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:#444444}
+.doc .rel-meta span+span::before{content:"";display:inline-block;width:1px;height:11px;background:#999999;margin-right:12px;vertical-align:-1px}
+.doc .rel-dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.doc .kind{margin:14px 0 6px;break-after:avoid;page-break-after:avoid}
+.doc .kind span{font-size:10.5px;letter-spacing:1px;color:#1351b4;font-weight:700}
 .doc .gb{break-inside:avoid;page-break-inside:avoid}
 .doc .mapa small,.doc .mapa-dica{display:none!important}
-.rel-mapa-dados{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:6px}
-.rel-mapa-dados figure{max-width:none!important;margin:0;break-inside:avoid;page-break-inside:avoid}
+.doc .tabela-wrap{overflow:visible!important;max-height:none!important;border:0!important;box-shadow:none!important;margin:0}
+.doc table{width:100%;table-layout:auto;border-collapse:collapse}
+.doc .tbl th,.doc .tbl td{white-space:normal!important;font-size:12px;line-height:1.3;padding:5px 8px!important;border-bottom:1px solid #e6e6e6}
+.doc .tbl th{position:static!important;background:#f8f8f8!important;color:#071d41;font-size:11px;font-weight:700;border-bottom:2px solid #1351b4}
+.doc .tbl th small{font-weight:400;color:#555555}
+.tab-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.tab-cols table{table-layout:fixed}
+.tab-cols th{vertical-align:bottom}
+.rel-tabela{margin-top:12px}
+.rel-tabela-tit{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:#071d41;margin:0 0 6px}
+.rel-mapa-dados{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start;margin-top:4px;break-inside:avoid;page-break-inside:avoid}
+.rel-mapa-dados>.kind{grid-column:1/-1;margin-bottom:0}
+.rel-mapa-dados figure{margin:0;max-width:none!important}
 .rel-mapa-dados .rel-tabela{margin-top:0}
-.doc .rel-tabela .tbl th,.doc .rel-tabela .tbl td{font-size:12px;padding:5px 8px!important}
-.doc .leit-doc{border-left:3px solid #d4e5ff;padding:2px 0 2px 14px;margin:12px 0 4px;list-style:none}
-.doc .leit-doc li{margin:3px 0}
-.doc .rodape-doc{border-top:1px solid #cccccc;margin-top:8px;padding-top:12px}
-@media(max-width:700px){.rel-mapa-dados{grid-template-columns:1fr}}
+.rel-mapa-dados .tab-cols{gap:10px}
+.rel-mapa-dados .tbl th,.rel-mapa-dados .tbl td{font-size:11px;padding:3px 6px!important}
+.doc .mapa svg{max-height:250px}
+.doc .faixas{font-size:10px}
+.doc .leit-doc{list-style:none;margin:12px 0 4px;padding:10px 14px;background:#f8f8f8;border-left:3px solid #1351b4;font-size:12px;line-height:1.5;break-inside:avoid}
+.doc .leit-doc li{margin:2px 0}
+.doc .rodape-doc{margin-top:26px;border-top:2px solid #071d41;padding-top:10px;font-size:11.5px;color:#444444;break-inside:avoid}
+.rel-fontes{margin:6px 0 10px;padding-left:18px;columns:2;column-gap:28px}.rel-fontes li{margin:2px 0;break-inside:avoid}
+@media(max-width:700px){.rel-mapa-dados,.doc .rel-dupla,.tab-cols{grid-template-columns:1fr}.rel-fontes{columns:1}}
 @media print{
- @page{size:A4;margin:14mm 12mm}
+ @page{size:A4;margin:12mm 12mm 15mm;@bottom-left{content:"Painel SCTIE - Ministério da Saúde";font-family:Rawline,Raleway,sans-serif;font-size:8pt;color:#636363}@bottom-right{content:"Página " counter(page) " de " counter(pages);font-family:Rawline,Raleway,sans-serif;font-size:8pt;color:#636363}}
  html,body,main,.results,.rel-grid,.container{background:#fff!important}
  .doc{padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;max-width:none}
- .doc .rel-bloco{padding:14px 0 6px}
- .doc .rel-bloco h2.rel-tit{font-size:15px}
- .doc .rel-num .big{font-size:22px}
- .doc .mapa svg{max-height:240px}
+ .doc header{padding-bottom:8px}
+ .doc-marca img{height:32px}
+ .doc-capa{padding:14px 0 12px}
+ .doc h1.doc-tit{font-size:22px}
+ .doc-sub{font-size:10.5px;margin-top:4px}
+ .doc h2.doc-h{font-size:9.5px;margin:14px 0 6px}
+ .doc-resumo .tbl td:nth-child(3){font-size:11px}
+ .rs-k{font-size:8px}
+ .doc .rel-bloco{padding:18px 0 2px}
+ .rel-k{font-size:8.5px;margin-bottom:2px}
+ .doc .rel-bloco h2.rel-tit .rel-n{margin-top:12px}
+ .doc .rel-fonte{font-size:9px}
+ .doc .rel-bloco h2.rel-tit{font-size:13.5px;gap:10px;padding-bottom:6px;margin-bottom:8px}
+ .rel-n{width:22px;height:22px;font-size:11px}
+ .doc .rel-bloco p.e{font-size:9.5px;margin-bottom:6px}
+ .doc .rel-num{padding:6px 12px;margin-bottom:8px}
+ .doc .rel-num .big{font-size:19px}
+ .doc .rel-meta{font-size:9.5px}
+ .doc .kind{margin:10px 0 4px}.doc .kind span{font-size:8.5px}
+ .doc .tbl th,.doc .tbl td{font-size:9px;padding:2.5px 6px!important}
+ .doc .tbl th{font-size:8.5px}
+ .rel-mapa-dados .tbl th,.rel-mapa-dados .tbl td{font-size:8.5px;padding:2px 5px!important}
+ .rel-tabela-tit{font-size:8.5px}
+ .doc .mapa svg{max-height:205px}
+ .doc .faixas{font-size:8px}
+ .doc .leit-doc{font-size:9.5px;padding:6px 10px;margin-top:8px}
+ .doc .rodape-doc{font-size:9px;margin-top:18px}
  .doc .tbl tr{break-inside:avoid}
+ .tab-cols:not(.longa),.doc-resumo,.doc .rel-curto{break-inside:avoid;page-break-inside:avoid}
 }
-.rel-mapa-dados>.kind{grid-column:1/-1;margin-bottom:0}
-.doc .rel-num{break-after:avoid;page-break-after:avoid}.doc .kind{break-after:avoid;page-break-after:avoid}
-.doc .faixas{font-size:10.5px}
-@media print{.rel-mapa-dados{break-inside:avoid;page-break-inside:avoid}}
-@media print{.rel-topo,.doc .rel-curto{break-inside:avoid;page-break-inside:avoid}.doc .leit-doc{break-inside:avoid}}

@@ -2364,7 +2364,7 @@ ${comoLer}${sumario}
   // ---------- relatório: um bloco por item, com número, gráfico, mapa e leitura ----------
   function blocoRel(k) {
     const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div><div class="rel-meta">${ref ? `<span>${ref}</span>` : ""}${fonte ? `<span>Fonte: ${fonte}</span>` : ""}</div></div>`;
-    const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(q.q)}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
+    const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(String(q.q).replace(/:\s*$/, ""))}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
     // bloco longo (com tabela ou mapa): título e primeira parte ficam juntos na página; o resto pode continuar na seguinte
     const bloco = (kick, tit, esq, dir, it) => /<table|<figure/.test(esq + (dir || ""))
       ? `<section class="rel-bloco rel-longo"><div class="rel-topo"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${tit}</h2>${esq}</div>${dir ? `<div class="rel-dir">${dir}</div>` : ""}${lst(it || [])}</section>`
@@ -2431,8 +2431,9 @@ ${comoLer}${sumario}
     main.innerHTML = `<div class="trilha nao-imprime"><a href="#/">Início</a> › Relatório</div><div class="rel-grid">
       <aside class="card nao-imprime"><div class="kind"><span>ITENS DO RELATÓRIO</span></div>${itens.length ? `<ul class="itens">${itens.map((c) => `<li>${esc(c.rot)} <button type="button" class="link" data-rem="${esc(c.k)}">remover</button></li>`).join("")}</ul>` : `<p class="e">Selecione indicadores para montar o relatório: use o botão “+ Relatório” nas páginas.</p><p><a class="b2" href="#/catalogo">Abrir o catálogo</a></p>`}
         <div class="acts"><button class="b1" type="button" data-acao="imprimir">Imprimir ou salvar em PDF</button><button type="button" class="b2" id="rel-csv">Baixar Excel (CSV)</button>${itens.length ? '<button type="button" class="b2" id="rel-limpar">Limpar</button>' : ""}</div></aside>
-      <article class="doc"><header><span class="doc-marca"><img src="assets/logo-sus.png" alt="SUS"><span class="ms ms-doc">MINISTÉRIO DA<br>SAÚDE</span><b>SCTIE</b></span><span>Relatório emitido em ${new Date().toLocaleDateString("pt-BR")} - Versão do painel: ${esc(B.gerado_em)}</span></header>
-        <h1 class="doc-tit">${esc(titulo)}</h1>${itens.length ? `<p class="e rel-sub">${itens.length} ${itens.length === 1 ? "item" : "itens"}, com período e fonte em cada bloco</p>` : ""}
+      <article class="doc"><header><span class="doc-marca"><img src="assets/logo-sus.png" alt="SUS"><span class="ms ms-doc">MINISTÉRIO DA<br>SAÚDE</span><b>SCTIE</b></span><span class="doc-cab-dir"><b>Relatório emitido em ${new Date().toLocaleDateString("pt-BR")}</b><span>Versão do painel: ${esc(B.gerado_em)}</span></span></header>
+        <div class="doc-capa"><p class="doc-org">Secretaria de Ciência, Tecnologia e Inovação e do Complexo Econômico-Industrial da Saúde</p><h1 class="doc-tit">${esc(titulo)}</h1>${itens.length ? `<p class="doc-sub">${itens.length} ${itens.length === 1 ? "item selecionado" : "itens selecionados"}. Cada seção traz o período e a fonte do dado.</p>` : ""}</div>
+        ${itens.length ? '<section class="doc-resumo"><h2 class="doc-h">Resumo</h2><div class="doc-resumo-tab"></div></section>' : ""}
         ${itens.length ? itens.map((c) => blocoRel(c.k)).join("") : '<div class="rel-vazio"><p><b>Nenhum indicador selecionado.</b></p><p class="e">Em cada página, o botão “+ Relatório” adiciona o item aqui.</p><p><a class="b1" href="#/catalogo">Escolher indicadores</a></p></div>'}
         ${itens.length ? `<div class="rodape-doc"><b>Fontes utilizadas</b><ul class="rel-fontes">${[...new Set(linhas.map((r) => r[3]).filter(Boolean))].map((f) => `<li>${f}</li>`).join("")}</ul>${itens.some((c) => contaPessoas(c.k)) ? "<p>Nos indicadores de pessoas, cada total conta pessoas distintas no seu período e recorte; a mesma pessoa pode aparecer em mais de um mês, grupo ou UF.</p>" : ""}</div>` : ""}</article></div>`;
     // no relatório, a tabela que na tela fica escondida embaixo do mapa vira uma tabela comum, inteira e sem rolagem
@@ -2442,6 +2443,39 @@ ${comoLer}${sumario}
       box.innerHTML = `<p class="rel-tabela-tit">${/ver dados em tabela/i.test(sm) ? "Dados por UF" : esc(sm)}</p>`; box.appendChild(w);
       const fig = d.previousElementSibling; if (fig && fig.tagName === "FIGURE") { const g = document.createElement("div"); g.className = "rel-mapa-dados"; const tit = fig.previousElementSibling && fig.previousElementSibling.classList.contains("kind") ? fig.previousElementSibling : null; fig.replaceWith(g); if (tit) g.append(tit); g.append(fig, box); d.remove(); } else d.replaceWith(box);
     });
+    // relatório como documento: seções numeradas, resumo na abertura e tabelas compactas
+    const doc = main.querySelector(".doc .doc-resumo") && main.querySelector(".doc");
+    if (doc) {
+      const res = [...doc.querySelectorAll(".rel-bloco")].map((sec, k) => {
+        const h = sec.querySelector(".rel-tit"); const tit = h ? h.textContent.trim() : ""; const kk = sec.querySelector(".sec-kicker"); const kick = kk ? kk.textContent : "";
+        // o rótulo do departamento entra no próprio título, para nunca ficar sozinho no fim da página
+        if (h) { h.innerHTML = `<span class="rel-n">${k + 1}</span><span class="rel-tt">${kick ? `<span class="rel-k">${esc(kick)}</span>` : ""}${h.innerHTML}</span>`; if (kk) kk.remove(); } const big = sec.querySelector(".rel-num .big"); const ref = sec.querySelector(".rel-meta span");
+        return [`${k + 1}`, `<span class="rs-k">${esc(kick)}</span>${esc(tit)}`, big ? `<b>${esc(big.textContent.trim())}</b>` : "—", ref ? esc(ref.textContent.trim()) : ""];
+      });
+      doc.querySelector(".doc-resumo-tab").innerHTML = tabela(["Nº", "Item", "Resultado", "Referência"], res, [2]);
+      // unidade repetida em todas as células (ex.: "19,7 por 100 habitantes") passa para o cabeçalho
+      doc.querySelectorAll(".rel-bloco table").forEach((t) => {
+        if (!t.tHead || !t.tBodies[0]) return; const rows = [...t.tBodies[0].rows];
+        [...t.tHead.rows[0].cells].forEach((th, c) => {
+          if (!c) return; const cel = rows.map((r) => r.cells[c]).filter((td) => td && !/^(sem dado|—|-)$/i.test(td.textContent.trim()));
+          let suf = null; if (cel.length < 3 || !cel.every((td) => {
+            const m = td.textContent.trim().match(/^-?[\d.,]+%?\s+(\D.*)$/); if (!m) return false; if (suf === null) suf = m[1]; return m[1] === suf;
+          }) || !suf) return;
+          cel.forEach((td) => (td.innerHTML = td.innerHTML.replace(` ${esc(suf)}`, "")));
+          if (!th.textContent.toLowerCase().includes(suf.toLowerCase())) th.insertAdjacentHTML("beforeend", ` <small>(${esc(suf)})</small>`);
+        });
+      });
+      // listas longas e estreitas ficam em duas colunas, lado a lado
+      doc.querySelectorAll(".rel-bloco .tabela-wrap").forEach((w) => {
+        const t = w.querySelector("table"); if (!t || !t.tHead || !t.tBodies[0]) return; const rows = [...t.tBodies[0].rows];
+        if (rows.length < 12 || t.tHead.rows[0].cells.length > 4) return;
+        // mesma largura de colunas nas duas metades, para as linhas ficarem alinhadas
+        const nc = t.tHead.rows[0].cells.length; const peso = Array.from({length: nc}, (_, c) => Math.max(4, ...[...t.tHead.rows[0].cells[c].textContent.split(/\s+/)].map((w2) => w2.length), ...rows.map((r) => (r.cells[c] ? r.cells[c].textContent.trim().length : 0))));
+        const tot = peso.reduce((x, y) => x + y, 0); t.insertAdjacentHTML("afterbegin", `<colgroup>${peso.map((w2) => `<col style="width:${(w2 / tot * 100).toFixed(1)}%">`).join("")}</colgroup>`);
+        const t2 = t.cloneNode(false); t2.appendChild(t.querySelector("colgroup").cloneNode(true)); t2.appendChild(t.tHead.cloneNode(true)); const tb = document.createElement("tbody"); rows.slice(Math.ceil(rows.length / 2)).forEach((r) => tb.appendChild(r)); t2.appendChild(tb);
+        const box = document.createElement("div"); box.className = `tab-cols${rows.length > 44 ? " longa" : ""}`; const w2 = w.cloneNode(false); w2.appendChild(t2); w.replaceWith(box); box.append(w, w2);
+      });
+    }
     main.querySelectorAll("[data-rem]").forEach((b) => (b.onclick = () => {
       salvarCesta(cesta().filter((c) => c.k !== b.dataset.rem)); rota();
     }));
