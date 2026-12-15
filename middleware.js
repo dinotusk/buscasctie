@@ -20,7 +20,7 @@ function telaLogin(url, status = 401, extra = {}) {
   const chave = url.searchParams.get("erro") || (url.searchParams.has("saiu") ? "saiu" : "");
   const msg = MENSAGENS[chave];
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="ie=edge"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel SCTIE: Acesso</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
+<title>Painel SCTIE - Acesso</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/login.css"></head><body>
 <header class="topo"><div class="wrap marca"><img src="/assets/govbr-logo.png" alt="gov.br" height="38"><span class="div"></span><span class="sign">Ministério da Saúde</span></div></header>
@@ -35,7 +35,7 @@ ${msg ? `<div class="${msg[0]}" role="${msg[0] === "erro" ? "alert" : "status"}"
 <button type="submit">Entrar</button>
 <p class="nota">A sessão fica aberta por ${HORAS_SESSAO} horas neste navegador. Em computador compartilhado, use “Sair” ao terminar. Esqueceu a senha? Peça a um administrador do Painel para redefinir.</p>
 </form></main>
-<footer><div class="wrap"><img src="/assets/govbr-logo-branco.png" alt="gov.br" style="width:110px;display:block;margin-bottom:12px"><b>PAINEL SCTIE</b>, uso interno da Secretaria</div></footer>
+<footer><div class="wrap"><img src="/assets/govbr-logo-branco.png" alt="gov.br" style="width:110px;display:block;margin-bottom:12px"><b>PAINEL SCTIE</b> - uso interno da Secretaria</div></footer>
 <script src="/assets/login.js"></script></body></html>`;
   return new Response(html, {headers: {"cache-control": "no-store", "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex", ...extra}, status});
 }

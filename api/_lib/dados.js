@@ -11,19 +11,19 @@ export const ARQ_ESTADO = "dados/estado.json";
 
 // Partes da base que podem ser corrigidas à mão (números de séries curtas, metas e totais)
 export const BLOCOS = {
-  "cad_func": {nome: "Farmácia Popular, farmácias em funcionamento (cadastro)"},
-  "ceaf_brasil": {nome: "CEAF, usuários no Brasil por ano e grupo"},
-  cesaf: {nome: "CESAF, envios por programa"},
-  conitec: {nome: "Conitec, indicadores do DGITS"},
-  decit: {nome: "DECIT, metas (previsto e realizado)"},
+  "cad_func": {nome: "Farmácia Popular - farmácias em funcionamento (cadastro)"},
+  "ceaf_brasil": {nome: "CEAF - usuários no Brasil por ano e grupo"},
+  cesaf: {nome: "CESAF - envios por programa"},
+  conitec: {nome: "Conitec - indicadores do DGITS"},
+  decit: {nome: "DECIT - metas (previsto e realizado)"},
   dgits: {
-    nome: "DGITS, séries anuais",
+    nome: "DGITS - séries anuais",
     rotulos: {DGITS_CONTRIB: "Contribuições", DGITS_CP: "Consultas públicas", DGITS_PAC: "Chamadas c/ pacientes", DGITS_REC: "Recomendações", DGITS_REL: "Relatórios", DGITS_TEC: "Tecnologias avaliadas"}
   },
-  "pfpb_bf": {nome: "Farmácia Popular, beneficiários do Bolsa Família"},
-  "pfpb_hd": {nome: "Farmácia Popular, hipertensão e diabetes por ano"},
-  "pfpb_mulheres": {nome: "Farmácia Popular, mulheres atendidas"},
-  qualifar: {nome: "Qualifar-SUS, municípios habilitados"}
+  "pfpb_bf": {nome: "Farmácia Popular - beneficiários do Bolsa Família"},
+  "pfpb_hd": {nome: "Farmácia Popular - hipertensão e diabetes por ano"},
+  "pfpb_mulheres": {nome: "Farmácia Popular - mulheres atendidas"},
+  qualifar: {nome: "Qualifar-SUS - municípios habilitados"}
 };
 
 const RAIZ = process.cwd();
@@ -76,7 +76,7 @@ export function rotulo(bloco, caminho, base) {
     }
     return k === "None" ? "posição atual" : k;
   });
-  return partes.join(", ");
+  return partes.join(" - ");
 }
 
 // Todos os números (e vazios) editáveis de um bloco, com o caminho de cada um
