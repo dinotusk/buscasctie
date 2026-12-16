@@ -1985,7 +1985,7 @@ ${comoLer}${sumario}
     const topo = `<div class="trilha"><a href="#/">Início</a> › <a href="#/catalogo?dep=${i.dep}">Catálogo</a> › Indicador</div><div class="sec-kicker">${esc(i.id)} - ${esc(i.dep)}</div><h1 class="titulo-pagina">${esc(i.nome)}</h1>
       <div class="acts" style="margin-bottom:14px">${statusInd(i)}${btnRel("ind", i.id, i.nome)}</div>`;
     if (!x) {
-      main.innerHTML = topo + leitura([...leituraDoPainel(i), ...leituraInd(i, null)].slice(0, 6), {f: null}) + cardWrap(`<div class="kind"><span>AGUARDANDO DADOS DA ÁREA RESPONSÁVEL</span></div><p>Este indicador faz parte do catálogo da SCTIE.${(i.meta.comav || {}).definicao ? " A definição e a metodologia estão disponíveis para consulta na ficha técnica abaixo." : ""} Os resultados serão publicados após o recebimento e a validação dos dados.</p><p class="e">${esc(i.meta.falta || i.obs || "")}</p>`) + fichaTecnica(i, null); return;
+      main.innerHTML = topo + leitura([...leituraDoPainel(i), ...leituraInd(i, null)].slice(0, 6), {f: null}) + cardWrap(`<div class="kind"><span>AGUARDANDO DADOS DA ÁREA RESPONSÁVEL</span></div><p>Este indicador faz parte do catálogo da SCTIE.${(i.meta.comav || {}).definicao && FICHA_LIGADA ? " A definição e a metodologia estão disponíveis para consulta na ficha técnica abaixo." : ""} Os resultados serão publicados após o recebimento e a validação dos dados.</p><p class="e">${esc(i.meta.falta || i.obs || "")}</p>`) + fichaTecnica(i, null); return;
     }
     main.innerHTML = `${topo + leitura([...leituraDoPainel(i), ...leituraInd(i, x).filter((q) => !(leituraDoPainel(i).length && /^(Evolução|Evolução do uso|Meta de 2026)$/.test(q.q)))].slice(0, 6), {f: x.fonte || null, ref: x.ref})}<section class="grid2">
       ${!nulo(x.valor) ? cardWrap(`<div id="trecho-anual" class="trecho-alvo"></div>${(() => {
@@ -2006,7 +2006,9 @@ ${comoLer}${sumario}
     }
   }
   // ficha técnica: metadados da planilha da COMAV + fonte e período usados no Painel
+  const FICHA_LIGADA = false; // ficha técnica desligada a pedido; para voltar, trocar para true
   function fichaTecnica(i, x) {
+    if (!FICHA_LIGADA) return "";
     const m = i.meta, c = m.comav || {}, f = x ? fonte(x.fonte) : null; const ni = (v) => (v ? esc(v) : '<span class="pend">não informado</span>');
     const lk = (u, t) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t || u)}</a>` : "");
     const lim = [m.falta, x && x.nota, c.obs_comav].filter(Boolean).map(esc);
@@ -2757,7 +2759,7 @@ ${comoLer}${sumario}
       ${cardWrap(`<div class="kind"><span>ATUALIZAÇÃO DOS DADOS</span></div><p>Cada base tem a sua data de extração e o seu período. A data da versão do painel não indica que todos os dados vão até ela.</p><p class="e">Período, extração e frequência de cada base: <a href="#/fontes">Fontes e metodologia</a>.</p>`)}
       ${cardWrap(`<div class="kind"><span>COMO COMUNICAR UMA INCONSISTÊNCIA</span></div><p>Anote o código do indicador (por exemplo, SCTIE-102), a tela e o valor que parece errado, e envie à equipe do Painel na SCTIE.</p><p class="w">Canal técnico oficial do Painel: a definir pela SCTIE.</p>`)}
       ${cardWrap(`<div class="kind"><span>ATENDIMENTO AO CIDADÃO</span></div><ul class="cuidados"><li>Ouvidoria: ${L("https://falabr.cgu.gov.br/", "Fala.BR")}</li><li>Pedidos de acesso à informação: ${L("https://www.gov.br/saude/pt-br/acesso-a-informacao/sic", "Serviço de Informação ao Cidadão do Ministério da Saúde")}</li><li>${L("https://www.gov.br/saude/pt-br/composicao/secretaria-de-ciencia-tecnologia-e-inovacao-em-saude-sctie/", "Página da SCTIE no gov.br")}</li><li>${L("https://dadosabertos.saude.gov.br/", "Portal de Dados Abertos do SUS")}</li></ul>`)}
-      ${cardWrap(`<div class="kind"><span>COMO CITAR</span></div><p>BRASIL. Ministério da Saúde. ${ORG}. Painel de Indicadores da SCTIE. Nome do indicador. Período de referência. Fonte dos dados. Data de acesso.</p><p class="e">Cada ficha de indicador traz a citação já preenchida, em “Ficha técnica e metodologia”.</p>`)}
+      ${cardWrap(`<div class="kind"><span>COMO CITAR</span></div><p>BRASIL. Ministério da Saúde. ${ORG}. Painel de Indicadores da SCTIE. Nome do indicador. Período de referência. Fonte dos dados. Data de acesso.</p>`)}
       ${cardWrap(`<div class="kind"><span>PRIVACIDADE</span></div><p>O Painel mostra apenas números agregados. Não exibe nome, CPF ou outro dado que identifique pessoas. Da lista de farmácias, só entram campos públicos (nome e endereço).</p><p class="e">O site usa apenas o cookie de sessão necessário para o login. Não usa cookies de publicidade ou de rastreamento. Regras de proteção para recortes com poucos usuários ainda serão definidas com a área de proteção de dados.</p>`)}
       ${cardWrap(`<div class="kind"><span>ACESSIBILIDADE</span></div><p>O Painel segue o padrão gov.br: atalho para o conteúdo, navegação por teclado, tabelas com os dados de cada gráfico e mapa, e contraste das cores conferido.</p><p class="w">Ainda não implantados: VLibras e modo de alto contraste.</p>`)}
       ${cardWrap(`<div class="kind"><span>HISTÓRICO DE ATUALIZAÇÕES</span></div><ul class="cuidados"><li><b>15/12/2026:</b> revisão de conteúdo, acessibilidade e exportações a partir de auditoria externa.</li><li><b>14/12/2026:</b> lista de farmácias participantes de 30/11/2026.</li><li><b>01/12/2026:</b> nova versão da base do Painel.</li></ul>`)}
