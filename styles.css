@@ -926,3 +926,4 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 .abas a svg.ico-p{color:currentColor}
 .b1 svg.ico,.header-links svg.ico{color:currentColor}
 @media print{svg.ico{color:#1351b4!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.kpi-nome .v a{color:#1351b4;text-decoration:underline;text-underline-offset:3px}

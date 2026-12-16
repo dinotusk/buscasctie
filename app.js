@@ -1982,6 +1982,8 @@ ${comoLer}${sumario}
     });
     const comRota = RT ? perto.filter((x) => !Number.isNaN(x.rk)) : [];
     const pertoFarm = RT ? comRota.filter((x) => x.farm && x.rk < Infinity).sort((a, b) => a.rk - b.rk)[0] || null : perto.find((x) => x.farm);
+    // para quem já tem farmácia: a cidade sem farmácia participante mais próxima (linha reta; estrada quando houver rota calculada)
+    const pertoSem = m.farm ? perto.find((x) => !x.farm) || null : null;
     const semEstrada = RT && comRota.length && comRota.every((x) => x.rk === Infinity);
     const hTxt = (h) => (nulo(h) ? "" : h < 1 ? `${Math.round(h * 60)} min` : `${n(Math.floor(h), 0)} h ${String(Math.round((h % 1) * 60)).padStart(2, "0")}`);
     const viz = (RT ? comRota.slice(0, 13).sort((a, b) => a.rk - b.rk).slice(0, 8) : perto.slice(0, 8)); const vizFarm = viz.filter((x) => x.farm).length;
@@ -1991,7 +1993,7 @@ ${comoLer}${sumario}
       ${kpi("Farmácias participantes", n(m.farm), m.farm ? `${n(m.farm / U.farmacias * 100, 1)}% das farmácias de ${esc(U.nome)}` : "nenhuma participante", m.farm ? "" : "kpi-alerta")}
       ${kpi("População", m.pop ? n(m.pop) : "—", m.pop ? (m.farm ? `${n(m.farm / m.pop * 1e5, 1)} farmácias por 100 mil hab.` : "habitantes sem farmácia participante") : "ainda não está na base", "", "ibge", "estimativa 2026")}
       ${kpi("No estado", m.farm ? `${pos}º` : `${semUF} de ${doUF.length}`, m.farm ? `de ${doUF.length} municípios em nº de farmácias` : `municípios ${({no: "do", na: "da", em: "de"})[PREP[m.uf]] || "de"} ${esc(U.nome)} sem farmácia participante do programa`)}
-      ${m.farm ? kpi("Município do entorno mais próximo com farmácia", pertoFarm ? esc(pertoFarm.nome) : "—", pertoFarm ? (!nulo(pertoFarm.rk) && pertoFarm.rk < Infinity ? `${n(pertoFarm.rk, 0)} km - ${hTxt(pertoFarm.rh)} de carro` : pertoFarm.uf) : "", "kpi-nome", "rotas") :
+      ${m.farm ? kpi("Município mais próximo sem farmácia participante", pertoSem ? `<a href="#/municipio/${pertoSem.ibge}">${esc(pertoSem.nome)}</a>` : "—", pertoSem ? `${pertoSem.uf} - ${!nulo(pertoSem.rk) && pertoSem.rk < Infinity ? `${n(pertoSem.rk, 0)} km por estrada, ${hTxt(pertoSem.rh)} de carro` : `cerca de ${n(pertoSem.d, 0)} km em linha reta`} - ${n(pertoSem.pop)} hab.` : "todos os municípios com localização têm farmácia participante", "kpi-nome", "lista", `lista de ${B.lista.data}`) :
     kpi("Farmácia mais próxima por estrada", semEstrada ? "Sem rota" : pertoFarm && !nulo(pertoFarm.rk) ? `${n(pertoFarm.rk, 0)} km` : pertoFarm ? esc(pertoFarm.nome) : "—", semEstrada ? "sem ligação por estrada aos municípios do entorno (acesso fluvial ou aéreo)" : pertoFarm && !nulo(pertoFarm.rk) ? `${esc(pertoFarm.nome)} (${pertoFarm.uf}) - ${hTxt(pertoFarm.rh)} de carro` : "distância por estrada em cálculo", semEstrada ? "kpi-alerta" : "", "rotas")}</section>`;
     // leitura gerencial
     const it = [];
@@ -2705,7 +2707,7 @@ ${comoLer}${sumario}
     r.querySelectorAll(".kpi .k").forEach((k) => {
       const a = k.closest(".kpi"); const href = (a && a.getAttribute("href")) || ""; const id = idDe(href);
       const dep = (k.textContent.trim().match(/^(DAF|DECIT|DECIS|DGITS)\b/) || [])[1];
-      const c = id ? obterIconeIndicador(id) : dep ? IC.porDepartamento[dep] : /pfpb\/rede|farm/i.test(href) ? "fas fa-clinic-medical" : temaDe(k.textContent);
+      const c = id ? obterIconeIndicador(id) : dep ? IC.porDepartamento[dep] : /^\s*Município/.test(k.textContent) ? IC.gerais.municipio : /pfpb\/rede|farm/i.test(href) ? "fas fa-clinic-medical" : temaDe(k.textContent);
       if (c) { poe(k, ico(c), "com-ico"); }
     });
     // destaques e cartões de indicador
