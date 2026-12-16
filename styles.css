@@ -936,3 +936,20 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 .mapa-mun path.mm-sem{fill:#e52207!important}
 .mapa-mun path.mm-fora{fill:#ececec!important;pointer-events:none}
 @media(max-width:620px){.mm-filtros label{flex:1 1 100%}.mm-filtros select{min-width:0;width:100%}.mm-conta{flex-basis:100%}}
+/* vazios assistenciais: pontos sobre o Brasil; cor e forma (cheio x vazado) distinguem a faixa de IVS */
+.mapa-vazios path.mapa-fundo{fill:#dbe8fb;stroke:#fff;stroke-width:1;cursor:default}
+.mapa-vazios path.vz-mt{fill:#e52207;stroke:#fff;stroke-width:1}
+.mapa-vazios path.vz-a{fill:#fff;stroke:#e52207;stroke-width:1.6}
+.mapa-vazios path.vz-fora{display:none}
+.mapa-vazios path.halo{display:none}
+.vz-leg{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#333;margin-bottom:4px}
+.vz-leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.vz-leg i.vz-mt{background:#e52207;border:1px solid #fff}.vz-leg i.vz-a{background:#fff;border:2px solid #e52207;width:9px;height:9px}
+.mapa-vazios svg{max-height:560px}
+.vz-filtros{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:6px 0 4px}
+.vz-filtros label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#333}
+.vz-filtros select{min-height:40px;padding:6px 10px;border:1px solid #888;border-radius:6px;background:#fff;font:inherit;font-weight:400;min-width:140px}
+.vz-filtros select:focus-visible{outline:4px dashed #c2850c;outline-offset:2px}
+.vz-filtros .b2{min-height:40px}
+@media(max-width:620px){.vz-filtros label{flex:1 1 45%}.vz-filtros select{min-width:0;width:100%}}
+.vz-tit{font-size:15px;font-weight:700;color:#071d41;margin:16px 0 4px}
