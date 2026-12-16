@@ -130,15 +130,26 @@
   }).join(" ").replace(/ S a\.?$/, " S.A.").replace(/^Não Informado$/, "Não informado").replace(/^Abbvie\b/, "AbbVie");
   const MUN = (B.municipios || []).map(([ibge, nome, uf, farm, pop, lat, lon]) => ({ibge, nome, uf, farm, pop, lat, lon}));
   const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  // ---------- tema claro, escuro ou do sistema (a escolha fica salva no navegador; o PDF sai sempre claro) ----------
+  const escuro = () => document.documentElement.getAttribute("data-theme") === "dark";
+  const temaSalvo = () => { try { return localStorage.getItem("busca-sctie-tema") || "claro"; } catch (e) { return "claro"; } };
+  const mqEscuro = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+  function aplicaTema(redesenha) {
+    const t = temaSalvo(), novo = t === "escuro" || (t === "sistema" && mqEscuro && mqEscuro.matches) ? "dark" : "light";
+    const mudou = document.documentElement.getAttribute("data-theme") !== novo; document.documentElement.setAttribute("data-theme", novo);
+    const sel = document.getElementById("tema"); if (sel) sel.value = t;
+    if (mudou && redesenha && typeof rota === "function") rota(); // mapas e gráficos são desenhados com as cores do tema
+  }
   function cor(t) {
     const tt = Math.max(0, Math.min(1, t));
     // escala sequencial azul do Design System gov.br: blue-warm-vivid-10 (#d4e5ff) -> 50 (#2670e8) -> 90 (#071d41)
-    const A = [212, 229, 255], M = [38, 112, 232], Z = [7, 29, 65]; const [p, q, u] = tt <= 0.5 ? [A, M, tt / 0.5] : [M, Z, (tt - 0.5) / 0.5];
+    // no tema escuro a escala se inverte (mais = mais claro), para o tom mais forte não sumir no fundo escuro
+    const A = escuro() ? [29, 67, 120] : [212, 229, 255], M = [38, 112, 232], Z = escuro() ? [212, 229, 255] : [7, 29, 65]; const [p, q, u] = tt <= 0.5 ? [A, M, tt / 0.5] : [M, Z, (tt - 0.5) / 0.5];
     const [r, g, b] = [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * u);
     return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
   }
   // faixas de cor no padrão gov.br: tons blue-warm-vivid 10, 30, 50, 70 e 90
-  const FAIXAS = ["#d4e5ff", "#81aefc", "#2670e8", "#1351b4", "#071d41"];
+  const FAIXAS_CLARO = ["#d4e5ff", "#81aefc", "#2670e8", "#1351b4", "#071d41"], FAIXAS_ESCURO = ["#1d4378", "#1f5fc9", "#4f8bf0", "#a8c8ff", "#e3edff"];
   const brDe = (k) => (mediaBR[k] ? mediaBR[k]() : null);
   function mapa(vals, fmt, destaque, titulo, det, br) {
     const dica = (u) => (det ? ` - ${det(u)}` : "");
@@ -148,6 +159,7 @@
     let cortes = [...new Set(Array.from({length: qt + 1}, (_, i) => vs[Math.round(i / qt * (vs.length - 1))]))];
     if (cortes.length < 2) cortes = [cortes[0], cortes[0]];
     const nf = cortes.length - 1;
+    const FAIXAS = escuro() ? FAIXAS_ESCURO : FAIXAS_CLARO;
     const cores = nf === 5 ? FAIXAS : Array.from({length: nf}, (_, i) => FAIXAS[nf === 1 ? 2 : Math.round(i * 4 / (nf - 1))]);
     const faixa = (v) => { const i = cortes.slice(1).findIndex((c) => v <= c + 1e-9); return i < 0 ? nf - 1 : i; };
     const num = (v) => { const t = fmt(v); const m = String(t).match(/^-?[\d.,]+%?/); return m ? m[0] : t; };
@@ -2944,5 +2956,14 @@ ${comoLer}${sumario}
   document.getElementById("faixa-base").textContent = `${B.exemplo ? "Dados fictícios de exemplo - " : ""}${ORG}`;
   document.getElementById("rodape-base").textContent = `Versão do painel: ${B.gerado_em} - período e extração de cada dado em Fontes`;
   { const ro = document.getElementById("rodape-org"); if (ro) ro.textContent = ORG; }
+  // seletor de tema no cabeçalho; "Sistema" acompanha a configuração do computador ou do celular
+  aplicaTema(false);
+  const selTema = document.getElementById("tema");
+  if (selTema) selTema.addEventListener("change", () => { try { localStorage.setItem("busca-sctie-tema", selTema.value); } catch (e) { /* sem armazenamento: vale só nesta visita */ document.documentElement.setAttribute("data-theme", selTema.value === "escuro" ? "dark" : "light"); rota(); return; } aplicaTema(true); });
+  if (mqEscuro) (mqEscuro.addEventListener ? mqEscuro.addEventListener("change", () => aplicaTema(true)) : mqEscuro.addListener(() => aplicaTema(true)));
+  // impressão e PDF sempre no tema claro
+  let temaAntesImpressao = null;
+  window.addEventListener("beforeprint", () => { if (escuro()) { temaAntesImpressao = "dark"; document.documentElement.setAttribute("data-theme", "light"); rota(); } });
+  window.addEventListener("afterprint", () => { if (temaAntesImpressao) { temaAntesImpressao = null; document.documentElement.setAttribute("data-theme", "dark"); rota(); } });
   window.addEventListener("hashchange", rota); atualizarContador(); rota();
 })();

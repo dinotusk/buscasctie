@@ -1,0 +1,31 @@
+/* ajustes do tema escuro que não saem automaticamente de styles.css */
+:root[data-theme="dark"]{color-scheme:dark;--gov-azul:#a8c8ff;--gov-azul-escuro:#ffffff;--gov-azul-medio:#dbe7fb;--gov-azul-claro:#143a73;--gov-texto:#e8edf5;--gov-borda:#3a5a8c;--gov-foco:#ffcd07}
+:root[data-theme="dark"] body{background:#071d41}
+:root[data-theme="dark"] .header-logo img{filter:brightness(0) invert(1)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .doc{box-shadow:0 4px 15px #0006}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#0b2248;color:#e8edf5;border-color:#7d92b3}
+:root[data-theme="dark"] input::placeholder{color:#aebbd0}
+:root[data-theme="dark"] a{color:#a8c8ff}
+/* escala dos mapas: no escuro, mais é mais claro */
+:root[data-theme="dark"] .escala i{background:linear-gradient(90deg,#1d4378,#2670e8 50%,#d4e5ff);border-color:#3a5a8c}
+:root[data-theme="dark"] .bh-t i{background:linear-gradient(90deg,#7fb0ff,#a8c8ff)}
+:root[data-theme="dark"] .sem-cx{background:repeating-linear-gradient(45deg,#7d92b3 0 1.3px,#16386b 1.3px 4.5px)!important;border-color:#7d92b3!important}
+:root[data-theme="dark"] .faixas .faixa-sem i{background:repeating-linear-gradient(45deg,#16386b 0 3px,#3a5a8c 3px 6px);border-color:#3a5a8c}
+:root[data-theme="dark"] #sem-dado rect:first-child{fill:#16386b}
+:root[data-theme="dark"] #sem-dado rect:last-child{fill:#7d92b3}
+:root[data-theme="dark"] .tbl tbody tr:hover td{background-image:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08))}
+/* cores fixas dentro dos gráficos e mapas */
+:root[data-theme="dark"] svg [fill="#fff"],:root[data-theme="dark"] svg [fill="#ffffff"]{fill:#0f2a55}
+:root[data-theme="dark"] svg [stroke="#fff"],:root[data-theme="dark"] svg [stroke="#ffffff"]{stroke:#0f2a55}
+:root[data-theme="dark"] svg [stroke="#e6e6e6"]{stroke:#2b4a7a}
+:root[data-theme="dark"] svg [stroke="#555"],:root[data-theme="dark"] svg [stroke="#888"]{stroke:#aebbd0}
+:root[data-theme="dark"] svg [stroke="#071d41"]{stroke:#e8edf5}
+:root[data-theme="dark"] svg [stroke="#155bcb"]{stroke:#7fb0ff}
+:root[data-theme="dark"] svg [fill="#071d41"]{fill:#e8edf5}
+:root[data-theme="dark"] svg [fill="#fff5c2"]{fill:#4a3c00}
+:root[data-theme="dark"] svg [stroke="#7a5600"]{stroke:#ffd166}
+:root[data-theme="dark"] svg [style*="fill:#7a5600"]{fill:#ffd166!important}
+:root[data-theme="dark"] svg [style*="fill:#333"]{fill:#e8edf5!important}
+:root[data-theme="dark"] svg text{fill:#c9d3e3}
+:root[data-theme="dark"] .mapa-dica{background:#e8edf5;color:#071d41}
+:root[data-theme="dark"] .mapa-dica a{color:#1351b4}

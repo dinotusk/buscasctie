@@ -7,7 +7,14 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612161745">
+<link rel="stylesheet" href="styles.css?v=202612161900">
+<link rel="stylesheet" href="tema-escuro.css?v=202612161900">
+<script>
+/* tema escolhido (claro, escuro ou o do sistema), aplicado antes de desenhar a página */
+(function () { var t = "claro"; try { t = localStorage.getItem("busca-sctie-tema") || "claro"; } catch (e) {}
+  var esc = t === "escuro" || (t === "sistema" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme", esc ? "dark" : "light"); })();
+</script>
 </head>
 <body>
 <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><pattern id="sem-dado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0f0f0"/><rect width="1.6" height="6" fill="#adadad"/></pattern></defs></svg>
@@ -22,6 +29,7 @@
       </a>
       <nav class="header-links" aria-label="Seções">
         <a href="#/relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a>
+        <label class="tema-sel"><span>Tema</span><select id="tema" aria-label="Tema de cores da tela"><option value="claro">Claro</option><option value="escuro">Escuro</option><option value="sistema">Sistema</option></select></label>
         <a href="#/fontes">Fontes</a>
         <a href="#/admin" data-gestao hidden>Administração</a>
         <a href="#/conta" id="usuario-topo" class="usuario-topo" hidden>Minha conta</a>
@@ -97,6 +105,6 @@
 <script src="base-fallback.js"></script>
 <script src="admin.js?v=202612161000"></script>
 <script src="icones.js?v=202612161400"></script>
-<script src="app.js?v=202612161745"></script>
+<script src="app.js?v=202612161900"></script>
 </body>
 </html>
