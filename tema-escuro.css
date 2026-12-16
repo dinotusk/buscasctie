@@ -544,7 +544,7 @@
 :root[data-theme="dark"] .tema-lista button::before{border:2px solid #757575;border-radius:50%}
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]{color:#81aefc}
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]::before{border:5px solid #81aefc}
-:root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+:root[data-theme="dark"] :is(button,:root[data-theme="dark"] a)[data-dica]:hover::after,:root[data-theme="dark"] :is(button,:root[data-theme="dark"] a)[data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 :root[data-theme="dark"] .cond-grupo{color:#fcfcfc}
 :root[data-theme="dark"] .prev-teste{background:#1c1d1f;border:1px solid #4a4a4a;border-radius:8px}
 :root[data-theme="dark"] .prev-teste div{background:#2d2e2f}
@@ -622,7 +622,7 @@
 :root[data-theme="dark"] .site-footer #rodape-base{color:#cccccc}
 :root[data-theme="dark"] .sub-abas.sub2{background:#1c1d1f}
 /* dica dos botões: superfície clara e texto escuro no tema escuro */
-:root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
+:root[data-theme="dark"] :is(button,a)[data-dica]:hover::after,:root[data-theme="dark"] :is(button,a)[data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
 :root[data-theme="dark"] .rel-ico.no-rel{color:#70e17b}
 :root[data-theme="dark"] .b1:hover,:root[data-theme="dark"] .primary-button:hover,:root[data-theme="dark"] .search-submit:hover,:root[data-theme="dark"] .search-button:hover{background:#adcdff!important;color:#000000!important}
 :root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}

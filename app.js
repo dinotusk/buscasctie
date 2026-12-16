@@ -285,8 +285,19 @@
     return `<table class="sr-only"><caption>Valores do gráfico</caption>${pts.map(([a, v]) => `<tr><th scope="row">${esc(String(a).replace("*", " (parcial)"))}</th><td>${nulo(v) ? "sem dado" : n(v)}</td></tr>`).join("")}${varTab}</table><div class="gb${opts.mini ? " gb-mini" : ""}" aria-hidden="true" style="min-height:${h + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div>${conect}</div><div class="gb-x">${xs}</div></div>`;
   }
   // várias séries ao longo do tempo: linhas com rótulo direto, traço e marcador diferentes por série (gov.br/ds)
+  // Gráfico de várias linhas. O desenho é refeito na largura real do cartão (ajustaLinhas): assim as letras ficam
+  // sempre do mesmo tamanho, em vez de crescerem quando o cartão ocupa a página toda.
+  let LM = [];
   function linhasMulti(rotulos, series, opts = {}) {
-    const W = 560, H = opts.h || 230, pl = 52, pr = 128, pt = 14, pb = 30; const fmt = opts.fmt || compacto;
+    const id = LM.push({rotulos, series, opts}) - 1;
+    return linhasMultiFim(rotulos, series, opts, id);
+  }
+  function svgMulti(rotulos, series, opts, W) {
+    const fmt = opts.fmt || compacto; const H = opts.h || (W > 800 ? 270 : 230), pl = 52, pt = 14, pb = 30;
+    // espaço à direita para o nome de cada linha: cabe o maior nome, até 30% da largura; nome maior é cortado com reticências
+    const CW = 7; const maior = Math.max(...series.map((x) => String(x.nome).length), 14);
+    const pr = Math.round(Math.min(Math.max(maior * CW + 18, 120), Math.max(W * 0.3, 120))); const cabe = Math.max(8, Math.floor((pr - 18) / CW));
+    const nomeC = (t) => (String(t).length > cabe ? `${String(t).slice(0, cabe - 1).trim()}…` : String(t));
     const mx = Math.max(...series.flatMap((x) => x.vals.map((v) => v || 0))) || 1; const [top, passo] = escala(mx, 4);
     const X = (i) => pl + (rotulos.length > 1 ? i * (W - pl - pr) / (rotulos.length - 1) : (W - pl - pr) / 2), Y = (v) => pt + (H - pt - pb) * (1 - (v || 0) / top);
     const TR = ["", "7 4", "2 3"], MK = ["c", "q", "d"];
@@ -303,10 +314,21 @@
     const lin = series.map((x, si) => {
       const d = x.vals.slice(0, uc + 1).map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(" "); const dp = uc < ult ? `M${X(uc)},${Y(x.vals[uc])} ${x.vals.slice(uc + 1).map((v, j) => `L${X(uc + 1 + j)},${Y(v)}`).join(" ")}` : "";
       return `<path d="${d}" fill="none" stroke="${x.cor}" stroke-width="2.5" stroke-dasharray="${TR[si % 3]}" stroke-linejoin="round"/>${dp ? `<path d="${dp}" fill="none" stroke="${x.cor}" stroke-width="2" stroke-dasharray="2 4" opacity=".4"/>` : ""}${x.vals.map((v, i) => `<g${par(i) ? ' opacity=".5"' : ""}>${mark(MK[si % 3], X(i), Y(v), x.cor, par(i))}<title>${esc(x.nome)} - ${esc(String(rotulos[i]).replace("*", " (parcial)"))}: ${fmt(v || 0)}</title></g>`).join("")
-      }<text x="${X(ult) + 10}" y="${lab[si] - 2}" class="rotulo-serie" fill="${x.cor}">${esc(x.nome)}</text><text x="${X(ult) + 10}" y="${lab[si] + 12}" class="rotulo-valor">${fmt(x.vals[uc] || 0)} em ${esc(String(rotulos[uc]))}</text>`;
+      }<text x="${X(ult) + 10}" y="${lab[si] - 2}" class="rotulo-serie" fill="${x.cor}"><title>${esc(x.nome)}</title>${esc(nomeC(x.nome))}</text><text x="${X(ult) + 10}" y="${lab[si] + 12}" class="rotulo-valor">${fmt(x.vals[uc] || 0)} em ${esc(String(rotulos[uc]))}</text>`;
     }).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${lin}</svg>`;
+  }
+  // refaz cada gráfico de linhas na largura em que ele aparece (1 unidade do desenho = 1 pixel)
+  function ajustaLinhas(raiz = main) {
+    raiz.querySelectorAll(".gl-multi[data-lm]").forEach((el) => {
+      const d = LM[+el.dataset.lm]; const w = Math.round(el.clientWidth); if (!d || w < 200 || Math.abs(w - (+el.dataset.w || 0)) < 6) return;
+      el.dataset.w = w; const sv = el.querySelector("svg"); if (sv) sv.outerHTML = svgMulti(d.rotulos, d.series, d.opts, w);
+    });
+  }
+  function linhasMultiFim(rotulos, series, opts, id) {
+    const fmt = opts.fmt || compacto;
     const tab = `<table class="sr-only"><caption>Valores do gráfico</caption><tr><th scope="col">Período</th>${series.map((x) => `<th scope="col">${esc(x.nome)}</th>`).join("")}</tr>${rotulos.map((r, i) => `<tr><th scope="row">${esc(String(r).replace("*", " (parcial)"))}</th>${series.map((x) => `<td>${fmt(x.vals[i] || 0)}</td>`).join("")}</tr>`).join("")}</table>`;
-    return `${tab}<div class="gl-multi" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${lin}</svg><div class="gb-ex">Ano</div></div>`;
+    return `${tab}<div class="gl-multi" aria-hidden="true" data-lm="${id}">${svgMulti(rotulos, series, opts, 560)}<div class="gb-ex">Ano</div></div>`;
   }
   function barrasAgrup(rotulos, series, opts = {}) {
     const mx = Math.max(...series.flatMap((x) => x.vals.map((v) => v || 0))); const [top, passo] = escala(mx, 4); const nl = Math.round(top / passo);
@@ -1388,7 +1410,7 @@
       const L = [{q: "Maiores fornecedores", a: `<b>${esc(titulo(f0[0]))}</b>: ${bi(sum(f0[1]))} (${n(sum(f0[1]) / t * 100, 0)}% do valor).`, e: `${Q.n_fornecedores} fornecedores no total. Os 5 maiores somam ${n(Q.forn.slice(0, 5).reduce((s2, f) => s2 + sum(f[1]), 0) / t * 100, 0)}%.`}];
       return leitura(L, {f: "aquis"}) + cardWrap(`<div class="kind"><span>20 MAIORES FORNECEDORES - ${as[0]}–${as[as.length - 1]}</span></div><div class="bh-largo">${barrasH(Q.forn.slice(0, 20).map((f) => [titulo(f[0]), sum(f[1]), f[2] ? "laboratório oficial" : ""]), bi)}</div>`) + cardWrap(`<div class="kind"><span>40 FORNECEDORES COM MAIOR VALOR CONTRATADO, POR ANO DE ASSINATURA - ${as[0]}–${as[as.length - 1]} (${as[as.length - 1]} PARCIAL)</span><span class="d">${fonteTxt("aquis")}</span></div>${tabela(["Fornecedor", ...as.map(lb), "Total"], Q.forn.slice(0, 40).map((f) => [esc(titulo(f[0])) + (f[2] ? ' <span class="badge b-ok">lab. oficial</span>' : ""), ...as.map((a) => (f[1][a] ? bi(f[1][a]) : "—")), bi(sum(f[1]))]), as.map((_, k) => k + 1).concat([as.length + 1]))}`) + (() => {
         const t5 = Q.forn.filter((f) => !/n[aã]o informado/i.test(f[0])).sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, 5); const CR = ["#1351b4", "#c2850c", "#071d41", "#168821", "#8a4fbf"];
-        return cardWrap(`<div class="kind"><span>OS 5 MAIORES AO LONGO DO TEMPO: PARTICIPAÇÃO NO VALOR DE CADA ANO</span><span class="d">${fonteTxt("aquis")}</span></div>${linhasMulti(as.map(lb), t5.map((f, k) => ({nome: titulo(f[0]).slice(0, 28), cor: CR[k], vals: as.map((a) => (f[1][a] || 0) / anoV[a] * 100)})), {fmt: (v) => `${n(v, 1)}%`, eixo: (v) => `${n(v, 0)}%`})}
+        return cardWrap(`<div class="kind"><span>OS 5 MAIORES AO LONGO DO TEMPO: PARTICIPAÇÃO NO VALOR DE CADA ANO</span><span class="d">${fonteTxt("aquis")}</span></div>${linhasMulti(as.map(lb), t5.map((f, k) => ({nome: titulo(f[0]), cor: CR[k], vals: as.map((a) => (f[1][a] || 0) / anoV[a] * 100)})), {fmt: (v) => `${n(v, 1)}%`, eixo: (v) => `${n(v, 0)}%`})}
           ${tabela(["Fornecedor", ...as.map(lb)], t5.map((f) => [esc(titulo(f[0])), ...as.map((a) => `${n((f[1][a] || 0) / anoV[a] * 100, 1)}%`)]), as.map((_, k) => k + 1))}
           <p class="e">O grupo é fixo: os 5 fornecedores identificados com maior valor somado de ${as[0]} a ${as[as.length - 1]} (contratos sem fornecedor informado ficam de fora). Cada ano mostra a parte deles no total contratado naquele ano.</p>`);
       })() + fonte;
@@ -3162,6 +3184,7 @@ ${comoLer}${sumario}
   function marcaSeg() { main.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false")); }
   new MutationObserver(() => { marcaSeg(); decoraIcones(); realcaDestaque(); decoraRel(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
   function rota() {
+    LM = [];
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
     // estados e municípios ficam sob a aba Brasil
@@ -3201,9 +3224,43 @@ ${comoLer}${sumario}
     { const h1 = main.querySelector("h1"); const tt = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
       document.title = parts[0] === "indicador" && parts[1] ? `${parts[1]} | ${tt} | Painel SCTIE` : tt && parts.length ? `${tt} | Painel SCTIE` : "Painel SCTIE"; }
     marcaSeg(); decoraIcones(); realcaDestaque(); decoraRel();
-    ajustaGraficos(main);
+    ajustaGraficos(main); equilibra(); ajustaLinhas();
     window.scrollTo(0, 0); main.focus({preventScroll: true});
   }
+  // Cartões lado a lado esticam até a altura do vizinho. Quando um fica bem mais baixo, sobra branco dentro dele.
+  // Primeiro tenta encurtar a tabela com rolagem do cartão mais alto; se não der, os dois passam a ocupar a largura toda.
+  // Usa só style e data-* (não mexe em classes) para não disparar o observador que decora a página.
+  const SOBRA_MAX = 80, TAB_MIN = 280;
+  function equilibra(raiz = main) {
+    if (/^#\/relatorio/.test(location.hash)) return;
+    raiz.querySelectorAll(".grid2, .grid-mapa").forEach((g) => {
+      g.querySelectorAll(":scope > [data-eq]").forEach((c) => { c.style.gridColumn = ""; c.removeAttribute("data-eq"); });
+      g.querySelectorAll("[data-eq-mh]").forEach((w) => { w.style.maxHeight = w.dataset.eqMh; w.removeAttribute("data-eq-mh"); });
+      if (getComputedStyle(g).gridTemplateColumns.split(" ").length < 2) return;
+      const cards = [...g.children].filter((c) => c.classList.contains("card") && c.offsetParent !== null);
+      cards.forEach((c) => (c.style.alignSelf = "start"));
+      const alt = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
+      cards.forEach((c) => (c.style.alignSelf = ""));
+      const linhas = {}; cards.forEach((c) => { const k = Math.round(alt.get(c).top); (linhas[k] = linhas[k] || []).push(c); });
+      Object.values(linhas).forEach((l) => {
+        if (l.length !== 2) return;
+        let [a, b] = l; if (alt.get(a).height > alt.get(b).height) [a, b] = [b, a];
+        const dif = alt.get(b).height - alt.get(a).height; if (dif <= SOBRA_MAX) return;
+        const w = [...b.querySelectorAll(".tabela-wrap")].find((x) => x.scrollHeight > x.clientHeight + 4 && getComputedStyle(x).overflowY !== "visible");
+        if (w) {
+          const novo = w.getBoundingClientRect().height - dif;
+          if (novo >= TAB_MIN) { w.dataset.eqMh = w.style.maxHeight || ""; w.style.maxHeight = `${Math.floor(novo)}px`; return; }
+        }
+        [a, b].forEach((c) => { c.style.gridColumn = "1 / -1"; c.dataset.eq = "pilha"; });
+      });
+    });
+  }
+  let eqPendente = 0;
+  const eqDepois = () => { cancelAnimationFrame(eqPendente); eqPendente = requestAnimationFrame(() => { equilibra(); ajustaLinhas(); }); };
+  new MutationObserver(eqDepois).observe(main, {childList: true, subtree: true});
+  window.addEventListener("resize", eqDepois);
+  document.addEventListener("toggle", eqDepois, true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(eqDepois);
   // ---------- sugestões enquanto digita ----------
   const sug = document.getElementById("sugestoes"); let sugItens = [], sugSel = -1;
   const marca = (t, q) => {

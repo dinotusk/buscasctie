@@ -972,9 +972,9 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 .tema-lista button[aria-checked="true"]::before{border:5px solid #1351b4}
 @media print{.tema-menu{display:none}}
 /* dica ao passar o mouse ou focar pelo teclado (tooltip do DS gov.br: superfície de contraste e texto claro) */
-[data-dica]{position:relative}
-[data-dica]:hover::after,[data-dica]:focus-visible::after{content:attr(data-dica);position:absolute;top:calc(100% + 6px);right:0;z-index:70;background:#252f3e;color:#fcfcfc;font-size:12px;font-weight:600;line-height:1.3;letter-spacing:0;text-transform:none;padding:6px 10px;border-radius:4px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px rgba(0,0,0,.2)}
-@media print{[data-dica]::after{display:none!important}}
+:is(button,a)[data-dica]{position:relative}
+:is(button,a)[data-dica]:hover::after,:is(button,a)[data-dica]:focus-visible::after{content:attr(data-dica);position:absolute;top:calc(100% + 6px);right:0;z-index:70;background:#252f3e;color:#fcfcfc;font-size:12px;font-weight:600;line-height:1.3;letter-spacing:0;text-transform:none;padding:6px 10px;border-radius:4px;white-space:nowrap;pointer-events:none;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+@media print{:is(button,a)[data-dica]::after{display:none!important}}
 /* condições de saúde: grupos do gráfico */
 .cond-grupo{font-size:13px;font-weight:700;color:#071d41;margin:16px 0 8px}
 .seg-box .cond-grupo:first-of-type{margin-top:8px}
@@ -995,3 +995,10 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 .disp-linha{display:flex;flex-direction:column;gap:4px;margin:0 0 16px;padding:10px 14px;border:1px solid #e6e6e6;border-radius:4px;background:#f8f8f8;font-size:14px;line-height:1.5;color:#333}
 .adm-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0 0 14px;font-size:14px}.adm-dl dt{font-weight:600;color:#555}.adm-dl dd{margin:0}
 .adm-pag{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 0;font-size:14px}.adm-pag .adm-bt[disabled]{opacity:.45;cursor:not-allowed}
+/* blocos seguidos na página sempre com o mesmo respiro; dentro de grades e colunas quem dá o espaço é o gap */
+#conteudo :is(section,.card,.grid2,.colunas2,.grid-mapa)+:is(section,.card,.grid2,.colunas2,.grid-mapa):not(.card *){margin-top:16px}
+#conteudo :is(.grid2,.colunas2,.grid-mapa,.col-a,.col-b,.kpis,.ind-grid)>:is(section,.card,.grid2,.colunas2,.grid-mapa):not(.card *){margin-top:0}
+/* cartão empilhado pelo equilíbrio de alturas: mapa não cresce demais */
+[data-eq="pilha"] .mapa svg{max-height:560px}
+/* título das tabelas na mesma altura do título dos outros cartões: os botões não aumentam a barra */
+.tbl-barra{align-items:flex-start;min-height:20px}.tbl-barra .tbl-acoes{margin:-12px -10px -12px auto;flex:none}
