@@ -2735,18 +2735,14 @@ ${comoLer}${sumario}
     document.querySelectorAll(".menu-painel a, .header-links a").forEach((a) => { const h = mapaNav[a.getAttribute("href")]; if (h) { poe(a, h, "com-ico-p"); } });
     document.querySelectorAll(".menu-grupo").forEach((g) => { const dep = (g.textContent.match(/^(DAF|DECIT|DECIS|DGITS)/) || [])[1]; if (dep) { poe(g, icoDep(dep, "p"), "com-ico-p"); } });
   })();
-  // lugar aberto no mapa (estado ou município): fica por cima dos vizinhos, com contorno amarelo sobre borda escura e um alfinete no centro
+  // lugar aberto no mapa (estado ou município): fica por cima dos vizinhos, com contorno branco sobre borda azul escura (estado Ativo do DS gov.br)
   function realcaDestaque(raiz) {
     (raiz || main).querySelectorAll("figure.mapa svg path.uf-destaque:not([data-real])").forEach((p) => {
       const svg = p.ownerSVGElement; const r = svg && svg.getBoundingClientRect(); if (!r || !r.width) return;
-      p.dataset.real = "1"; const ns = "http://www.w3.org/2000/svg";
+      p.dataset.real = "1";
       const halo = p.cloneNode(false); halo.removeAttribute("class"); halo.removeAttribute("data-real"); ["data-t", "data-v", "data-href"].forEach((a) => halo.removeAttribute(a));
       halo.setAttribute("class", "destaque-halo"); halo.setAttribute("aria-hidden", "true"); halo.style.pointerEvents = "none";
       svg.append(halo, p);
-      const bb = p.getBBox(); const vb = svg.viewBox.baseVal; const esc1 = (vb && vb.width ? vb.width : bb.width) / r.width; const d = IC.desenhos["map-marker-alt"];
-      if (d) { const alt = 26 * esc1; const lar = alt * d[0] / d[1]; const g = document.createElementNS(ns, "g"); g.setAttribute("class", "destaque-pino"); g.setAttribute("aria-hidden", "true");
-        g.setAttribute("transform", `translate(${bb.x + bb.width / 2 - lar / 2} ${bb.y + bb.height / 2 - alt}) scale(${lar / d[0]} ${alt / d[1]})`);
-        g.innerHTML = `<path d="${d[2]}" fill="#fff" stroke="#0c326f" stroke-width="${40}"/>`; svg.append(g); }
     });
   }
   function marcaSeg() { main.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false")); }
