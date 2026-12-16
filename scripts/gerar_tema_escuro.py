@@ -12,32 +12,32 @@ css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 
 # cores de fundo (superfícies) no escuro: blue-warm-vivid 90/80 do DS gov.br
 FUNDO = {
-    "#fff": "#0f2a55", "#ffffff": "#0f2a55", "#f8f8f8": "#071d41", "#f0f0f0": "#16386b", "#e6e6e6": "#16386b",
-    "#edf5ff": "#143a73", "#d4e5ff": "#1b4687", "#c5d4eb": "#1b4687", "#cfdbe2": "#1b4687", "#adcdff": "#2a5aa6",
+    "#fff": "#0c326f", "#ffffff": "#0c326f", "#f8f8f8": "#071d41", "#f0f0f0": "#071d41", "#e6e6e6": "#071d41",
+    "#edf5ff": "#071d41", "#d4e5ff": "#155bcb", "#c5d4eb": "#155bcb", "#cfdbe2": "#155bcb", "#adcdff": "#155bcb",
     "#fff5c2": "#4a3c00", "#fdeae3": "#4d1d10", "#fde0db": "#4d1d10", "#e3f5e1": "#12401f", "#e3f4ef": "#0e3d36", "#ddf4ee": "#0e3d36",
-    "#cccccc": "#2b4a7a", "#ccc": "#2b4a7a", "#071d41": "#04122b",
+    "#cccccc": "#1351b4", "#ccc": "#1351b4", "#071d41": "#071d41",
     # azul de ação: no escuro fica claro, com texto escuro por cima (como o botão primário do tema escuro do DS)
-    "#1351b4": "#a8c8ff", "#155bcb": "#c2d8ff", "#2670e8": "#7fb0ff",
+    "#1351b4": "#c5d4eb", "#155bcb": "#dbe8fb", "#2670e8": "#81aefc",
 }
-CLAROS = {"#a8c8ff", "#c2d8ff", "#7fb0ff"}
+CLAROS = {"#c5d4eb", "#dbe8fb", "#81aefc"}
 # cores de texto
 TEXTO = {
-    "#333": "#e8edf5", "#333333": "#e8edf5", "#555": "#c9d3e3", "#555555": "#c9d3e3", "#636363": "#c9d3e3", "#757575": "#aebbd0",
-    "#888": "#aebbd0", "#071d41": "#ffffff", "#0c326f": "#dbe7fb", "#1351b4": "#a8c8ff", "#155bcb": "#a8c8ff", "#2670e8": "#a8c8ff",
+    "#333": "#ffffff", "#333333": "#ffffff", "#555": "#e6e6e6", "#555555": "#e6e6e6", "#636363": "#e6e6e6", "#757575": "#cccccc",
+    "#888": "#cccccc", "#071d41": "#ffffff", "#0c326f": "#dbe8fb", "#1351b4": "#c5d4eb", "#155bcb": "#c5d4eb", "#2670e8": "#c5d4eb",
     "#b4542c": "#ffb59a", "#168821": "#7fdc93", "#154c21": "#7fdc93", "#8b0a03": "#ff9b8f", "#7a5600": "#ffd166", "#c2850c": "#ffcd07",
     "#e52207": "#ff8a78",
 }
 # bordas e linhas
 BORDA = {
-    "#e6e6e6": "#2b4a7a", "#cccccc": "#3a5a8c", "#ccc": "#3a5a8c", "#f0f0f0": "#2b4a7a", "#888": "#7d92b3", "#adcdff": "#4d79bf",
-    "#1351b4": "#a8c8ff", "#071d41": "#a8c8ff", "#0c326f": "#a8c8ff", "#333": "#c9d3e3", "#333333": "#c9d3e3", "#555": "#aebbd0", "#555555": "#aebbd0",
-    "#fff": "#0f2a55", "#ffffff": "#0f2a55",
+    "#e6e6e6": "#1351b4", "#cccccc": "#1351b4", "#ccc": "#1351b4", "#f0f0f0": "#1351b4", "#888": "#5992ed", "#adcdff": "#5992ed",
+    "#1351b4": "#c5d4eb", "#071d41": "#c5d4eb", "#0c326f": "#c5d4eb", "#333": "#e6e6e6", "#333333": "#e6e6e6", "#555": "#cccccc", "#555555": "#cccccc",
+    "#fff": "#0c326f", "#ffffff": "#0c326f",
 }
 # SVG (mapas e gráficos)
-SVG_FILL = {"#fff": "#0f2a55", "#ffffff": "#0f2a55", "#f0f0f0": "#16386b", "#dbe8fb": "#1d4378", "#e6e6e6": "#16386b",
-            "#333": "#e8edf5", "#333333": "#e8edf5", "#555": "#c9d3e3", "#636363": "#c9d3e3", "#071d41": "#ffffff", "#7a5600": "#ffd166"}
-SVG_STROKE = {"#fff": "#0f2a55", "#ffffff": "#0f2a55", "#e6e6e6": "#2b4a7a", "#cccccc": "#3a5a8c", "#555": "#aebbd0", "#333": "#c9d3e3",
-              "#071d41": "#e8edf5", "#0c326f": "#ffffff"}
+SVG_FILL = {"#fff": "#0c326f", "#ffffff": "#0c326f", "#f0f0f0": "#071d41", "#dbe8fb": "#155bcb", "#e6e6e6": "#071d41",
+            "#333": "#ffffff", "#333333": "#ffffff", "#555": "#e6e6e6", "#636363": "#e6e6e6", "#071d41": "#ffffff", "#7a5600": "#ffd166"}
+SVG_STROKE = {"#fff": "#0c326f", "#ffffff": "#0c326f", "#e6e6e6": "#1351b4", "#cccccc": "#1351b4", "#555": "#cccccc", "#333": "#e6e6e6",
+              "#071d41": "#ffffff", "#0c326f": "#ffffff"}
 
 def tabela(prop):
     p = prop.strip().lower()

@@ -144,12 +144,12 @@
     const tt = Math.max(0, Math.min(1, t));
     // escala sequencial azul do Design System gov.br: blue-warm-vivid-10 (#d4e5ff) -> 50 (#2670e8) -> 90 (#071d41)
     // no tema escuro a escala se inverte (mais = mais claro), para o tom mais forte não sumir no fundo escuro
-    const A = escuro() ? [29, 67, 120] : [212, 229, 255], M = [38, 112, 232], Z = escuro() ? [212, 229, 255] : [7, 29, 65]; const [p, q, u] = tt <= 0.5 ? [A, M, tt / 0.5] : [M, Z, (tt - 0.5) / 0.5];
+    const A = escuro() ? [21, 91, 203] : [212, 229, 255], M = [38, 112, 232], Z = escuro() ? [212, 229, 255] : [7, 29, 65]; const [p, q, u] = tt <= 0.5 ? [A, M, tt / 0.5] : [M, Z, (tt - 0.5) / 0.5];
     const [r, g, b] = [0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * u);
     return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
   }
   // faixas de cor no padrão gov.br: tons blue-warm-vivid 10, 30, 50, 70 e 90
-  const FAIXAS_CLARO = ["#d4e5ff", "#81aefc", "#2670e8", "#1351b4", "#071d41"], FAIXAS_ESCURO = ["#1d4378", "#1f5fc9", "#4f8bf0", "#a8c8ff", "#e3edff"];
+  const FAIXAS_CLARO = ["#d4e5ff", "#81aefc", "#2670e8", "#1351b4", "#071d41"], FAIXAS_ESCURO = ["#155bcb", "#2670e8", "#5992ed", "#81aefc", "#d4e5ff"]; // blue-warm-vivid 60, 50, 40, 30 e 10
   const brDe = (k) => (mediaBR[k] ? mediaBR[k]() : null);
   function mapa(vals, fmt, destaque, titulo, det, br) {
     const dica = (u) => (det ? ` - ${det(u)}` : "");
