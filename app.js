@@ -2735,8 +2735,22 @@ ${comoLer}${sumario}
     document.querySelectorAll(".menu-painel a, .header-links a").forEach((a) => { const h = mapaNav[a.getAttribute("href")]; if (h) { poe(a, h, "com-ico-p"); } });
     document.querySelectorAll(".menu-grupo").forEach((g) => { const dep = (g.textContent.match(/^(DAF|DECIT|DECIS|DGITS)/) || [])[1]; if (dep) { poe(g, icoDep(dep, "p"), "com-ico-p"); } });
   })();
+  // lugar aberto no mapa (estado ou município): fica por cima dos vizinhos, com contorno amarelo sobre borda escura e um alfinete no centro
+  function realcaDestaque(raiz) {
+    (raiz || main).querySelectorAll("figure.mapa svg path.uf-destaque:not([data-real])").forEach((p) => {
+      const svg = p.ownerSVGElement; const r = svg && svg.getBoundingClientRect(); if (!r || !r.width) return;
+      p.dataset.real = "1"; const ns = "http://www.w3.org/2000/svg";
+      const halo = p.cloneNode(false); halo.removeAttribute("class"); halo.removeAttribute("data-real"); ["data-t", "data-v", "data-href"].forEach((a) => halo.removeAttribute(a));
+      halo.setAttribute("class", "destaque-halo"); halo.setAttribute("aria-hidden", "true"); halo.style.pointerEvents = "none";
+      svg.append(halo, p);
+      const bb = p.getBBox(); const vb = svg.viewBox.baseVal; const esc1 = (vb && vb.width ? vb.width : bb.width) / r.width; const d = IC.desenhos["map-marker-alt"];
+      if (d) { const alt = 26 * esc1; const lar = alt * d[0] / d[1]; const g = document.createElementNS(ns, "g"); g.setAttribute("class", "destaque-pino"); g.setAttribute("aria-hidden", "true");
+        g.setAttribute("transform", `translate(${bb.x + bb.width / 2 - lar / 2} ${bb.y + bb.height / 2 - alt}) scale(${lar / d[0]} ${alt / d[1]})`);
+        g.innerHTML = `<path d="${d[2]}" fill="#c2850c" stroke="#fff" stroke-width="${28}"/>`; svg.append(g); }
+    });
+  }
   function marcaSeg() { main.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false")); }
-  new MutationObserver(() => { marcaSeg(); decoraIcones(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
+  new MutationObserver(() => { marcaSeg(); decoraIcones(); realcaDestaque(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
@@ -2775,7 +2789,7 @@ ${comoLer}${sumario}
     navegacoes++;
     { const h1 = main.querySelector("h1"); const tt = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
       document.title = parts[0] === "indicador" && parts[1] ? `${parts[1]} | ${tt} | Painel SCTIE` : tt && parts.length ? `${tt} | Painel SCTIE` : "Painel SCTIE"; }
-    marcaSeg(); decoraIcones();
+    marcaSeg(); decoraIcones(); realcaDestaque();
     ajustaGraficos(main);
     window.scrollTo(0, 0); main.focus({preventScroll: true});
   }
