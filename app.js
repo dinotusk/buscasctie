@@ -616,12 +616,38 @@
   function atualizarContador() {
     const c = cesta().length; const el = document.getElementById("contador-relatorio"); el.textContent = c; el.hidden = !c;
   }
+  // cartões dos painéis (DAF, DECIT, Aquisições, Análise preditiva, Brasil, início): o relatório guarda uma cópia do cartão como está na tela
+  const PAG_CARTAO = /^#\/($|\?|dep\/|compra\/|analise-preditiva|previsoes|uf\/BR\b)/;
+  const tituloCartao = (card) => { const s2 = card.querySelector(":scope > .kind > span:first-child"); return s2 ? s2.textContent.trim() : ""; };
+  function guardaCartao(k, card) {
+    if (!card) return false; const cp = card.cloneNode(true);
+    cp.querySelectorAll(".card-rel, .seg, .vz-filtros, .mm-filtros, .mapa-dica, path.halo, path.destaque-halo, button, select, input, #prio-conta").forEach((x) => x.remove());
+    cp.querySelectorAll(".tocado").forEach((x) => x.classList.remove("tocado")); cp.querySelectorAll(".tabela-wrap[style]").forEach((x) => x.removeAttribute("style"));
+    const kd = cp.querySelector(":scope > .kind"); if (kd) kd.remove();
+    const h1 = main.querySelector("h1"); const d = new Date(); const dd = (x) => String(x).padStart(2, "0");
+    try {
+      localStorage.setItem(`busca-sctie-rel:${k}`, JSON.stringify({pag: h1 ? h1.textContent.trim() : "Painel SCTIE", tit: tituloCartao(card), html: cp.innerHTML, em: `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${d.getFullYear()}`, rota: location.hash}));
+      return true;
+    } catch (e) { alert("Não foi possível guardar este cartão no relatório: o armazenamento do navegador está cheio ou bloqueado."); return false; }
+  }
+  function decoraRel() {
+    if (!PAG_CARTAO.test(location.hash || "#/")) return; const rota2 = (location.hash || "#/").split("?")[0].replace(/\|/g, "/"); const noCesta = new Set(cesta().map((x) => x.k));
+    main.querySelectorAll(".card").forEach((card) => {
+      if (card.dataset.relok || card.querySelector("[data-rel]") || card.closest(".doc, .nao-imprime")) return; const tit = tituloCartao(card); if (!tit) return;
+      card.dataset.relok = "1"; const k = `card|${rota2}#${tit.replace(/\|/g, "/")}`;
+      const box = document.createElement("div"); box.className = "card-rel nao-imprime";
+      box.innerHTML = `<button type="button" class="link" data-rel="${esc(k)}" data-rot="${esc(tit.charAt(0) + tit.slice(1).toLowerCase())}">${noCesta.has(k) ? "Remover do relatório" : "Adicionar ao relatório"}</button>`;
+      card.appendChild(box); if (noCesta.has(k)) guardaCartao(k, card); // atualiza a cópia com os dados de agora
+    });
+  }
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-rel]"); if (!b) return;
     const k = b.dataset.rel; let c = cesta();
     if (c.some((x) => x.k === k)) {
       c = c.filter((x) => x.k !== k); b.textContent = "Adicionar ao relatório";
+      if (k.startsWith("card|")) try { localStorage.removeItem(`busca-sctie-rel:${k}`); } catch (e) { /* sem armazenamento */ }
     } else {
+      if (k.startsWith("card|") && !guardaCartao(k, b.closest(".card"))) return;
       c.push({k, rot: b.dataset.rot}); b.textContent = "Remover do relatório";
     }
     salvarCesta(c);
@@ -905,7 +931,7 @@
     if (!window.PRIO) {
       if (!blocoPrioritarios.pediu) {
         blocoPrioritarios.pediu = 1; const v = document.querySelector('script[src*="app.js"]').src.split("v=")[1] || ""; const sc = document.createElement("script");
-        sc.src = `data/prioritarios.js?v=${v}`; sc.onload = () => location.hash.includes("/pfpb/territorial") && pgDAF(frente, sub); document.head.appendChild(sc);
+        sc.src = `data/prioritarios.js?v=${v}`; sc.onload = () => (location.hash.includes("/pfpb/territorial") ? pgDAF(frente, sub) : location.hash.startsWith("#/relatorio") && rota()); document.head.appendChild(sc);
       }
       return `<section class="grid2" style="margin-top:16px">${cardWrap('<p class="e">Carregando os municípios prioritários…</p>', "span2")}</section>`;
     }
@@ -935,9 +961,11 @@
       <div class="mapa-dica" hidden></div><figcaption><div class="vz-leg"><span><i class="vz-mt"></i>IVS muito alto (${n(nMT)})</span><span><i class="vz-a"></i>IVS alto (${n(comLL.length - nMT)})</span></div><small>Cada ponto é um município prioritário sem farmácia participante, na sede do município. Toque no ponto para ver o nome, a população e a farmácia mais próxima. Os mesmos dados estão na tabela abaixo.</small></figcaption></figure>`;
     return `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>VAZIOS ASSISTENCIAIS - MUNICÍPIOS PRIORITÁRIOS SEM FARMÁCIA PARTICIPANTE</span><span class="d">${fonteTxt("lista")} - Mais Médicos</span></div>
       <p class="e">Prioritário é o município com médico do Mais Médicos e IVS (Índice de Vulnerabilidade Social) alto ou muito alto, o mesmo critério do artigo da Saúde em Debate (e10993, 2026). Nesses lugares há médico receitando, mas o paciente não tem onde retirar o medicamento pelo programa na própria cidade.</p>
+      <div class="acts" style="margin:10px 0 6px">${btnRel("vz", "prioritarios", "Vazios assistenciais - municípios prioritários sem farmácia participante")}</div>
       <section class="kpis kpis-4">${kp("Municípios prioritários", n(P.total), "Mais Médicos e IVS alto ou muito alto")}${kp("Sem farmácia participante", n(S.length), `${n(S.length / P.total * 100, 1)}% dos prioritários`, "kpi-alerta")}${kp("Habitantes", `${n(popS / 1e6, 1)} mi`, `vivem nesses ${n(S.length)} municípios`)}${kp("Distância mediana", `${n(ks[ks.length >> 1])} km`, `por estrada até a farmácia mais próxima; ${n(semE)} sem ligação por estrada`)}</section>
       <div class="grid2" style="margin-top:12px"><div><p class="e"><b>Por região</b> - % dos prioritários sem farmácia</p>${barrasH(reg.map(([r, [t, s2]]) => [r, s2 / t * 100, `${n(s2)} de ${n(t)}`]), (v) => `${n(v, 1)}%`)}</div>
       <div><p class="e"><b>Por faixa de IVS</b> - % dos prioritários sem farmácia</p>${barrasH([["Muito alto", 1], ["Alto", 2]].map(([r, k]) => [r, P.ivs[k][1] / P.ivs[k][0] * 100, `${n(P.ivs[k][1])} de ${n(P.ivs[k][0])}`]), (v) => `${n(v, 1)}%`)}
+      <p class="e" style="margin-top:14px"><b>Distância até a farmácia participante mais próxima</b> - municípios</p>${barrasH([["Até 50 km", "50"], ["De 50 a 100 km", "100"], ["Mais de 100 km", "mais"], ["Sem estrada", "sem"]].map(([r, k]) => { const q = S.filter((o) => fxD(o) === k).length; return [r, q, `${n(q / S.length * 100, 1)}% dos ${n(S.length)}`]; }))}
       <p class="e">${n(medS)} médicos do Mais Médicos atuam nesses municípios.</p></div></div>
       <h3 class="vz-tit">Onde estão os municípios</h3>
       <div class="vz-filtros" role="group" aria-label="Filtros do mapa e da tabela">
@@ -2533,7 +2561,7 @@ ${comoLer}${sumario}
     const [t, id] = k.split("|"); const val = (v, ref, fonte) => `<div class="rel-num"><div class="big">${v}</div><div class="rel-meta">${ref ? `<span>${ref}</span>` : ""}${fonte ? `<span>Fonte: ${fonte}</span>` : ""}</div></div>`;
     const lst = (it) => (it.length ? `<ul class="leit-doc">${it.slice(0, 3).map((q) => `<li><b>${esc(String(q.q).replace(/:\s*$/, ""))}:</b> ${semSimNao(q.a)}${q.e ? ` <span class="rel-e">${q.e}</span>` : ""}</li>`).join("")}</ul>` : "");
     // bloco longo (com tabela ou mapa): título e primeira parte ficam juntos na página; o resto pode continuar na seguinte
-    const icR = t === "ind" ? icoInd(id) : t === "uf" ? icoGer("territorio") : t === "med" ? ico("fas fa-pills") : t === "pcdt" ? ico("fas fa-file-medical") : t === "cond" ? ico("fas fa-users") : "";
+    const icR = t === "ind" ? icoInd(id) : t === "uf" || t === "vz" ? icoGer("territorio") : t === "med" ? ico("fas fa-pills") : t === "pcdt" ? ico("fas fa-file-medical") : t === "cond" ? ico("fas fa-users") : "";
     const bloco = (kick, tit, esq, dir, it) => /<table|<figure/.test(esq + (dir || ""))
       ? `<section class="rel-bloco rel-longo"><div class="rel-topo"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${icR}<span>${tit}</span></h2>${esq}</div>${dir ? `<div class="rel-dir">${dir}</div>` : ""}${lst(it || [])}</section>`
       : `<section class="rel-bloco rel-curto"><div class="sec-kicker">${kick}</div><h2 class="rel-tit">${icR}<span>${tit}</span></h2><div class="rel-dupla"><div>${esq}</div><div>${dir || ""}</div></div>${lst(it || [])}</section>`;
@@ -2577,6 +2605,23 @@ ${comoLer}${sumario}
     if (t === "cesaf") {
       const c = B.cesaf[id]; if (!c) return ""; const ms = (B.cesaf_det && B.cesaf_det.mes[id]) || null;
       return bloco("CESAF - JULHO A SETEMBRO DE 2026", esc(titulo(id)), val(n(c.tratamentos, 0), `tratamentos - ${n(c.unidades)} unidades - ${pl(c.medicamentos, "medicamento", "medicamentos")}`, fonteTxt("cesaf")), ms ? `<div class="kind"><span>UNIDADES POR MÊS</span></div>${barras(B.cesaf_det.meses.map((m2, k2) => [m2, ms[k2] || 0]), {h: 110, fmt: compacto})}` : "", []);
+    }
+    if (t === "card") {
+      let o = null; try { o = JSON.parse(localStorage.getItem(`busca-sctie-rel:${k}`) || "null"); } catch (e) { o = null; }
+      if (!o) return bloco("PAINEL", esc(k.split("#").pop()), '<p class="e">O conteúdo deste cartão não foi encontrado neste navegador. Abra a página do cartão e adicione de novo.</p>', "", []);
+      const tit = o.tit.charAt(0) + o.tit.slice(1).toLowerCase();
+      return bloco(esc(o.pag.toUpperCase()), esc(tit).replace(/\b(sctie|ceaf|cesaf|pfpb|ufs?|pcdts?|daf|decit|decis|dgits|sus|pdps?|ibge|catmat|ivs|df|ras?|cgceaf|ms|ifa)\b/gi, (m) => m.toUpperCase()), `<div class="rel-cartao">${o.html}</div><p class="e rel-e">Conteúdo como estava no painel em ${o.em}.</p>`, "", []);
+    }
+    if (t === "vz") {
+      // vazios assistenciais: o mesmo painel da aba Distribuição territorial, sem filtros e com a tabela inteira
+      const h = blocoPrioritarios(); if (!window.PRIO) return bloco("DAF - FARMÁCIA POPULAR", "Vazios assistenciais", '<p class="e">Carregando os municípios prioritários…</p>', "", []);
+      const d = document.createElement("div"); d.innerHTML = h;
+      d.querySelectorAll(".acts, .vz-filtros, #prio-conta, .vz-tit, .mapa-dica").forEach((x) => (x.closest("p") && x.id === "prio-conta" ? x.closest("p") : x).remove());
+      const w = d.querySelector(".tabela-wrap"); if (w) w.removeAttribute("style");
+      const es = [...d.querySelectorAll(".card > p.e")]; const intro = es[0] ? es[0].outerHTML : "", nota = es.length > 1 ? es[es.length - 1].outerHTML : "";
+      const k = d.querySelector(".kpis"), g = d.querySelector(".card .grid2"), f = d.querySelector("figure");
+      return bloco("DAF - FARMÁCIA POPULAR - DISTRIBUIÇÃO TERRITORIAL", "Vazios assistenciais: municípios prioritários sem farmácia participante",
+        `${intro}${k ? k.outerHTML : ""}${g ? g.outerHTML : ""}${f ? `<p class="rel-tabela-tit">Onde estão os municípios</p>${f.outerHTML}` : ""}${w ? `<div class="rel-tabela"><p class="rel-tabela-tit">Municípios, do mais distante ao mais perto da farmácia</p>${w.outerHTML}</div>` : ""}${nota}`, "", []);
     }
     if (t === "mun") {
       const m = MUN.find((x) => x.ibge === id); if (!m) return "";
@@ -2799,7 +2844,7 @@ ${comoLer}${sumario}
     });
   }
   function marcaSeg() { main.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false")); }
-  new MutationObserver(() => { marcaSeg(); decoraIcones(); realcaDestaque(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
+  new MutationObserver(() => { marcaSeg(); decoraIcones(); realcaDestaque(); decoraRel(); if (document.title === "Painel SCTIE" && location.hash.length > 2) { const h1 = main.querySelector("h1"); if (h1) document.title = `${h1.textContent.replace(/\s+/g, " ").trim()} | Painel SCTIE`; } }).observe(main, {subtree: true, attributes: true, attributeFilter: ["class"], childList: true});
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
@@ -2838,7 +2883,7 @@ ${comoLer}${sumario}
     navegacoes++;
     { const h1 = main.querySelector("h1"); const tt = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
       document.title = parts[0] === "indicador" && parts[1] ? `${parts[1]} | ${tt} | Painel SCTIE` : tt && parts.length ? `${tt} | Painel SCTIE` : "Painel SCTIE"; }
-    marcaSeg(); decoraIcones(); realcaDestaque();
+    marcaSeg(); decoraIcones(); realcaDestaque(); decoraRel();
     ajustaGraficos(main);
     window.scrollTo(0, 0); main.focus({preventScroll: true});
   }
