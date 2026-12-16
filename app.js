@@ -241,6 +241,7 @@
       realcaDestaque(mp);
     }
     document.querySelectorAll(".tab-ras tbody tr").forEach((tr) => tr.classList.toggle("linha-dest", Boolean(RA_DEST) && Boolean(tr.querySelector(`a[href$="/ra/${encodeURIComponent(RA_DEST)}"]`))));
+    const ld = document.querySelector(".tab-ras tr.linha-dest"); if (ld && typeof pgMostraLinha === "function") pgMostraLinha(ld);
   }
   document.addEventListener("change", (ev) => { if (ev.target.id === "farm-ra") destacaRA(ev.target.value); });
   function mapaDF(el) {
@@ -591,8 +592,58 @@
       if (kind && titulo && !t.closest("details")) barraDeTitulo(t, kind, titulo, i);
     });
   }
+  // Paginação das tabelas longas no padrão do DS gov.br (rodapé com Exibir, "1 a 10 de N itens", página e setas),
+  // no lugar da rolagem dentro do cartão. Linha fora da página ganha data-pg="fora" (não mexe em classes).
+  const PG_MIN = 10; let PG_N = 0;
+  const SETA_PG = '<svg viewBox="0 0 320 512" width="10" height="14" fill="currentColor" aria-hidden="true"><path d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"/></svg>';
+  function paginaTabelas(raiz = main) {
+    if (/^#\/relatorio/.test(location.hash)) return;
+    raiz.querySelectorAll(".tabela-wrap > table.tbl").forEach((t) => {
+      if (t.dataset.pgOk || t.closest(".sr-only, .doc, details, .adm-caixa")) return;
+      const corpo = t.tBodies[0]; if (!corpo || corpo.rows.length <= PG_MIN) return;
+      t.dataset.pgOk = "1"; t.dataset.pp = t.dataset.pp || "10"; t.dataset.pg = t.dataset.pg || "1";
+      const wrap = t.parentElement; wrap.style.maxHeight = "none"; wrap.style.overflowY = "visible";
+      const id = ++PG_N; const nome = t.caption ? t.caption.textContent.trim() : "tabela";
+      wrap.insertAdjacentHTML("afterend", `<nav class="pag-tab nao-imprime" aria-label="Paginação: ${esc(nome)}">
+        <label class="pg-campo">Exibir <select class="pg-pp" aria-label="Itens por página">${[10, 20, 50].map((k) => `<option value="${k}"${String(k) === t.dataset.pp ? " selected" : ""}>${k}</option>`).join("")}<option value="todos"${t.dataset.pp === "todos" ? " selected" : ""}>Todos</option></select></label>
+        <span class="pg-div" aria-hidden="true"></span><span class="pg-info" role="status" aria-live="polite"></span>
+        <label class="pg-campo pg-ir">Página <select class="pg-pag" id="pg-pag-${id}"></select> <span class="pg-np"></span></label>
+        <span class="pg-div" aria-hidden="true"></span><span class="pg-setas"><button type="button" class="pg-ant" aria-label="Página anterior">${SETA_PG}</button><button type="button" class="pg-prox" aria-label="Próxima página">${SETA_PG}</button></span></nav>`);
+      // ordenar ou filtrar volta para a primeira página
+      new MutationObserver(() => { t.dataset.pg = "1"; pgAplica(t); }).observe(corpo, {childList: true, attributes: true, attributeFilter: ["hidden"], subtree: true});
+      pgAplica(t);
+    });
+  }
+  function pgAplica(t) {
+    const nav = t.parentElement.nextElementSibling; if (!nav || !nav.classList.contains("pag-tab")) return;
+    const todas = [...t.tBodies[0].rows]; const rows = todas.filter((r) => !r.hidden);
+    const pp = t.dataset.pp === "todos" ? Math.max(rows.length, 1) : +t.dataset.pp || 10; const np = Math.max(1, Math.ceil(rows.length / pp));
+    const pg = Math.min(Math.max(1, +t.dataset.pg || 1), np); t.dataset.pg = pg;
+    const ini = (pg - 1) * pp, fim = Math.min(ini + pp, rows.length);
+    todas.forEach((r) => r.removeAttribute("data-pg")); rows.forEach((r, i) => { if (i < ini || i >= fim) r.dataset.pg = "fora"; });
+    nav.hidden = rows.length <= PG_MIN;
+    nav.querySelector(".pg-info").textContent = rows.length ? `${n(ini + 1)} a ${n(fim)} de ${n(rows.length)} ${rows.length === 1 ? "item" : "itens"}` : "Nenhum item";
+    const sel = nav.querySelector(".pg-pag"); if (sel.options.length !== np) sel.innerHTML = Array.from({length: np}, (_, k) => `<option value="${k + 1}">${k + 1}</option>`).join(""); sel.value = String(pg);
+    nav.querySelector(".pg-np").textContent = `de ${n(np)}`; nav.querySelector(".pg-ant").disabled = pg <= 1; nav.querySelector(".pg-prox").disabled = pg >= np;
+  }
+  // mostra a página onde está uma linha (ex.: RA escolhida no mapa)
+  function pgMostraLinha(tr) {
+    const t = tr && tr.closest("table"); if (!t || !t.dataset.pgOk || tr.hidden) return;
+    const rows = [...t.tBodies[0].rows].filter((r) => !r.hidden); const pp = t.dataset.pp === "todos" ? rows.length : +t.dataset.pp;
+    t.dataset.pg = Math.floor(rows.indexOf(tr) / pp) + 1; pgAplica(t);
+  }
+  document.addEventListener("change", (ev) => {
+    const nav = ev.target.closest && ev.target.closest(".pag-tab"); if (!nav) return; const t = nav.previousElementSibling && nav.previousElementSibling.querySelector("table"); if (!t) return;
+    if (ev.target.classList.contains("pg-pp")) { t.dataset.pp = ev.target.value; t.dataset.pg = "1"; } else if (ev.target.classList.contains("pg-pag")) t.dataset.pg = ev.target.value;
+    pgAplica(t);
+  });
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest(".pg-ant, .pg-prox"); if (!b) return; const nav = b.closest(".pag-tab"); const t = nav.previousElementSibling && nav.previousElementSibling.querySelector("table"); if (!t) return;
+    t.dataset.pg = (+t.dataset.pg || 1) + (b.classList.contains("pg-ant") ? -1 : 1); pgAplica(t);
+    const card = nav.closest(".card"); if (card && card.getBoundingClientRect().top < 70) card.scrollIntoView({block: "start"});
+  });
   function ajustaGraficos(raiz) {
-    ajustaTabelas(raiz);
+    ajustaTabelas(raiz); paginaTabelas(raiz);
     raiz.querySelectorAll(".gb:not(.gb-mini):not([data-eixos])").forEach((g) => {
       g.dataset.eixos = "1"; const card = g.closest(".card, .rel-bloco, .seg-box") || g.parentElement;
       let kind = null; for (const k of card.querySelectorAll(".kind")) {
@@ -700,6 +751,11 @@
     if (!card) return false; const filt = filtrosDe(card); const cp = card.cloneNode(true);
     cp.querySelectorAll(".card-rel, .rel-ico, .kind-acoes, .tbl-acoes, .seg, .vz-filtros, .mm-filtros, .sim-meta, .mapa-dica, path.halo, path.destaque-halo, button, select, input, #prio-conta").forEach((x) => x.remove());
     cp.querySelectorAll(".tocado").forEach((x) => x.classList.remove("tocado")); cp.querySelectorAll(".tabela-wrap[style]").forEach((x) => x.removeAttribute("style"));
+    cp.querySelectorAll(".pag-tab").forEach((x) => x.remove()); cp.querySelectorAll("[data-pg]").forEach((x) => x.removeAttribute("data-pg"));
+    cp.querySelectorAll("table.tbl").forEach((t) => {
+      const c = t.tBodies[0]; if (!c) return; [...c.rows].filter((r) => r.hidden).forEach((r) => r.remove());
+      if (c.rows.length > 100) { const tot = c.rows.length; [...c.rows].slice(100).forEach((r) => r.remove()); t.closest(".tabela-wrap").insertAdjacentHTML("afterend", `<p class="e">O relatório traz as 100 primeiras linhas de ${n(tot)}, na ordem em que estavam na tela. A lista completa sai no CSV do painel.</p>`); }
+    });
     const kd = cp.querySelector(":scope > .kind, :scope > .tbl-barra"); if (kd) kd.remove();
     const h1 = main.querySelector("h1"); const d = new Date(); const dd = (x) => String(x).padStart(2, "0");
     try {
@@ -1432,18 +1488,20 @@
   function listaAq(el) {
     const Q = B.aquisicoes, as = Q.anos;
     el.innerHTML = `<div class="filtro-mun"><input type="search" id="f-aq" placeholder="Filtrar medicamento comprado" aria-label="Filtrar">${btnCSV("csv-aq")}</div><div id="tab-aq"></div>`;
-    // volta do detalhe do medicamento: recupera o filtro, quantos itens estavam abertos e a posição da tela
-    let lim = 300, volta = null; try { volta = JSON.parse(sessionStorage.getItem("aq-lista") || "null"); sessionStorage.removeItem("aq-lista"); } catch (e) { volta = null; }
-    if (volta) { document.getElementById("f-aq").value = volta.f || ""; lim = volta.lim || 300; }
-    el.addEventListener("click", (ev) => { const a = ev.target.closest('a[href^="#/compra/"]'); if (!a) return; try { sessionStorage.setItem("aq-lista", JSON.stringify({f: document.getElementById("f-aq").value, lim, y: scrollY})); } catch (e) { /* sem armazenamento */ } });
+    // volta do detalhe do medicamento: recupera o filtro, a página da tabela, itens por página e a posição da tela
+    let volta = null; try { volta = JSON.parse(sessionStorage.getItem("aq-lista") || "null"); sessionStorage.removeItem("aq-lista"); } catch (e) { volta = null; }
+    if (volta) document.getElementById("f-aq").value = volta.f || "";
+    el.addEventListener("click", (ev) => {
+      const a = ev.target.closest('a[href^="#/compra/"]'); if (!a) return; const t = document.querySelector("#tab-aq table");
+      try { sessionStorage.setItem("aq-lista", JSON.stringify({f: document.getElementById("f-aq").value, pg: t ? t.dataset.pg : "1", pp: t ? t.dataset.pp : "10", y: scrollY})); } catch (e) { /* sem armazenamento */ }
+    });
     const desenha = () => {
       const f = norm(document.getElementById("f-aq").value); const l = Q.meds.filter((m) => !f || norm(m[0]).includes(f));
       ligaCSV("csv-aq", Q.meds, l, "aquisicoes_medicamentos.csv", (m) => [m[0], m[3].join(", "), ...as.map((a) => m[1][a] || 0), m[2], m[4], m[5]], ["Medicamento", "Unidades", ...as.map((a) => (a === "2026" ? "2026 (parcial)" : a)), "Quantidade total", "Lab. oficial", "PDP"]);
-      document.getElementById("tab-aq").innerHTML = `${tabela(["Medicamento", "Unidade", ...as.map((a) => (a === "2026" ? "2026*" : a)), "Total"], l.slice(0, lim).map((m) => [`<a class="quebra" href="${hrefCompra(m[0])}">${esc(m[0])}</a>` + (m[5] ? ' <span class="badge b-p">PDP</span>' : ""), m[3].join(", "), ...as.map((a) => (m[1][a] ? compacto(m[1][a]) : "—")), `R$ ${compacto(sum(m[1]))}`]), as.map((_, k) => k + 2).concat([as.length + 2]))}<p class="e">${l.length > lim ? `Mostrando ${n(lim)} de ${n(l.length)} medicamentos` : `${n(l.length)} medicamentos`}. Valores em R$. O CSV traz todos os da lista${f ? " filtrada" : ""}.</p>${l.length > lim ? `<button type="button" class="b2" id="aq-mais">Mostrar mais ${n(Math.min(300, l.length - lim))}</button>` : ""}`;
-      const bm = document.getElementById("aq-mais"); if (bm) bm.onclick = () => { lim += 300; desenha(); };
+      document.getElementById("tab-aq").innerHTML = `${tabela(["Medicamento", "Unidade", ...as.map((a) => (a === "2026" ? "2026*" : a)), "Total"], l.map((m) => [`<a class="quebra" href="${hrefCompra(m[0])}">${esc(m[0])}</a>` + (m[5] ? ' <span class="badge b-p">PDP</span>' : ""), m[3].join(", "), ...as.map((a) => (m[1][a] ? compacto(m[1][a]) : "—")), `R$ ${compacto(sum(m[1]))}`]), as.map((_, k) => k + 2).concat([as.length + 2]))}<p class="e">${n(l.length)} medicamentos${f ? " na busca" : ""}. Valores em R$. O CSV traz todos os da lista${f ? " filtrada" : ""}.</p>`;
     };
-    document.getElementById("f-aq").oninput = () => { lim = 300; desenha(); }; desenha();
-    if (volta && volta.y) setTimeout(() => scrollTo(0, volta.y), 60);
+    document.getElementById("f-aq").oninput = () => desenha(); desenha();
+    if (volta) { const t = document.querySelector("#tab-aq table"); if (t) { t.dataset.pg = volta.pg || "1"; t.dataset.pp = volta.pp || "10"; } paginaTabelas(el); if (volta.y) setTimeout(() => scrollTo(0, volta.y), 80); }
   }
   const hrefCompra = (nome) => `#/compra/${encodeURIComponent(nome)}`;
   function pgCompra(nome) {
@@ -1990,7 +2048,7 @@ ${comoLer}${sumario}
   // municípios por número de farmácias participantes (nenhuma, uma, duas ou mais), no Brasil ou num estado
   const FX_FARM = [["0", "Nenhuma farmácia"], ["1", "Uma farmácia"], ["2", "Duas ou mais"]];
   const fxDe = (x) => (!x.farm ? "0" : x.farm === 1 ? "1" : "2");
-  function blocoFaixasFarm(uf = "", fx = "0", lim = 100) {
+  function blocoFaixasFarm(uf = "", fx = "0") {
     const base = MUN.filter((x) => !uf || x.uf === uf); const onde = uf ? noUF(uf) : "no Brasil";
     const gr = FX_FARM.map(([k, t]) => { const l = base.filter((x) => fxDe(x) === k); return {k, t, l, pop: l.reduce((a, x) => a + (x.pop || 0), 0)}; });
     const sel = gr.find((g) => g.k === fx) || gr[0]; const lista = sel.l.slice().sort((a, b) => (b.pop || 0) - (a.pop || 0));
@@ -1999,12 +2057,11 @@ ${comoLer}${sumario}
       ${barrasH(gr.map((g) => [g.t, g.l.length, `${n(g.l.length / base.length * 100, 1)}% dos municípios - ${moradores(g.pop)} moradores`]))}
       <p class="e">${n(base.length)} municípios ${onde}. Escolha a faixa para ver a lista, da cidade mais populosa para a menos populosa.</p>
       <div class="seg" data-seg="fxfarm">${gr.map((g) => `<button type="button" class="${g.k === sel.k ? "on" : ""}" data-k="${g.k}">${esc(g.t)} (${n(g.l.length)})</button>`).join("")}</div>
-      ${lista.length ? `${tabela(["Município", "UF", "Moradores", "Farmácias participantes"], lista.slice(0, lim).map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`, x.uf, x.pop ? n(x.pop) : "—", x.farm ? n(x.farm) : '<span class="badge b-no">Nenhuma</span>']), [2, 3])}
-      <p class="e">${lista.length > lim ? `Mostrando ${n(lim)} de ${n(lista.length)} municípios.` : `${n(lista.length)} ${lista.length === 1 ? "município" : "municípios"}.`}</p>${lista.length > lim ? `<button type="button" class="b2" id="fx-mais" data-lim="${lim + 100}">Mostrar mais ${n(Math.min(100, lista.length - lim))}</button>` : ""}` : '<p class="e">Nenhum município nesta faixa.</p>'}`;
+      ${lista.length ? `${tabela(["Município", "UF", "Moradores", "Farmácias participantes"], lista.map((x) => [`<a href="#/municipio/${x.ibge}">${esc(x.nome)}</a>`, x.uf, x.pop ? n(x.pop) : "—", x.farm ? n(x.farm) : '<span class="badge b-no">Nenhuma</span>']), [2, 3])}
+      <p class="e">${n(lista.length)} ${lista.length === 1 ? "município" : "municípios"} nesta faixa.</p>` : '<p class="e">Nenhum município nesta faixa.</p>'}`;
   }
   const fxEstado = () => ({uf: (document.getElementById("fx-uf") || {}).value || "", fx: (document.querySelector('[data-seg="fxfarm"] button.on') || {dataset: {k: "0"}}).dataset.k});
   document.addEventListener("change", (ev) => { if (ev.target.id !== "fx-uf") return; const bx = document.getElementById("fx-box"); if (bx) { const e = fxEstado(); bx.innerHTML = blocoFaixasFarm(e.uf, e.fx); } });
-  document.addEventListener("click", (ev) => { if (ev.target.id !== "fx-mais") return; const bx = document.getElementById("fx-box"); if (bx) { const e = fxEstado(); bx.innerHTML = blocoFaixasFarm(e.uf, e.fx, +ev.target.dataset.lim); } });
   function pgBrasil() {
     filtros(null, "");
     const somaUF = (f) => UFS.reduce((s2, u) => s2 + f(B.uf[u]), 0);
@@ -3256,7 +3313,7 @@ ${comoLer}${sumario}
     });
   }
   let eqPendente = 0;
-  const eqDepois = () => { cancelAnimationFrame(eqPendente); eqPendente = requestAnimationFrame(() => { equilibra(); ajustaLinhas(); }); };
+  const eqDepois = () => { cancelAnimationFrame(eqPendente); eqPendente = requestAnimationFrame(() => { paginaTabelas(); equilibra(); ajustaLinhas(); }); };
   new MutationObserver(eqDepois).observe(main, {childList: true, subtree: true});
   window.addEventListener("resize", eqDepois);
   document.addEventListener("toggle", eqDepois, true);
