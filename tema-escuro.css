@@ -183,6 +183,8 @@
 :root[data-theme="dark"] .seg button.on{background:#81aefc;border-color:#81aefc;color:#000000}
 :root[data-theme="dark"] .tbl .pos{color:#70e17b}
 :root[data-theme="dark"] .tbl .neg{color:#ffb59a}
+:root[data-theme="dark"] .kpi .pos{color:#70e17b}
+:root[data-theme="dark"] .kpi .neg{color:#ffb59a}
 :root[data-theme="dark"] .barra-meta i{border-radius:4px;background:#ffb400}
 :root[data-theme="dark"] .barra-meta i.ok{background:#81aefc;color:#000000}
 :root[data-theme="dark"] .barra-meta span{color:#cccccc}
@@ -610,5 +612,7 @@
 :root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}
 /* selos de situação: fundo mais escuro que o cartão para não sumirem */
 :root[data-theme="dark"] .b-ok,:root[data-theme="dark"] .b-p,:root[data-theme="dark"] .b-no{background:#1c1d1f;border:1px solid #4a4a4a}
+:root[data-theme="dark"] .kpi .pos{color:#70e17b}
+:root[data-theme="dark"] .kpi .neg{color:#ffb59a}
 
 }
