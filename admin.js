@@ -179,8 +179,8 @@ ${dados.campos.map((f, i) => `<tr><td>${esc(f.rotulo)}${f.ajuste ? `<br><small c
 </tbody></table></div></section>` : ""}
 <section class="adm-caixa" aria-labelledby="t-hist"><h2 class="adm-h2" id="t-hist">Histórico de ajustes</h2>
 ${dados.ajustes.length ? `<div class="tabela-wrap" tabindex="0" role="region" aria-label="Histórico de ajustes"><table class="adm-t"><caption class="sr-only">Histórico de ajustes</caption>
-<thead><tr><th scope="col">Data</th><th scope="col">Por</th><th scope="col">Campo</th><th scope="col">Antes → depois</th><th scope="col">Motivo</th><th scope="col">Situação</th></tr></thead><tbody>
-${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)}</td><td>${esc(a.rotulo)}</td><td>${valorTxt(a.original)} → <b>${valorTxt(a.valor)}</b></td><td>${esc(a.motivo)}</td><td>${situacao(a)}</td></tr>`).join("")}
+<thead><tr><th scope="col">Data</th><th scope="col">Por</th><th scope="col">Campo</th><th scope="col">Antes e depois</th><th scope="col">Motivo</th><th scope="col">Situação</th></tr></thead><tbody>
+${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)}</td><td>${esc(a.rotulo)}</td><td>${valorTxt(a.original)} para <b>${valorTxt(a.valor)}</b></td><td>${esc(a.motivo)}</td><td>${situacao(a)}</td></tr>`).join("")}
 </tbody></table></div>` : "<p>Nenhum ajuste feito até agora.</p>"}</section>`;
 
     const avisa = (html) => {
@@ -197,21 +197,47 @@ ${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)
       }
     };
     document.getElementById("aj-bloco").onchange = (ev) => ajustes(corpo, ev.target.value);
+    let pendente = null;
     corpo.onclick = (ev) => {
       const b = ev.target.closest("button");
       if (!b) {
         return;
       }
       if (b.dataset.salvar) {
-        const f = dados.campos[Number(b.dataset.salvar)];
-        const bruto = document.getElementById(`aj-v${b.dataset.salvar}`).value.trim();
+        // primeiro mostra a prévia (campo, valor atual, valor proposto e motivo); só grava ao confirmar
+        const i = b.dataset.salvar; const f = dados.campos[Number(i)];
+        const bruto = document.getElementById(`aj-v${i}`).value.trim();
         const valor = bruto === "-" ? "" : bruto.replace(/\./g, "").replace(",", ".");
+        const motivo = document.getElementById("aj-motivo").value.trim();
         if (!bruto) {
           avisa(aviso("erro", "Digite o novo valor no campo (ou um traço “-” para deixar vazio)."));
           return;
         }
-        envia({acao: "ajustar", bloco, caminho: f.caminho, motivo: document.getElementById("aj-motivo").value, valor},
-          `Ajuste salvo: <b>${esc(f.rotulo)}</b>. O Painel mostra o novo valor em até 15 segundos.`);
+        if (valor !== "" && !Number.isFinite(Number(valor))) {
+          avisa(aviso("erro", "O novo valor precisa ser um número, por exemplo 1.234,5."));
+          return;
+        }
+        if (!motivo) {
+          avisa(aviso("erro", "Escreva o motivo do ajuste antes de salvar."));
+          document.getElementById("aj-motivo").focus();
+          return;
+        }
+        pendente = {corpo: {acao: "ajustar", bloco, caminho: f.caminho, motivo, valor}, rotulo: f.rotulo, i};
+        avisa(`<section class="adm-caixa adm-prev" aria-labelledby="t-prev"><h2 class="adm-h2" id="t-prev">Confira antes de confirmar</h2>
+<dl class="adm-dl"><dt>Campo</dt><dd>${esc(f.rotulo)}</dd><dt>Valor atual</dt><dd>${valorTxt(f.valor)}</dd><dt>Valor proposto</dt><dd><b>${valor === "" ? "vazio" : valorTxt(valor)}</b></dd><dt>Motivo</dt><dd>${esc(motivo)}</dd></dl>
+<div class="adm-acoes"><button type="button" class="adm-bt adm-pri" data-confirmar-aj="1">Confirmar ajuste</button><button type="button" class="adm-bt adm-sec" data-voltar-aj="1">Voltar e editar</button></div></section>`);
+        document.querySelector("[data-confirmar-aj]").focus();
+      } else if (b.dataset.confirmarAj && pendente) {
+        envia(pendente.corpo, `Ajuste salvo: <b>${esc(pendente.rotulo)}</b>. O Painel mostra o novo valor em até 15 segundos.`);
+        pendente = null;
+      } else if (b.dataset.voltarAj) {
+        // volta sem apagar o que foi digitado no valor e no motivo
+        const i = pendente ? pendente.i : null; pendente = null;
+        document.getElementById("aj-aviso").innerHTML = "";
+        const campo = i !== null && document.getElementById(`aj-v${i}`);
+        if (campo) {
+          campo.focus();
+        }
       } else if (b.dataset.desfazer) {
         if (b.dataset.confirmar !== "1") {
           b.dataset.confirmar = "1";
@@ -337,13 +363,47 @@ ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.a
 <div class="adm-campo"><label for="r-filtro">Filtrar</label><input id="r-filtro" type="search" placeholder="Usuário ou ação"></div><span class="adm-esp"></span><button type="button" class="adm-bt adm-sec" id="r-csv">Baixar CSV</button></div>
 <div id="r-lista"><p>Carregando…</p></div>`;
     let eventos = [];
-    const desenha = () => {
+    let pag = 0;
+    const POR_PAG = 50;
+    // a busca e o período ficam guardados enquanto a aba do navegador estiver aberta
+    try {
+      const g = JSON.parse(sessionStorage.getItem("adm-registro") || "{}");
+      if (g.dias) {
+        document.getElementById("r-dias").value = g.dias;
+      }
+      if (g.filtro) {
+        document.getElementById("r-filtro").value = g.filtro;
+      }
+    } catch (e) { /* sem sessionStorage: segue sem guardar */ }
+    const guarda = () => {
+      try {
+        sessionStorage.setItem("adm-registro", JSON.stringify({dias: document.getElementById("r-dias").value, filtro: document.getElementById("r-filtro").value}));
+      } catch (e) { /* idem */ }
+    };
+    const filtrados = () => {
       const t = document.getElementById("r-filtro").value.trim().toLowerCase();
-      const lista = eventos.filter((e) => !t || `${e.usuario} ${ACOES[e.acao] || e.acao} ${e.alvo || ""} ${e.detalhe || ""}`.toLowerCase().includes(t));
-      document.getElementById("r-lista").innerHTML = lista.length ? `<div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela do registro de acessos (role para os lados se precisar)"><table class="adm-t"><caption class="sr-only">Registro de acessos</caption>
+      return eventos.filter((e) => !t || `${e.usuario} ${ACOES[e.acao] || e.acao} ${e.alvo || ""} ${e.detalhe || ""}`.toLowerCase().includes(t));
+    };
+    const desenha = () => {
+      const t = document.getElementById("r-filtro").value.trim();
+      const lista = filtrados();
+      const paginas = Math.max(1, Math.ceil(lista.length / POR_PAG));
+      pag = Math.min(pag, paginas - 1);
+      const ini = pag * POR_PAG;
+      const conta = `<p class="adm-dica" role="status">${t ? `${lista.length.toLocaleString("pt-BR")} de ${eventos.length.toLocaleString("pt-BR")} registros correspondem à busca` : `${eventos.length.toLocaleString("pt-BR")} registros no período`}${lista.length > POR_PAG ? ` - mostrando ${(ini + 1).toLocaleString("pt-BR")} a ${Math.min(ini + POR_PAG, lista.length).toLocaleString("pt-BR")}` : ""}</p>`;
+      const nav = lista.length > POR_PAG ? `<div class="adm-pag"><button type="button" class="adm-bt adm-sec" id="r-ant"${pag ? "" : " disabled"}>Anterior</button><span>Página ${pag + 1} de ${paginas}</span><button type="button" class="adm-bt adm-sec" id="r-prox"${pag < paginas - 1 ? "" : " disabled"}>Próxima</button></div>` : "";
+      document.getElementById("r-csv").textContent = t ? `Baixar CSV (${lista.length.toLocaleString("pt-BR")})` : "Baixar CSV";
+      document.getElementById("r-lista").innerHTML = lista.length ? `${conta}<div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela do registro de acessos (role para os lados se precisar)"><table class="adm-t"><caption class="sr-only">Registro de acessos</caption>
 <thead><tr><th scope="col">Data e hora</th><th scope="col">Usuário</th><th scope="col">Ação</th><th scope="col">Detalhe</th><th scope="col">IP</th></tr></thead><tbody>
-${lista.slice(0, 500).map((e) => `<tr><td>${dataHora(e.quando)}</td><td>${esc(e.usuario)}</td><td${e.acao === "loginNegado" ? " class=\"adm-bloq\"" : ""}>${esc(ACOES[e.acao] || e.acao)}</td><td>${esc([e.alvo, e.detalhe].filter(Boolean).join(": ") || "—")}</td><td>${esc(e.ip || "")}</td></tr>`).join("")}
-</tbody></table></div></div>${lista.length > 500 ? "<p class=\"adm-dica\">Mostrando os 500 mais recentes. Baixe o CSV para ver todos.</p>" : ""}` : "<p>Nenhum registro no período.</p>";
+${lista.slice(ini, ini + POR_PAG).map((e) => `<tr><td>${dataHora(e.quando)}</td><td>${esc(e.usuario)}</td><td${e.acao === "loginNegado" ? " class=\"adm-bloq\"" : ""}>${esc(ACOES[e.acao] || e.acao)}</td><td>${esc([e.alvo, e.detalhe].filter(Boolean).join(": ") || "—")}</td><td>${esc(e.ip || "")}</td></tr>`).join("")}
+</tbody></table></div></div>${nav}` : `<p>${t && eventos.length ? "Nenhum registro corresponde à busca." : "Nenhum registro no período."}</p>`;
+      const ant = document.getElementById("r-ant"), prox = document.getElementById("r-prox");
+      if (ant) {
+        ant.onclick = () => { pag--; desenha(); };
+      }
+      if (prox) {
+        prox.onclick = () => { pag++; desenha(); };
+      }
     };
     const carrega = async () => {
       try {
@@ -353,10 +413,10 @@ ${lista.slice(0, 500).map((e) => `<tr><td>${dataHora(e.quando)}</td><td>${esc(e.
         document.getElementById("r-lista").innerHTML = aviso("erro", esc(erro.message));
       }
     };
-    document.getElementById("r-dias").addEventListener("change", carrega);
-    document.getElementById("r-filtro").addEventListener("input", desenha);
+    document.getElementById("r-dias").addEventListener("change", () => { pag = 0; guarda(); carrega(); });
+    document.getElementById("r-filtro").addEventListener("input", () => { pag = 0; guarda(); desenha(); });
     document.getElementById("r-csv").addEventListener("click", () => {
-      const linhas = [["data_hora", "usuario", "acao", "alvo", "detalhe", "ip"], ...eventos.map((e) => [e.quando, e.usuario, ACOES[e.acao] || e.acao, e.alvo || "", e.detalhe || "", e.ip || ""])];
+      const linhas = [["data_hora", "usuario", "acao", "alvo", "detalhe", "ip"], ...filtrados().map((e) => [e.quando, e.usuario, ACOES[e.acao] || e.acao, e.alvo || "", e.detalhe || "", e.ip || ""])];
       const csv = linhas.map((l) => l.map((v) => `"${String(v).replace(/"/g, "\"\"")}"`).join(";")).join("\r\n");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([`﻿${csv}`], {type: "text/csv;charset=utf-8"}));
