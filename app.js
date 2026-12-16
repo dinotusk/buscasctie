@@ -901,16 +901,18 @@
     const dist = (o) => (o.km == null ? `<b>Sem estrada</b><br><span class="e">cerca de ${n(o.kr)} km em linha reta</span>`
       : `<b>${n(o.km)} km</b><br><span class="e">${o.km / o.h < 25 ? "trajeto com balsa ou trecho lento" : `cerca de ${hT(o.h)} de carro`}</span>`);
     const kp = (k2, v, sb, cls = "") => `<div class="kpi ${cls}"><div class="k">${k2}</div><div class="v">${v}</div><div class="s">${sb}</div></div>`;
+    const fxD = (o) => (o.km == null ? "sem" : o.km <= 50 ? "50" : o.km <= 100 ? "100" : "mais");
+    const atr = (o) => `data-uf="${o.m[2]}" data-reg="${esc(B.uf[o.m[2]].regiao)}" data-iv="${o.iv}" data-dist="${fxD(o)}"`;
     const reg = Object.entries(P.regiao).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]);
     const ufsS = [...new Set(S.map((o) => o.m[2]))].sort();
-    const linhas = S.slice().sort((a, b) => (b.km == null ? 1e6 + b.kr : b.km) - (a.km == null ? 1e6 + a.kr : a.km)).map((o) => `<tr data-uf="${o.m[2]}"><td><a href="#/municipio/${o.c}">${esc(o.m[1])}</a></td><td>${o.m[2]}</td><td>${o.iv === 1 ? "Muito alto" : "Alto"}</td><td class="n">${nulo(o.m[4]) ? "—" : n(o.m[4])}</td><td class="n">${o.md == null ? "—" : n(o.md)}</td><td>${o.v ? `<a href="#/municipio/${o.v[0]}">${esc(o.v[1])}</a> (${o.v[2]})` : "—"}</td><td>${dist(o)}</td></tr>`).join("");
+    const linhas = S.slice().sort((a, b) => (b.km == null ? 1e6 + b.kr : b.km) - (a.km == null ? 1e6 + a.kr : a.km)).map((o) => `<tr ${atr(o)}><td><a href="#/municipio/${o.c}">${esc(o.m[1])}</a></td><td>${o.m[2]}</td><td>${o.iv === 1 ? "Muito alto" : "Alto"}</td><td class="n">${nulo(o.m[4]) ? "—" : n(o.m[4])}</td><td class="n">${o.md == null ? "—" : n(o.md)}</td><td>${o.v ? `<a href="#/municipio/${o.v[0]}">${esc(o.v[1])}</a> (${o.v[2]})` : "—"}</td><td>${dist(o)}</td></tr>`).join("");
     const medD = P.dsei.reduce((a, x) => a + x[2], 0);
     const merc = (la) => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 / Math.PI;
     const px = (lon) => 15.723 * lon + 1160.16, py = (lat) => -15.435 * merc(lat) + 83.22;
     const ponto = (o) => {
       const x = px(o.m[6]), y = py(o.m[5]), mt = o.iv === 1; const r = mt ? 4.2 : 3.6;
       const ref = o.v ? ` - farmácia mais próxima: ${esc(o.v[1])} (${o.v[2]}), ${o.km == null ? `sem estrada, cerca de ${n(o.kr)} km em linha reta` : `${n(o.km)} km por estrada`}` : "";
-      return `<path class="${mt ? "vz-mt" : "vz-a"}" data-uf="${o.m[2]}" d="M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0" data-t="${esc(o.m[1])} (${o.m[2]})" data-v="IVS ${mt ? "muito alto" : "alto"}${nulo(o.m[4]) ? "" : ` - ${n(o.m[4])} hab.`}${ref}" data-href="#/municipio/${o.c}" data-lk="Abrir município"></path>`;
+      return `<path class="${mt ? "vz-mt" : "vz-a"}" ${atr(o)} d="M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0" data-t="${esc(o.m[1])} (${o.m[2]})" data-v="IVS ${mt ? "muito alto" : "alto"}${nulo(o.m[4]) ? "" : ` - ${n(o.m[4])} hab.`}${ref}" data-href="#/municipio/${o.c}" data-lk="Abrir município"></path>`;
     };
     const comLL = S.filter((o) => !nulo(o.m[5])); const nMT = comLL.filter((o) => o.iv === 1).length;
     const mapaVz = `<figure class="mapa mapa-vazios"><svg viewBox="${B.mapa_uf.viewBox}" role="img" aria-label="Mapa do Brasil com ${n(comLL.length)} municípios prioritários sem farmácia participante">${Object.values(B.mapa_uf.uf).map((d) => `<path class="mapa-fundo" d="${d}"></path>`).join("")}${comLL.filter((o) => o.iv !== 1).map(ponto).join("")}${comLL.filter((o) => o.iv === 1).map(ponto).join("")}</svg>
@@ -921,16 +923,39 @@
       <div class="grid2" style="margin-top:12px"><div><p class="e"><b>Por região</b> - % dos prioritários sem farmácia</p>${barrasH(reg.map(([r, [t, s2]]) => [r, s2 / t * 100, `${n(s2)} de ${n(t)}`]), (v) => `${n(v, 1)}%`)}</div>
       <div><p class="e"><b>Por faixa de IVS</b> - % dos prioritários sem farmácia</p>${barrasH([["Muito alto", 1], ["Alto", 2]].map(([r, k]) => [r, P.ivs[k][1] / P.ivs[k][0] * 100, `${n(P.ivs[k][1])} de ${n(P.ivs[k][0])}`]), (v) => `${n(v, 1)}%`)}
       <p class="e">${n(medS)} médicos do Mais Médicos atuam nesses municípios.</p></div></div>
-      <p class="e" style="margin-top:14px"><b>Onde estão</b></p>${mapaVz}
-      <p class="e" style="margin-top:12px"><label>UF <select id="prio-uf"><option value="">Todas</option>${ufsS.map((u) => `<option>${u}</option>`).join("")}</select></label> <span id="prio-conta">${n(S.length)} municípios</span>, do mais distante ao mais perto da farmácia.</p>
+      <h3 class="vz-tit">Onde estão os municípios</h3>
+      <div class="vz-filtros" role="group" aria-label="Filtros do mapa e da tabela">
+        <label>Região<select id="prio-reg"><option value="">Todas</option>${[...new Set(S.map((o) => B.uf[o.m[2]].regiao))].sort().map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
+        <label>UF<select id="prio-uf"><option value="">Todas</option>${ufsS.map((u) => `<option>${u}</option>`).join("")}</select></label>
+        <label>IVS<select id="prio-iv"><option value="">Alto e muito alto</option><option value="1">Muito alto</option><option value="2">Alto</option></select></label>
+        <label>Distância até a farmácia<select id="prio-dist"><option value="">Todas</option><option value="50">Até 50 km</option><option value="100">De 50 a 100 km</option><option value="mais">Mais de 100 km</option><option value="sem">Sem estrada</option></select></label>
+        <button type="button" class="b2" id="prio-limpar" hidden>Limpar filtros</button>
+      </div>
+      <p class="e" aria-live="polite"><span id="prio-conta">${n(S.length)} municípios</span></p>${mapaVz}
+      <p class="e" style="margin-top:12px">Na tabela, do mais distante ao mais perto da farmácia.</p>
       <div class="tabela-wrap" style="max-height:480px;overflow:auto"><table class="tbl"><thead><tr><th scope="col">Município</th><th scope="col">UF</th><th scope="col">IVS</th><th scope="col" class="n">População</th><th scope="col" class="n">Médicos</th><th scope="col">Farmácia mais próxima</th><th scope="col">Distância</th></tr></thead><tbody id="prio-corpo">${linhas}</tbody></table></div>
       <p class="e">Os 34 Distritos Sanitários Especiais Indígenas (${n(medD)} médicos do programa) ficam fora da conta: cada distrito atende aldeias de vários municípios e, nas aldeias, o medicamento chega pela equipe do DSEI. Fontes: Mais Médicos, profissionais ativos em 09/11/2026 (faixa de IVS do Atlas do Ipea, base Censo 2010); lista de farmácias participantes de ${P.lista}; população IBGE 2026; distâncias por estrada calculadas em 16/11/2026 (OpenRouteService). Médicos sem dado (—) em municípios que perderam farmácia depois de 09/11/2026.</p>`, "span2")}</section>`;
   }
+  // filtros dos vazios: valem para o mapa e para a tabela ao mesmo tempo
+  const PRIO_F = {reg: "prio-reg", uf: "prio-uf", iv: "prio-iv", dist: "prio-dist"};
+  function filtraPrio() {
+    const v = Object.fromEntries(Object.entries(PRIO_F).map(([k, id]) => [k, (document.getElementById(id) || {}).value || ""]));
+    const ok = (el) => Object.entries(v).every(([k, x]) => !x || el.dataset[k] === x); let k = 0;
+    document.querySelectorAll("#prio-corpo tr").forEach((tr) => { const s2 = ok(tr); tr.hidden = !s2; k += s2; });
+    document.querySelectorAll(".mapa-vazios path[data-uf]").forEach((pt) => pt.classList.toggle("vz-fora", !ok(pt)));
+    const c = document.getElementById("prio-conta"); if (c) c.textContent = k ? `${n(k)} ${k === 1 ? "município" : "municípios"}` : "Nenhum município com esses filtros";
+    const lp = document.getElementById("prio-limpar"); if (lp) lp.hidden = !Object.values(v).some(Boolean);
+    soltaDicas();
+  }
   document.addEventListener("change", (ev) => {
-    if (ev.target.id !== "prio-uf") return; const u = ev.target.value; let k = 0;
-    document.querySelectorAll("#prio-corpo tr").forEach((tr) => { const ok = !u || tr.dataset.uf === u; tr.hidden = !ok; k += ok; });
-    const c = document.getElementById("prio-conta"); if (c) c.textContent = `${n(k)} municípios`;
-    document.querySelectorAll(".mapa-vazios path[data-uf]").forEach((pt) => pt.classList.toggle("vz-fora", !!u && pt.dataset.uf !== u));
+    if (!Object.values(PRIO_F).includes(ev.target.id)) return;
+    if (ev.target.id === "prio-reg") { const r = ev.target.value; const su = document.getElementById("prio-uf");
+      if (su) { [...su.options].forEach((op) => { op.hidden = !!(r && op.value && B.uf[op.value].regiao !== r); }); if (su.value && su.selectedOptions[0].hidden) su.value = ""; } }
+    filtraPrio();
+  });
+  document.addEventListener("click", (ev) => {
+    if (ev.target.id !== "prio-limpar") return; Object.values(PRIO_F).forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+    document.querySelectorAll("#prio-uf option").forEach((op) => (op.hidden = false)); filtraPrio();
   });
   function pgDAF(frentePedida, subPedida) {
     filtros(null, ""); const frente = SUBS[frentePedida] ? frentePedida : "pfpb"; const sub = SUBS[frente].some((x) => x[0] === subPedida) ? subPedida : SUBS[frente][0][0];
