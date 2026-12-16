@@ -928,3 +928,13 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 @media print{svg.ico{color:#1351b4!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .kpi-nome .v a{color:#1351b4;text-decoration:underline;text-underline-offset:3px}
 .mapa path.destaque-halo{fill:none;stroke:#0c326f;stroke-width:4.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+/* vazios assistenciais: pontos sobre o Brasil; cor e forma (cheio x vazado) distinguem a faixa de IVS */
+.mapa-vazios path.mapa-fundo{fill:#dbe8fb;stroke:#fff;stroke-width:1;cursor:default}
+.mapa-vazios path.vz-mt{fill:#e52207;stroke:#fff;stroke-width:1}
+.mapa-vazios path.vz-a{fill:#fff;stroke:#e52207;stroke-width:1.6}
+.mapa-vazios path.vz-fora{display:none}
+.mapa-vazios path.halo{display:none}
+.vz-leg{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:#333;margin-bottom:4px}
+.vz-leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.vz-leg i.vz-mt{background:#e52207;border:1px solid #fff}.vz-leg i.vz-a{background:#fff;border:2px solid #e52207;width:9px;height:9px}
+.mapa-vazios svg{max-height:560px}

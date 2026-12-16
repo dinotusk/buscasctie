@@ -621,7 +621,7 @@
     const h = p.cloneNode(false); h.setAttribute("class", "halo"); h.setAttribute("aria-hidden", "true"); p.parentNode.append(h, p); p.classList.add("tocado");
   };
   function dica(ev, fixar) {
-    const p = ev.target.closest && ev.target.closest(".mapa path"); if (!p) return;
+    const p = ev.target.closest && ev.target.closest(".mapa path:not(.mapa-fundo)"); if (!p) return;
     const fig = p.closest(".mapa"), d = fig.querySelector(".mapa-dica"), r = fig.getBoundingClientRect();
     if (fig.dataset.fixo && !fixar) return; // etiqueta fixada: passar o mouse não troca
     marcaSel(fig, p);
@@ -640,7 +640,7 @@
     if (ev.target.closest(".dica-x")) {
       soltaDicas(); return;
     }
-    const p = ev.target.closest(".mapa path");
+    const p = ev.target.closest(".mapa path:not(.mapa-fundo)");
     if (p) {
       ev.preventDefault(); const fig = p.closest(".mapa"); soltaDicas(fig); delete fig.dataset.fixo; dica(ev, true); return;
     }
@@ -905,12 +905,23 @@
     const ufsS = [...new Set(S.map((o) => o.m[2]))].sort();
     const linhas = S.slice().sort((a, b) => (b.km == null ? 1e6 + b.kr : b.km) - (a.km == null ? 1e6 + a.kr : a.km)).map((o) => `<tr data-uf="${o.m[2]}"><td><a href="#/municipio/${o.c}">${esc(o.m[1])}</a></td><td>${o.m[2]}</td><td>${o.iv === 1 ? "Muito alto" : "Alto"}</td><td class="n">${nulo(o.m[4]) ? "—" : n(o.m[4])}</td><td class="n">${o.md == null ? "—" : n(o.md)}</td><td>${o.v ? `<a href="#/municipio/${o.v[0]}">${esc(o.v[1])}</a> (${o.v[2]})` : "—"}</td><td>${dist(o)}</td></tr>`).join("");
     const medD = P.dsei.reduce((a, x) => a + x[2], 0);
+    const merc = (la) => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)) * 180 / Math.PI;
+    const px = (lon) => 15.723 * lon + 1160.16, py = (lat) => -15.435 * merc(lat) + 83.22;
+    const ponto = (o) => {
+      const x = px(o.m[6]), y = py(o.m[5]), mt = o.iv === 1; const r = mt ? 4.2 : 3.6;
+      const ref = o.v ? ` - farmácia mais próxima: ${esc(o.v[1])} (${o.v[2]}), ${o.km == null ? `sem estrada, cerca de ${n(o.kr)} km em linha reta` : `${n(o.km)} km por estrada`}` : "";
+      return `<path class="${mt ? "vz-mt" : "vz-a"}" data-uf="${o.m[2]}" d="M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0" data-t="${esc(o.m[1])} (${o.m[2]})" data-v="IVS ${mt ? "muito alto" : "alto"}${nulo(o.m[4]) ? "" : ` - ${n(o.m[4])} hab.`}${ref}" data-href="#/municipio/${o.c}" data-lk="Abrir município"></path>`;
+    };
+    const comLL = S.filter((o) => !nulo(o.m[5])); const nMT = comLL.filter((o) => o.iv === 1).length;
+    const mapaVz = `<figure class="mapa mapa-vazios"><svg viewBox="${B.mapa_uf.viewBox}" role="img" aria-label="Mapa do Brasil com ${n(comLL.length)} municípios prioritários sem farmácia participante">${Object.values(B.mapa_uf.uf).map((d) => `<path class="mapa-fundo" d="${d}"></path>`).join("")}${comLL.filter((o) => o.iv !== 1).map(ponto).join("")}${comLL.filter((o) => o.iv === 1).map(ponto).join("")}</svg>
+      <div class="mapa-dica" hidden></div><figcaption><div class="vz-leg"><span><i class="vz-mt"></i>IVS muito alto (${n(nMT)})</span><span><i class="vz-a"></i>IVS alto (${n(comLL.length - nMT)})</span></div><small>Cada ponto é um município prioritário sem farmácia participante, na sede do município. Toque no ponto para ver o nome, a população e a farmácia mais próxima. Os mesmos dados estão na tabela abaixo.</small></figcaption></figure>`;
     return `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>VAZIOS ASSISTENCIAIS - MUNICÍPIOS PRIORITÁRIOS SEM FARMÁCIA PARTICIPANTE</span><span class="d">${fonteTxt("lista")} - Mais Médicos</span></div>
       <p class="e">Prioritário é o município com médico do Mais Médicos e IVS (Índice de Vulnerabilidade Social) alto ou muito alto, o mesmo critério do artigo da Saúde em Debate (e10993, 2026). Nesses lugares há médico receitando, mas o paciente não tem onde retirar o medicamento pelo programa na própria cidade.</p>
       <section class="kpis kpis-4">${kp("Municípios prioritários", n(P.total), "Mais Médicos e IVS alto ou muito alto")}${kp("Sem farmácia participante", n(S.length), `${n(S.length / P.total * 100, 1)}% dos prioritários`, "kpi-alerta")}${kp("Habitantes", `${n(popS / 1e6, 1)} mi`, `vivem nesses ${n(S.length)} municípios`)}${kp("Distância mediana", `${n(ks[ks.length >> 1])} km`, `por estrada até a farmácia mais próxima; ${n(semE)} sem ligação por estrada`)}</section>
       <div class="grid2" style="margin-top:12px"><div><p class="e"><b>Por região</b> - % dos prioritários sem farmácia</p>${barrasH(reg.map(([r, [t, s2]]) => [r, s2 / t * 100, `${n(s2)} de ${n(t)}`]), (v) => `${n(v, 1)}%`)}</div>
       <div><p class="e"><b>Por faixa de IVS</b> - % dos prioritários sem farmácia</p>${barrasH([["Muito alto", 1], ["Alto", 2]].map(([r, k]) => [r, P.ivs[k][1] / P.ivs[k][0] * 100, `${n(P.ivs[k][1])} de ${n(P.ivs[k][0])}`]), (v) => `${n(v, 1)}%`)}
       <p class="e">${n(medS)} médicos do Mais Médicos atuam nesses municípios.</p></div></div>
+      <p class="e" style="margin-top:14px"><b>Onde estão</b></p>${mapaVz}
       <p class="e" style="margin-top:12px"><label>UF <select id="prio-uf"><option value="">Todas</option>${ufsS.map((u) => `<option>${u}</option>`).join("")}</select></label> <span id="prio-conta">${n(S.length)} municípios</span>, do mais distante ao mais perto da farmácia.</p>
       <div class="tabela-wrap" style="max-height:480px;overflow:auto"><table class="tbl"><thead><tr><th scope="col">Município</th><th scope="col">UF</th><th scope="col">IVS</th><th scope="col" class="n">População</th><th scope="col" class="n">Médicos</th><th scope="col">Farmácia mais próxima</th><th scope="col">Distância</th></tr></thead><tbody id="prio-corpo">${linhas}</tbody></table></div>
       <p class="e">Os 34 Distritos Sanitários Especiais Indígenas (${n(medD)} médicos do programa) ficam fora da conta: cada distrito atende aldeias de vários municípios e, nas aldeias, o medicamento chega pela equipe do DSEI. Fontes: Mais Médicos, profissionais ativos em 09/11/2026 (faixa de IVS do Atlas do Ipea, base Censo 2010); lista de farmácias participantes de ${P.lista}; população IBGE 2026; distâncias por estrada calculadas em 16/11/2026 (OpenRouteService). Médicos sem dado (—) em municípios que perderam farmácia depois de 09/11/2026.</p>`, "span2")}</section>`;
@@ -919,6 +930,7 @@
     if (ev.target.id !== "prio-uf") return; const u = ev.target.value; let k = 0;
     document.querySelectorAll("#prio-corpo tr").forEach((tr) => { const ok = !u || tr.dataset.uf === u; tr.hidden = !ok; k += ok; });
     const c = document.getElementById("prio-conta"); if (c) c.textContent = `${n(k)} municípios`;
+    document.querySelectorAll(".mapa-vazios path[data-uf]").forEach((pt) => pt.classList.toggle("vz-fora", !!u && pt.dataset.uf !== u));
   });
   function pgDAF(frentePedida, subPedida) {
     filtros(null, ""); const frente = SUBS[frentePedida] ? frentePedida : "pfpb"; const sub = SUBS[frente].some((x) => x[0] === subPedida) ? subPedida : SUBS[frente][0][0];
