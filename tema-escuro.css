@@ -544,8 +544,6 @@
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]::before{border:5px solid #81aefc}
 :root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 :root[data-theme="dark"] .cond-grupo{color:#fcfcfc}
-:root[data-theme="dark"] .spk polyline{fill:none;stroke:#1351b4}
-:root[data-theme="dark"] .spk circle{fill:#1351b4}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -612,7 +610,5 @@
 :root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}
 /* selos de situação: fundo mais escuro que o cartão para não sumirem */
 :root[data-theme="dark"] .b-ok,:root[data-theme="dark"] .b-p,:root[data-theme="dark"] .b-no{background:#1c1d1f;border:1px solid #4a4a4a}
-/* minigráfico das condições de saúde */
-:root[data-theme="dark"] .spk polyline{stroke:#81aefc}:root[data-theme="dark"] .spk circle{fill:#81aefc}
 
 }

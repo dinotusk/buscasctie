@@ -64,5 +64,3 @@
 :root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}
 /* selos de situação: fundo mais escuro que o cartão para não sumirem */
 :root[data-theme="dark"] .b-ok,:root[data-theme="dark"] .b-p,:root[data-theme="dark"] .b-no{background:#1c1d1f;border:1px solid #4a4a4a}
-/* minigráfico das condições de saúde */
-:root[data-theme="dark"] .spk polyline{stroke:#81aefc}:root[data-theme="dark"] .spk circle{fill:#81aefc}

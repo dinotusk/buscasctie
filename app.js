@@ -503,7 +503,6 @@
     });
     if (!corpo || corpo.rows.length < 3 || t.closest(".doc")) return;
     t.querySelectorAll("thead th").forEach((th) => {
-      if (/^Evolução/.test(th.textContent.trim())) return;
       const rotulo = th.innerHTML; th.setAttribute("aria-sort", "none");
       th.innerHTML = `<button type="button" class="tbl-ord" title="Ordenar">${rotulo}${icoOrd("none")}</button>`;
       th.querySelector("button").onclick = () => ordena(th);
@@ -807,11 +806,6 @@
   const ITENS_PFPB = ["Fraldas geriátricas", "Contracepção"];
   const vezesDe = (a, b) => (a / b >= 10 ? `${n(a / b, 0)} vezes o número de 2022` : `${sinal(pct(a, b), 0)} desde 2022`);
   const rotAnoCond = (a) => (String(a).includes("*") ? `${String(a).replace("*", "")} (${(B.boletim.referencia.periodo || "parcial").split("/")[0]})` : String(a));
-  function sparkCond(vs) {
-    const W = 96, H = 26, mx = Math.max(...vs), mn = Math.min(...vs), x = (i) => 4 + i * (W - 8) / (vs.length - 1), y = (v) => (mx === mn ? H / 2 : 4 + (H - 8) * (1 - (v - mn) / (mx - mn)));
-    const txt = `De ${mi(vs[0], 2)} para ${mi(vs[vs.length - 1], 2)}`;
-    return `<svg class="spk" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${txt}"><title>${txt}</title><polyline points="${vs.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/><circle cx="${x(vs.length - 1)}" cy="${y(vs[vs.length - 1])}" r="3"/></svg>`;
-  }
   function blocoCondicoes(k = 3) {
     const br = B.boletim, anos = br.anos, parcial = String(anos[k]).includes("*");
     const cs = Object.entries(br.condicoes).sort((a, b) => b[1][k] - a[1][k]);
@@ -1086,7 +1080,7 @@
             a: pass.length ? `<b>${pass.length} ${pass.length === 1 ? "condição" : "condições"}</b>: ${lista(pass)}.` : "Nenhuma condição passou o total de 2025 até agora.",
             e: `${pass.length ? `Maior salto: ${esc(pass[0][0])}, ${mi(pass[0][1][4], 2)} em 2026 contra ${mi(pass[0][1][3], 2)} em 2025.` : ""}${perto.length ? ` Perto de passar: ${perto.map((c) => `${esc(c[0])} (${n(c[1][4] / c[1][3] * 100, 0)}%)`).join(", ").replace(/, ([^,]*)$/, " e $1")}.` : ""}${itPass.length ? ` Entre os outros itens, ${lista(itPass)} também já passou.` : ""}`}])}
           <section class="grid2">${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS POR CONDIÇÃO</span><span class="d">${fonteTxt("boletim")}</span></div><div class="seg-box">${blocoCondicoes(3)}</div>`, "span2")}
-          ${cardWrap(`<div class="kind"><span>SÉRIE ANUAL POR CONDIÇÃO, 2022 A ${String(br.anos[4]).replace("*", "")}</span><span class="d">${fonteTxt("boletim")}</span></div>${tabela(["Condição ou item", ...br.anos.map(rotAnoCond), "Evolução 2022 a 2025"], [...doencas, ...itens].map(([c, v]) => [`<a href="#/condicao/${encodeURIComponent(c)}">${esc(c)}</a>`, ...v.map((x) => n(x)), sparkCond(v.slice(0, 4))]), [1, 2, 3, 4, 5])}`, "span2")}</section>`;
+          ${cardWrap(`<div class="kind"><span>SÉRIE ANUAL POR CONDIÇÃO, 2022 A ${String(br.anos[4]).replace("*", "")}</span><span class="d">${fonteTxt("boletim")}</span></div>${tabela(["Condição ou item", ...br.anos.map(rotAnoCond), "Variação 2022 a 2025"], [...doencas, ...itens].map(([c, v]) => [`<a href="#/condicao/${encodeURIComponent(c)}">${esc(c)}</a>`, ...v.map((x) => n(x)), `${sinal(pct(v[3], v[0]), 0)}${v[3] / v[0] >= 10 ? ` (${n(v[3] / v[0], 0)} vezes)` : ""}`]), [1, 2, 3, 4, 5, 6])}`, "span2")}</section>`;
       }
       if (sub === "rede") corpo = `<section class="kpis kpis-4"><div class="kpi"><div class="k">Farmácias participantes</div><div class="v">${n(B.lista.farmacias)}</div><div class="s">lista gov.br de participantes</div>${rodape("lista", `lista de ${B.lista.data}`)}</div><div class="kpi"><div class="k">Em funcionamento (cadastro)</div><div class="v">${n(B.cad_func.farmacias)}</div><div class="s">situação no cadastro</div>${rodape("cadastro", `posição em ${B.cad_func.data}`)}</div>
           <div class="kpi"><div class="k">Municípios com farmácia participante</div><div class="v">${n(MUN.filter((x) => x.farm).length)}</div><div class="s">de ${n(MUN.length)} municípios (${n(MUN.filter((x) => x.farm).length / MUN.length * 100, 2)}%)</div>${rodape("lista", `lista de ${B.lista.data}`)}</div><div class="kpi kpi-alerta"><div class="k">Municípios sem farmácia participante</div><div class="v">${n(MUN.filter((x) => !x.farm).length)}</div><div class="s">de ${n(MUN.length)} municípios (${n(MUN.filter((x) => !x.farm).length / MUN.length * 100, 2)}%)</div>${rodape("lista", `lista de ${B.lista.data}`)}</div></section>
