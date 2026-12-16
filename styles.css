@@ -928,3 +928,11 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 @media print{svg.ico{color:#1351b4!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .kpi-nome .v a{color:#1351b4;text-decoration:underline;text-underline-offset:3px}
 .mapa path.destaque-halo{fill:none;stroke:#0c326f;stroke-width:4.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mm-filtros{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin:10px 0 6px}
+.mm-filtros label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#333}
+.mm-filtros select{min-height:40px;padding:6px 10px;border:1px solid #888;border-radius:6px;background:#fff;font:inherit;font-weight:400;min-width:150px}
+.mm-filtros select:focus-visible{outline:4px dashed #c2850c;outline-offset:2px}
+.mm-conta{margin:0 0 10px;font-size:13px;color:#555}
+.mapa-mun path.mm-sem{fill:#e52207!important}
+.mapa-mun path.mm-fora{fill:#ececec!important;pointer-events:none}
+@media(max-width:620px){.mm-filtros label{flex:1 1 45%}.mm-filtros select{min-width:0;width:100%}.mm-conta{flex-basis:100%}}

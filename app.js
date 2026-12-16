@@ -186,10 +186,26 @@
       } else {
         const mx = Math.max(1, ...ms.map((x) => x.farm)); corDe = (x) => (x.farm ? cor(mx > 1 ? Math.log(x.farm) / Math.log(mx) : 0.5) : "url(#sem-dado)"); legenda = ["1", n(mx), "Farmácias participantes por município (escala logarítmica)."];
       }
-      const paths = ms.filter((x) => g.p[x.ibge]).map((x) => `<path d="${g.p[x.ibge]}" fill="${corDe(x)}" class="${x.ibge === destaque ? "uf-destaque" : ""}" data-t="${esc(x.nome)}" data-v="${x.farm ? `${n(x.farm)} farmácia${x.farm > 1 ? "s" : ""} participante${x.farm > 1 ? "s" : ""}${x.pop ? ` - ${n(taxa(x), 1)} por 100 mil habitantes` : ""}` : "Sem farmácia participante"}${x.pop ? ` - população IBGE 2026: ${n(x.pop)}` : " - população: Sem dado"}" data-href="#/municipio/${x.ibge}" data-lk="Abrir município"></path>`).join("");
+      const paths = ms.filter((x) => g.p[x.ibge]).map((x) => `<path d="${g.p[x.ibge]}" fill="${corDe(x)}" class="${x.ibge === destaque ? "uf-destaque" : ""}" data-t="${esc(x.nome)}" data-v="${x.farm ? `${n(x.farm)} farmácia${x.farm > 1 ? "s" : ""} participante${x.farm > 1 ? "s" : ""}${x.pop ? ` - ${n(taxa(x), 1)} por 100 mil habitantes` : ""}` : "Sem farmácia participante"}${x.pop ? ` - população IBGE 2026: ${n(x.pop)}` : " - população: Sem dado"}" data-href="#/municipio/${x.ibge}" data-lk="Abrir município" data-farm="${x.farm ? 1 : 0}" data-pop="${x.pop || 0}"></path>`).join("");
+      const mostra = el.dataset.mostra || "todos", faixa = el.dataset.faixa || "todas";
+      const op = (v, t, a) => `<option value="${v}"${v === a ? " selected" : ""}>${t}</option>`;
+      const filtrosMun = `<div class="mm-filtros"><label>Mostrar<select data-f="mostra">${op("todos", "Todos os municípios", mostra)}${op("sem", "Só os sem farmácia", mostra)}${op("com", "Só os com farmácia", mostra)}</select></label>
+        <label>População<select data-f="faixa">${op("todas", "Todas", faixa)}${op("ate20", "Até 20 mil hab.", faixa)}${op("20a100", "De 20 mil a 100 mil", faixa)}${op("mais100", "Mais de 100 mil", faixa)}</select></label>
+        <p class="mm-conta" aria-live="polite"></p></div>`;
       el.innerHTML = `<div class="seg" data-seg="mapamun"><button type="button" class="${modo === "farm" ? "on" : ""}" data-k="farm">Farmácias</button><button type="button" class="${modo === "taxa" ? "on" : ""}" data-k="taxa">Por 100 mil hab.</button></div>
-        <figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Municípios de ${esc(B.uf[u].nome)}">${paths}</svg>
+        ${filtrosMun}<figure class="mapa mapa-mun"><svg viewBox="${g.viewBox}" role="img" aria-label="Municípios de ${esc(B.uf[u].nome)}">${paths}</svg>
         <div class="mapa-dica" hidden></div><figcaption><div class="escala"><span class="sem-cx"></span><span style="margin-right:6px">Sem farmácia</span><span>${legenda[0]}</span><i></i><span>${legenda[1]}</span></div><small>${legenda[2]} Toque no município para ver os números.${semCont.length ? ` Sem contorno no mapa: ${semCont.map((x) => esc(x.nome)).join(", ")}.` : ""}</small></figcaption></figure><details class="tab-acess"><summary>Ver dados em tabela</summary>${tabela(["Município", "Farmácias participantes", "Por 100 mil hab."], ms.slice().sort((a, b) => b.farm - a.farm || a.nome.localeCompare(b.nome)).map((x) => [esc(x.nome), n(x.farm), x.pop ? n(taxa(x), 1) : "—"]), [1, 2])}</details>`;
+      const filtra = () => {
+        const mo = el.dataset.mostra || "todos", fx = el.dataset.faixa || "todas"; let vis = 0, tot = 0;
+        el.querySelectorAll(".mapa-mun path[data-pop]:not(.destaque-halo)").forEach((p) => {
+          const f = p.dataset.farm === "1", pp = +p.dataset.pop;
+          const ok = (mo === "todos" || (mo === "sem" ? !f : f)) && (fx === "todas" || (fx === "ate20" ? pp <= 20000 : fx === "20a100" ? pp > 20000 && pp <= 100000 : pp > 100000));
+          p.classList.toggle("mm-fora", !ok && !p.classList.contains("uf-destaque")); p.classList.toggle("mm-sem", ok && mo === "sem"); tot++; if (ok) vis++;
+        });
+        const c = el.querySelector(".mm-conta"); if (c) c.textContent = mo === "todos" && fx === "todas" ? `${n(tot)} municípios no mapa` : (vis ? `Mostrando ${n(vis)} de ${n(tot)} municípios${mo === "sem" ? ", em vermelho" : ""}` : "Nenhum município com esses filtros");
+      };
+      el.querySelectorAll(".mm-filtros select").forEach((sl) => sl.addEventListener("change", () => { el.dataset[sl.dataset.f] = sl.value; filtra(); }));
+      filtra();
     });
   }
   // farmácias participantes por RA (lista de 30/11/2026), quando a lista do DF já foi carregada
