@@ -1,43 +1,66 @@
-/* ajustes do tema escuro que não saem automaticamente de styles.css */
-:root[data-theme="dark"]{color-scheme:dark;--gov-azul:#c5d4eb;--gov-azul-escuro:#ffffff;--gov-azul-medio:#dbe8fb;--gov-azul-claro:#071d41;--gov-texto:#ffffff;--gov-borda:#1351b4;--gov-foco:#ffcd07}
-:root[data-theme="dark"] body{background:#071d41}
+/* ajustes do tema escuro que não saem automaticamente de styles.css
+   cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
+:root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
+:root[data-theme="dark"] body{background:#1c1d1f}
 :root[data-theme="dark"] .header-logo img{filter:brightness(0) invert(1)}
-:root[data-theme="dark"] .card,:root[data-theme="dark"] .doc{box-shadow:0 4px 15px #0006}
-:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#071d41;color:#ffffff;border-color:#5992ed}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .doc{box-shadow:0 4px 15px rgba(0,0,0,.6)}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#1c1d1f;color:#fcfcfc;border-color:#757575}
 :root[data-theme="dark"] input::placeholder{color:#cccccc}
-:root[data-theme="dark"] a{color:#c5d4eb}
+:root[data-theme="dark"] a{color:#81aefc}
+:root[data-theme="dark"] a:visited{color:#98afd2}
+:root[data-theme="dark"] :focus-visible{outline-color:#ff8c00!important}
+/* cabeçalho e abas: superfície principal do tema */
+:root[data-theme="dark"] .br-header{background:#2d2e2f;box-shadow:0 1px 6px rgba(0,0,0,.6)}
+:root[data-theme="dark"] .abas-bar{background:#2d2e2f;border-bottom:1px solid #4a4a4a;box-shadow:none}
+:root[data-theme="dark"] .hero{background:#2d2e2f;border-bottom:1px solid #4a4a4a}
+:root[data-theme="dark"] .abas a{color:#fcfcfc}
+:root[data-theme="dark"] .abas a.on{color:#81aefc;border-bottom-color:#81aefc}
 /* escala dos mapas: no escuro, mais é mais claro */
-:root[data-theme="dark"] .escala i{background:linear-gradient(90deg,#155bcb,#2670e8 50%,#d4e5ff);border-color:#1351b4}
-:root[data-theme="dark"] .bh-t i{background:linear-gradient(90deg,#81aefc,#c5d4eb)}
-:root[data-theme="dark"] .sem-cx{background:repeating-linear-gradient(45deg,#5992ed 0 1.3px,#071d41 1.3px 4.5px)!important;border-color:#5992ed!important}
-:root[data-theme="dark"] .faixas .faixa-sem i{background:repeating-linear-gradient(45deg,#071d41 0 3px,#1351b4 3px 6px);border-color:#1351b4}
-:root[data-theme="dark"] #sem-dado rect:first-child{fill:#071d41}
-:root[data-theme="dark"] #sem-dado rect:last-child{fill:#5992ed}
-:root[data-theme="dark"] .tbl tbody tr:hover td{background-image:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08))}
+:root[data-theme="dark"] .escala i{background:linear-gradient(90deg,#155bcb,#2670e8 50%,#d4e5ff);border-color:#4a4a4a}
+:root[data-theme="dark"] .bh-t i{background:linear-gradient(90deg,#81aefc,#adcdff)}
+:root[data-theme="dark"] .sem-cx{background:repeating-linear-gradient(45deg,#757575 0 1.3px,#1c1d1f 1.3px 4.5px)!important;border-color:#757575!important}
+:root[data-theme="dark"] .faixas .faixa-sem i{background:repeating-linear-gradient(45deg,#1c1d1f 0 3px,#4a4a4a 3px 6px);border-color:#4a4a4a}
+:root[data-theme="dark"] #sem-dado rect:first-child{fill:#1c1d1f}
+:root[data-theme="dark"] #sem-dado rect:last-child{fill:#757575}
+:root[data-theme="dark"] .tbl tbody tr:hover td{background-image:linear-gradient(rgba(212,229,255,.08),rgba(212,229,255,.08))}
 /* cores fixas dentro dos gráficos e mapas */
-:root[data-theme="dark"] svg [fill="#fff"],:root[data-theme="dark"] svg [fill="#ffffff"]{fill:#0c326f}
-:root[data-theme="dark"] svg [stroke="#fff"],:root[data-theme="dark"] svg [stroke="#ffffff"]{stroke:#0c326f}
-:root[data-theme="dark"] svg [stroke="#e6e6e6"]{stroke:#1351b4}
+:root[data-theme="dark"] svg [fill="#fff"],:root[data-theme="dark"] svg [fill="#ffffff"]{fill:#2d2e2f}
+:root[data-theme="dark"] svg [stroke="#fff"],:root[data-theme="dark"] svg [stroke="#ffffff"]{stroke:#2d2e2f}
+:root[data-theme="dark"] svg [stroke="#e6e6e6"]{stroke:#4a4a4a}
 :root[data-theme="dark"] svg [stroke="#555"],:root[data-theme="dark"] svg [stroke="#888"]{stroke:#cccccc}
-:root[data-theme="dark"] svg [stroke="#071d41"]{stroke:#ffffff}
+:root[data-theme="dark"] svg [stroke="#071d41"]{stroke:#fcfcfc}
 :root[data-theme="dark"] svg [stroke="#155bcb"]{stroke:#81aefc}
-:root[data-theme="dark"] svg [fill="#071d41"]{fill:#ffffff}
-:root[data-theme="dark"] svg [stroke="#7a5600"]{stroke:#ffd166}
-:root[data-theme="dark"] svg [style*="fill:#7a5600"]{fill:#ffd166!important}
-:root[data-theme="dark"] svg [style*="fill:#333"]{fill:#ffffff!important}
-:root[data-theme="dark"] svg text{fill:#e6e6e6}
-:root[data-theme="dark"] .mapa-dica{background:#ffffff;color:#071d41}
-:root[data-theme="dark"] .mapa-dica a{color:#1351b4}
-:root[data-theme="dark"] .b1,:root[data-theme="dark"] button.b1,:root[data-theme="dark"] .primary-button,:root[data-theme="dark"] .search-submit{color:#071d41!important}
-/* no escuro, as faixas grossas de destaque viram borda fina como a dos outros cartões (a linha da aba ativa continua) */
-:root[data-theme="dark"] .dep-card{border-top:1px solid #1351b4}
-:root[data-theme="dark"] .leitura,:root[data-theme="dark"] .aviso-sobre{border-left:1px solid #1351b4}
-:root[data-theme="dark"] .rm-grupo{border-top:1px solid #1351b4}
-:root[data-theme="dark"] .hero{border-bottom:1px solid #1351b4}
-:root[data-theme="dark"] .abas-bar{border-bottom:1px solid #1351b4}
-:root[data-theme="dark"] .doc header{border-bottom:1px solid #1351b4}
-:root[data-theme="dark"] .doc .rel-num,:root[data-theme="dark"] .doc .leit-doc{border-left:1px solid #1351b4}
-/* avisos amarelos (warning do DS): fundo amarelo-claro e texto escuro também no tema escuro */
-:root[data-theme="dark"] .qa .w *,:root[data-theme="dark"] .aviso-prev *,:root[data-theme="dark"] .aviso-sem-farm *,:root[data-theme="dark"] .adm-msg.adm-av *{color:inherit}
-:root[data-theme="dark"] .qa .w a,:root[data-theme="dark"] .aviso-prev a,:root[data-theme="dark"] .aviso-sem-farm a{color:#1351b4}
+:root[data-theme="dark"] svg [fill="#071d41"]{fill:#fcfcfc}
 :root[data-theme="dark"] svg [fill="#fff5c2"]{fill:#fff5c2}
+:root[data-theme="dark"] svg [stroke="#7a5600"]{stroke:#ffcd07}
+:root[data-theme="dark"] svg [style*="fill:#7a5600"]{fill:#ffcd07!important}
+:root[data-theme="dark"] svg [style*="fill:#333"]{fill:#fcfcfc!important}
+:root[data-theme="dark"] svg text{fill:#cccccc}
+/* balão do mapa: superfície clara com texto escuro, para destacar sobre o mapa */
+:root[data-theme="dark"] .mapa-dica{background:#fcfcfc;color:#1b1b1b;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+:root[data-theme="dark"] .mapa-dica span{color:#0c326f}
+:root[data-theme="dark"] .mapa-dica a{color:#0040b4}
+:root[data-theme="dark"] .mapa-dica:after{border-top-color:#fcfcfc}
+:root[data-theme="dark"] .mapa-dica small,:root[data-theme="dark"] .mapa-dica .e{color:#636363}
+:root[data-theme="dark"] .b1,:root[data-theme="dark"] button.b1,:root[data-theme="dark"] .primary-button,:root[data-theme="dark"] .search-submit{color:#000000!important}
+/* no escuro, as faixas grossas de destaque viram borda fina como a dos outros cartões (a linha da aba ativa continua) */
+:root[data-theme="dark"] .dep-card{border-top:1px solid #4a4a4a}
+:root[data-theme="dark"] .leitura,:root[data-theme="dark"] .aviso-sobre{border-left:1px solid #4a4a4a}
+:root[data-theme="dark"] .rm-grupo{border-top:1px solid #4a4a4a}
+:root[data-theme="dark"] .doc header{border-bottom:1px solid #4a4a4a}
+:root[data-theme="dark"] .doc .rel-num,:root[data-theme="dark"] .doc .leit-doc{border-left:1px solid #4a4a4a}
+/* avisos amarelos (alerta do DS): fundo amarelo e texto preto também no tema escuro */
+:root[data-theme="dark"] .qa .w *,:root[data-theme="dark"] .aviso-prev *,:root[data-theme="dark"] .aviso-sem-farm *,:root[data-theme="dark"] .adm-msg.adm-av *{color:inherit}
+:root[data-theme="dark"] .qa .w a,:root[data-theme="dark"] .aviso-prev a,:root[data-theme="dark"] .aviso-sem-farm a{color:#0040b4}
+/* rodapé */
+:root[data-theme="dark"] .site-footer{background:#1c1d1f;border-top:1px solid #4a4a4a}
+:root[data-theme="dark"] .site-footer a{color:#81aefc}
+:root[data-theme="dark"] .site-footer #rodape-base{color:#cccccc}
+:root[data-theme="dark"] .sub-abas.sub2{background:#1c1d1f}
+/* dica dos botões: superfície clara e texto escuro no tema escuro */
+:root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
+:root[data-theme="dark"] .rel-ico.no-rel{color:#70e17b}
+:root[data-theme="dark"] .b1:hover,:root[data-theme="dark"] .primary-button:hover,:root[data-theme="dark"] .search-submit:hover,:root[data-theme="dark"] .search-button:hover{background:#adcdff!important;color:#000000!important}
+:root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}
+/* selos de situação: fundo mais escuro que o cartão para não sumirem */
+:root[data-theme="dark"] .b-ok,:root[data-theme="dark"] .b-p,:root[data-theme="dark"] .b-no{background:#1c1d1f;border:1px solid #4a4a4a}

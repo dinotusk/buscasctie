@@ -7,8 +7,8 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612162150">
-<link rel="stylesheet" href="tema-escuro.css?v=202612162150">
+<link rel="stylesheet" href="styles.css?v=202612162230">
+<link rel="stylesheet" href="tema-escuro.css?v=202612162300">
 <script>
 /* tema escolhido (claro, escuro ou o do sistema), aplicado antes de desenhar a página */
 (function () { var t = "claro"; try { t = localStorage.getItem("busca-sctie-tema") || "claro"; } catch (e) {}
@@ -31,7 +31,7 @@
         <a href="#/relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a>
         <a href="#/fontes">Fontes</a>
         <a href="#/admin" data-gestao hidden>Administração</a>
-        <div class="tema-menu"><button type="button" class="tema-btn" id="tema-btn" aria-haspopup="true" aria-expanded="false" aria-controls="tema-lista" aria-label="Tema de cores: Claro" title="Tema de cores"><svg viewBox="0 0 512 512" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 256c0 136.966 111.033 248 248 248s248-111.034 248-248S392.966 8 256 8 8 119.033 8 256zm248 184V72c101.705 0 184 82.311 184 184 0 101.705-82.311 184-184 184z"/></svg></button>
+        <div class="tema-menu"><button type="button" class="tema-btn" id="tema-btn" aria-haspopup="true" aria-expanded="false" aria-controls="tema-lista" aria-label="Tema de cores: Claro" data-dica="Tema de cores"><svg viewBox="0 0 512 512" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 256c0 136.966 111.033 248 248 248s248-111.034 248-248S392.966 8 256 8 8 119.033 8 256zm248 184V72c101.705 0 184 82.311 184 184 0 101.705-82.311 184-184 184z"/></svg></button>
           <ul class="tema-lista" id="tema-lista" role="menu" aria-label="Tema de cores" hidden><li role="none"><button type="button" role="menuitemradio" data-tema="claro" aria-checked="true">Claro</button></li><li role="none"><button type="button" role="menuitemradio" data-tema="escuro" aria-checked="false">Escuro</button></li><li role="none"><button type="button" role="menuitemradio" data-tema="sistema" aria-checked="false">Igual ao sistema</button></li></ul></div>
         <a href="#/conta" id="usuario-topo" class="usuario-topo" hidden>Minha conta</a>
         <a href="/api/sair">Sair</a>
@@ -107,6 +107,6 @@
 <script src="base-fallback.js"></script>
 <script src="admin.js?v=202612161000"></script>
 <script src="icones.js?v=202612161400"></script>
-<script src="app.js?v=202612162150"></script>
+<script src="app.js?v=202612162230"></script>
 </body>
 </html>

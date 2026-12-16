@@ -515,7 +515,7 @@
     const nome = `${titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 60) || "tabela"}.csv`;
     const extra = kind.querySelector(":scope > span.d");
     const barra = document.createElement("div"); barra.className = "tbl-barra";
-    barra.innerHTML = `<span class="tbl-titulo">${esc(titulo)}</span>${temCSV ? "" : `<span class="tbl-acoes nao-imprime"><button type="button" class="tbl-acao" id="tbl-csv-${i}" aria-label="Baixar a tabela “${esc(titulo)}” em CSV" title="Baixar em CSV">${ICO_CSV}</button></span>`}`;
+    barra.innerHTML = `<span class="tbl-titulo">${esc(titulo)}</span>${temCSV ? "" : `<span class="tbl-acoes nao-imprime"><button type="button" class="tbl-acao" id="tbl-csv-${i}" aria-label="Baixar a tabela “${esc(titulo)}” em CSV" data-dica="Baixar em CSV">${ICO_CSV}</button></span>`}`;
     const acs = kind.querySelector(":scope > .kind-acoes"); // ícone de relatório já posto no cabeçalho
     if (acs) { let ac = barra.querySelector(".tbl-acoes"); if (!ac) { ac = document.createElement("span"); ac.className = "tbl-acoes nao-imprime"; barra.appendChild(ac); } [...acs.children].forEach((x) => ac.appendChild(x)); }
     kind.replaceWith(barra);
@@ -640,7 +640,7 @@
   const ICO_REL_OK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>';
   function estadoIcoRel(b, dentro) {
     const t = b.dataset.rot; b.innerHTML = dentro ? ICO_REL_OK : ICO_REL_ADD; b.setAttribute("aria-pressed", dentro ? "true" : "false"); b.classList.toggle("no-rel", dentro);
-    b.title = dentro ? "No relatório (clique para remover)" : "Adicionar ao relatório"; b.setAttribute("aria-label", dentro ? `Remover “${t}” do relatório` : `Adicionar “${t}” ao relatório`);
+    b.dataset.dica = dentro ? "Remover do relatório" : "Adicionar ao relatório"; b.removeAttribute("title"); b.setAttribute("aria-label", dentro ? `Remover “${t}” do relatório` : `Adicionar “${t}” ao relatório`);
   }
   function guardaCartao(k, card) {
     if (!card) return false; const cp = card.cloneNode(true);
