@@ -2746,7 +2746,7 @@ ${comoLer}${sumario}
       const bb = p.getBBox(); const vb = svg.viewBox.baseVal; const esc1 = (vb && vb.width ? vb.width : bb.width) / r.width; const d = IC.desenhos["map-marker-alt"];
       if (d) { const alt = 26 * esc1; const lar = alt * d[0] / d[1]; const g = document.createElementNS(ns, "g"); g.setAttribute("class", "destaque-pino"); g.setAttribute("aria-hidden", "true");
         g.setAttribute("transform", `translate(${bb.x + bb.width / 2 - lar / 2} ${bb.y + bb.height / 2 - alt}) scale(${lar / d[0]} ${alt / d[1]})`);
-        g.innerHTML = `<path d="${d[2]}" fill="#c2850c" stroke="#fff" stroke-width="${28}"/>`; svg.append(g); }
+        g.innerHTML = `<path d="${d[2]}" fill="#fff" stroke="#071d41" stroke-width="${40}"/>`; svg.append(g); }
     });
   }
   function marcaSeg() { main.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.classList.contains("on") ? "true" : "false")); }

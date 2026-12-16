@@ -79,7 +79,7 @@ a{color:#1351b4}
 .mapa svg{width:100%;max-height:420px;display:block}
 .mapa path{stroke:#fff;stroke-width:1.6;transition:opacity .15s}
 .mapa path:hover{opacity:.8}
-.mapa path.uf-destaque{stroke:#ffcd07;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mapa path.uf-destaque{stroke:#fff;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .mapa figcaption{margin-top:8px}
 .escala{display:flex;align-items:center;gap:8px;font-size:12px;color:#555555;font-weight:700}
 .escala i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#d4e5ff,#2670e8 50%,#071d41);border:1px solid #e6e6e6}
@@ -146,7 +146,7 @@ a{color:#1351b4}
 .mapa-mun path{stroke:#fff;stroke-width:.6}
 .mapa-mun path.tocado{stroke-width:2.5}
 .mapa-mun path.halo{stroke-width:5.5}
-.mapa-mun path.uf-destaque{stroke:#ffcd07;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mapa-mun path.uf-destaque{stroke:#fff;stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .mapa-mun svg{max-height:520px}
 .sem-cx{display:inline-block;width:14px;height:10px;border-radius:3px;background:#e6e6e6;border:1px solid #c3ccd3}
 .grafico-linha{position:relative;touch-action:pan-y}
