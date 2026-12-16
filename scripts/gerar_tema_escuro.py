@@ -14,12 +14,12 @@ css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 FUNDO = {
     "#fff": "#0c326f", "#ffffff": "#0c326f", "#f8f8f8": "#071d41", "#f0f0f0": "#071d41", "#e6e6e6": "#071d41",
     "#edf5ff": "#071d41", "#d4e5ff": "#155bcb", "#c5d4eb": "#155bcb", "#cfdbe2": "#155bcb", "#adcdff": "#155bcb",
-    "#fff5c2": "#4a3c00", "#fdeae3": "#4d1d10", "#fde0db": "#4d1d10", "#e3f5e1": "#12401f", "#e3f4ef": "#0e3d36", "#ddf4ee": "#0e3d36",
+    "#fff5c2": "#fff5c2", "#fdeae3": "#4d1d10", "#fde0db": "#4d1d10", "#e3f5e1": "#12401f", "#e3f4ef": "#0e3d36", "#ddf4ee": "#0e3d36",
     "#cccccc": "#1351b4", "#ccc": "#1351b4", "#071d41": "#071d41",
     # azul de ação: no escuro fica claro, com texto escuro por cima (como o botão primário do tema escuro do DS)
     "#1351b4": "#c5d4eb", "#155bcb": "#dbe8fb", "#2670e8": "#81aefc",
 }
-CLAROS = {"#c5d4eb", "#dbe8fb", "#81aefc"}
+CLAROS = {"#c5d4eb", "#dbe8fb", "#81aefc", "#fff5c2"}
 # cores de texto
 TEXTO = {
     "#333": "#ffffff", "#333333": "#ffffff", "#555": "#e6e6e6", "#555555": "#e6e6e6", "#636363": "#e6e6e6", "#757575": "#cccccc",
@@ -29,7 +29,8 @@ TEXTO = {
 }
 # bordas e linhas
 BORDA = {
-    "#e6e6e6": "#1351b4", "#cccccc": "#1351b4", "#ccc": "#1351b4", "#f0f0f0": "#1351b4", "#888": "#5992ed", "#adcdff": "#5992ed",
+    "#c2850c": "#ffcd07",  # foco: gold-vivid-20 no escuro (--focus-color-dark)
+    "#e6e6e6": "#1351b4", "#cccccc": "#1351b4", "#ccc": "#1351b4", "#cfdbe2": "#1351b4", "#d3e5eb": "#1351b4", "#f0f0f0": "#1351b4", "#888": "#5992ed", "#adcdff": "#5992ed",
     "#1351b4": "#c5d4eb", "#071d41": "#c5d4eb", "#0c326f": "#c5d4eb", "#333": "#e6e6e6", "#333333": "#e6e6e6", "#555": "#cccccc", "#555555": "#cccccc",
     "#fff": "#0c326f", "#ffffff": "#0c326f",
 }
@@ -95,10 +96,13 @@ for media, sel, decl in regras(css):
         prop, val = d.split(":", 1)
         nv = troca(prop, val)
         if nv: novas.append(f"{prop.strip()}:{nv.strip()}")
-        if prop.strip().startswith("background") and nv and any(c in nv.lower() for c in CLAROS): fundo_claro = True
+        elif tabela(prop) is not None: novas.append(f"{prop.strip()}:{val.strip()}")  # mantém a ordem das regras (ex.: border:0 depois de uma borda)
+        if prop.strip().startswith("background") and any(c in (nv or val).lower() for c in CLAROS) and tabela(prop) is not None: fundo_claro = True
         if prop.strip() == "color" and val.strip().lower().split("!")[0].strip() in ("#fff", "#ffffff"): texto_branco = True
-    if fundo_claro and not any(x.startswith("color:") for x in novas): novas.append("color:#071d41")  # texto escuro sobre o azul claro
-    if novas:
+    if fundo_claro:  # texto escuro sobre o azul claro
+        novas = [x for x in novas if not (x.startswith("color:") and x.split(":", 1)[1].split("!")[0].strip().lower() in ("#fff", "#ffffff"))]
+        novas = [x for x in novas if not x.startswith("color:")]; novas.append("color:#333333" if "#fff5c2" in " ".join(novas) else "color:#071d41")
+    if any(COR.search(x) for x in novas) or any(x.split(":")[0] in ("border", "background") or x.startswith(("border-", "background-")) for x in novas):
         r = f"{prefixa(sel)}{{{';'.join(novas)}}}"
         saida.append(f"{media}{{{r}}}" if media else r)
 

@@ -137,7 +137,9 @@
   function aplicaTema(redesenha) {
     const t = temaSalvo(), novo = t === "escuro" || (t === "sistema" && mqEscuro && mqEscuro.matches) ? "dark" : "light";
     const mudou = document.documentElement.getAttribute("data-theme") !== novo; document.documentElement.setAttribute("data-theme", novo);
-    const sel = document.getElementById("tema"); if (sel) sel.value = t;
+    const NOMES = {claro: "Claro", escuro: "Escuro", sistema: "Igual ao sistema"}; const bt = document.getElementById("tema-btn");
+    if (bt) bt.setAttribute("aria-label", `Tema de cores: ${NOMES[t] || "Claro"}`);
+    document.querySelectorAll("#tema-lista [data-tema]").forEach((x) => x.setAttribute("aria-checked", x.dataset.tema === t ? "true" : "false"));
     if (mudou && redesenha && typeof rota === "function") rota(); // mapas e gráficos são desenhados com as cores do tema
   }
   function cor(t) {
@@ -514,6 +516,8 @@
     const extra = kind.querySelector(":scope > span.d");
     const barra = document.createElement("div"); barra.className = "tbl-barra";
     barra.innerHTML = `<span class="tbl-titulo">${esc(titulo)}</span>${temCSV ? "" : `<span class="tbl-acoes nao-imprime"><button type="button" class="tbl-acao" id="tbl-csv-${i}" aria-label="Baixar a tabela “${esc(titulo)}” em CSV" title="Baixar em CSV">${ICO_CSV}</button></span>`}`;
+    const acs = kind.querySelector(":scope > .kind-acoes"); // ícone de relatório já posto no cabeçalho
+    if (acs) { let ac = barra.querySelector(".tbl-acoes"); if (!ac) { ac = document.createElement("span"); ac.className = "tbl-acoes nao-imprime"; barra.appendChild(ac); } [...acs.children].forEach((x) => ac.appendChild(x)); }
     kind.replaceWith(barra);
     // fonte embaixo da tabela, como nos gráficos
     if (extra && extra.textContent.trim()) {
@@ -630,12 +634,19 @@
   }
   // cartões dos painéis (DAF, DECIT, Aquisições, Análise preditiva, Brasil, início): o relatório guarda uma cópia do cartão como está na tela
   const PAG_CARTAO = /^#\/($|\?|dep\/|compra\/|analise-preditiva|previsoes|uf\/BR\b)/;
-  const tituloCartao = (card) => { const s2 = card.querySelector(":scope > .kind > span:first-child"); return s2 ? s2.textContent.trim() : ""; };
+  const tituloCartao = (card) => { const s2 = card.querySelector(":scope > .kind > span:first-child, :scope > .tbl-barra > .tbl-titulo"); return s2 ? s2.textContent.trim() : ""; };
+  // ícone de relatório no canto do cartão: folha com "+" para adicionar, folha com visto quando já está no relatório
+  const ICO_REL_ADD = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 11v6M9 14h6"/></svg>';
+  const ICO_REL_OK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>';
+  function estadoIcoRel(b, dentro) {
+    const t = b.dataset.rot; b.innerHTML = dentro ? ICO_REL_OK : ICO_REL_ADD; b.setAttribute("aria-pressed", dentro ? "true" : "false"); b.classList.toggle("no-rel", dentro);
+    b.title = dentro ? "No relatório (clique para remover)" : "Adicionar ao relatório"; b.setAttribute("aria-label", dentro ? `Remover “${t}” do relatório` : `Adicionar “${t}” ao relatório`);
+  }
   function guardaCartao(k, card) {
     if (!card) return false; const cp = card.cloneNode(true);
-    cp.querySelectorAll(".card-rel, .seg, .vz-filtros, .mm-filtros, .mapa-dica, path.halo, path.destaque-halo, button, select, input, #prio-conta").forEach((x) => x.remove());
+    cp.querySelectorAll(".card-rel, .rel-ico, .kind-acoes, .tbl-acoes, .seg, .vz-filtros, .mm-filtros, .mapa-dica, path.halo, path.destaque-halo, button, select, input, #prio-conta").forEach((x) => x.remove());
     cp.querySelectorAll(".tocado").forEach((x) => x.classList.remove("tocado")); cp.querySelectorAll(".tabela-wrap[style]").forEach((x) => x.removeAttribute("style"));
-    const kd = cp.querySelector(":scope > .kind"); if (kd) kd.remove();
+    const kd = cp.querySelector(":scope > .kind, :scope > .tbl-barra"); if (kd) kd.remove();
     const h1 = main.querySelector("h1"); const d = new Date(); const dd = (x) => String(x).padStart(2, "0");
     try {
       localStorage.setItem(`busca-sctie-rel:${k}`, JSON.stringify({pag: h1 ? h1.textContent.trim() : "Painel SCTIE", tit: tituloCartao(card), html: cp.innerHTML, em: `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${d.getFullYear()}`, rota: location.hash}));
@@ -646,21 +657,26 @@
     if (!PAG_CARTAO.test(location.hash || "#/")) return; const rota2 = (location.hash || "#/").split("?")[0].replace(/\|/g, "/"); const noCesta = new Set(cesta().map((x) => x.k));
     main.querySelectorAll(".card").forEach((card) => {
       if (card.dataset.relok || card.querySelector("[data-rel]") || card.closest(".doc, .nao-imprime")) return; const tit = tituloCartao(card); if (!tit) return;
-      card.dataset.relok = "1"; const k = `card|${rota2}#${tit.replace(/\|/g, "/")}`;
-      const box = document.createElement("div"); box.className = "card-rel nao-imprime";
-      box.innerHTML = `<button type="button" class="link" data-rel="${esc(k)}" data-rot="${esc(tit.charAt(0) + tit.slice(1).toLowerCase())}">${noCesta.has(k) ? "Remover do relatório" : "Adicionar ao relatório"}</button>`;
-      card.appendChild(box); if (noCesta.has(k)) guardaCartao(k, card); // atualiza a cópia com os dados de agora
+      const cab = card.querySelector(":scope > .kind, :scope > .tbl-barra"); if (!cab) return;
+      // os vazios assistenciais têm bloco próprio no relatório (tabela inteira, sem filtros)
+      card.dataset.relok = "1"; const k = card.querySelector(".mapa-vazios") ? "vz|prioritarios" : `card|${rota2}#${tit.replace(/\|/g, "/")}`;
+      const b = document.createElement("button"); b.type = "button"; b.className = "tbl-acao rel-ico nao-imprime"; b.dataset.rel = k; b.dataset.rot = tit.charAt(0) + tit.slice(1).toLowerCase();
+      estadoIcoRel(b, noCesta.has(k));
+      if (cab.classList.contains("tbl-barra")) { let ac = cab.querySelector(".tbl-acoes"); if (!ac) { ac = document.createElement("span"); ac.className = "tbl-acoes nao-imprime"; cab.appendChild(ac); } ac.appendChild(b); }
+      else { let ac = cab.querySelector(":scope > .kind-acoes"); if (!ac) { ac = document.createElement("span"); ac.className = "kind-acoes nao-imprime"; cab.appendChild(ac); } ac.appendChild(b); }
+      if (noCesta.has(k) && k.startsWith("card|")) guardaCartao(k, card); // atualiza a cópia com os dados de agora
     });
   }
+
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-rel]"); if (!b) return;
     const k = b.dataset.rel; let c = cesta();
     if (c.some((x) => x.k === k)) {
-      c = c.filter((x) => x.k !== k); b.textContent = "Adicionar ao relatório";
+      c = c.filter((x) => x.k !== k); if (b.classList.contains("rel-ico")) estadoIcoRel(b, false); else b.textContent = "Adicionar ao relatório";
       if (k.startsWith("card|")) try { localStorage.removeItem(`busca-sctie-rel:${k}`); } catch (e) { /* sem armazenamento */ }
     } else {
       if (k.startsWith("card|") && !guardaCartao(k, b.closest(".card"))) return;
-      c.push({k, rot: b.dataset.rot}); b.textContent = "Remover do relatório";
+      c.push({k, rot: b.dataset.rot}); if (b.classList.contains("rel-ico")) estadoIcoRel(b, true); else b.textContent = "Remover do relatório";
     }
     salvarCesta(c);
   });
@@ -828,7 +844,7 @@
     const [semGrande] = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
     const nSit = (st) => B.indicadores.filter((i) => i.situacao === st).length; const RM = B.boletim.resumo_mes;
     main.innerHTML = `<div class="faixa-visao"><h1 class="titulo-pagina">Visão estratégica</h1>
-      <p class="sub">${B.indicadores.length} indicadores dos 4 departamentos: ${nSit("com_dados")} com dados completos, ${nSit("parcial")} com dados parciais e ${nSit("sem_dados")} aguardando dados. Versão do painel de ${esc(B.gerado_em)}; o período de cada número varia conforme a fonte.</p><div class="acts" style="margin:14px 0 18px"><a class="b2" href="#/uf/BR">Brasil: comparar as 27 UFs</a></div></div>
+      <p class="sub">${B.indicadores.length} indicadores dos 4 departamentos: ${nSit("com_dados")} com dados completos, ${nSit("parcial")} com dados parciais e ${nSit("sem_dados")} aguardando dados. Versão do painel de ${esc(B.gerado_em)}; o período de cada número varia conforme a fonte.</p></div>
       <section class="kpis kpis-4">
         ${kpi("Pessoas atendidas pelo Farmácia Popular no mês", n(ult[1]), `pessoas distintas em ${mesTxt(ult[0])}`, "#/indicador/SCTIE-102/mensal", "oracle", mesTxt(ult[0]))}
         ${kpi("Pessoas atendidas pelo Farmácia Popular no ano", n(br.pessoas[4]), `pessoas distintas de ${PER_BOL_LONGO} de 2026`, "#/indicador/SCTIE-102/anual", "boletim", PER_BOL)}
@@ -973,7 +989,6 @@
       <div class="mapa-dica" hidden></div><figcaption><div class="vz-leg"><span><i class="vz-mt"></i>IVS muito alto (${n(nMT)})</span><span><i class="vz-a"></i>IVS alto (${n(comLL.length - nMT)})</span></div><small>Cada ponto é um município prioritário sem farmácia participante, na sede do município. Toque no ponto para ver o nome, a população e a farmácia mais próxima. Os mesmos dados estão na tabela abaixo.</small></figcaption></figure>`;
     return `<section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>VAZIOS ASSISTENCIAIS - MUNICÍPIOS PRIORITÁRIOS SEM FARMÁCIA PARTICIPANTE</span><span class="d">${fonteTxt("lista")} - Mais Médicos</span></div>
       <p class="e">Prioritário é o município com médico do Mais Médicos e IVS (Índice de Vulnerabilidade Social) alto ou muito alto, o mesmo critério do artigo da Saúde em Debate (e10993, 2026). Nesses lugares há médico receitando, mas o paciente não tem onde retirar o medicamento pelo programa na própria cidade.</p>
-      <div class="acts" style="margin:10px 0 6px">${btnRel("vz", "prioritarios", "Vazios assistenciais - municípios prioritários sem farmácia participante")}</div>
       <section class="kpis kpis-4">${kp("Municípios prioritários", n(P.total), "Mais Médicos e IVS alto ou muito alto")}${kp("Sem farmácia participante", n(S.length), `${n(S.length / P.total * 100, 1)}% dos prioritários`, "kpi-alerta")}${kp("Habitantes", `${n(popS / 1e6, 1)} mi`, `vivem nesses ${n(S.length)} municípios`)}${kp("Distância mediana", `${n(ks[ks.length >> 1])} km`, `por estrada até a farmácia mais próxima; ${n(semE)} sem ligação por estrada`)}</section>
       <div class="grid2" style="margin-top:12px"><div><p class="e"><b>Por região</b> - % dos prioritários sem farmácia</p>${barrasH(reg.map(([r, [t, s2]]) => [r, s2 / t * 100, `${n(s2)} de ${n(t)}`]), (v) => `${n(v, 1)}%`)}</div>
       <div><p class="e"><b>Por faixa de IVS</b> - % dos prioritários sem farmácia</p>${barrasH([["Muito alto", 1], ["Alto", 2]].map(([r, k]) => [r, P.ivs[k][1] / P.ivs[k][0] * 100, `${n(P.ivs[k][1])} de ${n(P.ivs[k][0])}`]), (v) => `${n(v, 1)}%`)}
@@ -1755,13 +1770,13 @@ ${comoLer}${sumario}
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Lugar</div><div class="sec-kicker">PAÍS - 27 UNIDADES DA FEDERAÇÃO</div><h1 class="titulo-pagina">Brasil</h1>
       <p class="sub">${n(popBR)} habitantes (IBGE 2026) - ${n(munT)} municípios. Cada indicador mostra a taxa nacional e as UFs com o maior e o menor resultado; toque no estado para abrir a página dele.</p>
       <section class="kpis">${resumo}</section>
+      <section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>MAPA POR ESTADO</span></div><div class="seg-box">${blocoMapaBR()}</div>`, "span2")}</section>
       ${leitura(itens)}
       <section class="grid2">
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR - PESSOAS ATENDIDAS</span><span class="d">${fonteTxt("boletim")}</span></div><div class="big">${n(br.pessoas[3])}</div><p class="e">em 2025 - ${sinal(pct(br.pessoas[3], br.pessoas[0]))} desde 2022 - 2026 até ${PER_BOL.split("–").pop()}</p>${barras(br.anos.map((a, i) => [a, br.pessoas[i]]), {h: 90})}`)}
         ${cardWrap(`<div class="kind"><span>CEAF - USUÁRIOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="big">${n(cb["2025"].total)}</div><p class="e">em 2025 - Grupo 1A: ${n(cb["2025"]["1A"])} - 1B: ${n(cb["2025"]["1B"])} - 2: ${n(cb["2025"]["2"])} - 2026 parcial</p>${barras(anosCeaf.map((a) => [a === "2026" ? "2026*" : a, cb[a].total]), {h: 90, cor: "#1351b4"})}`)}
         ${cardWrap(`<div class="kind"><span>REDE DE FARMÁCIAS</span><span class="d">${fonteTxt("lista")}</span></div><div class="big">${n(farmBR)}</div><p class="e">farmácias participantes - ${n(munF)} de ${n(munT)} municípios com farmácia</p>
           <div class="sec-kicker" style="margin-top:12px">ESTADOS COM MAIS FARMÁCIAS</div>${barrasH(UFS.slice().sort((a, b) => B.uf[b].farmacias - B.uf[a].farmacias).slice(0, 8).map((u) => [B.uf[u].nome, B.uf[u].farmacias, `${n(B.uf[u].farmacias / farmBR * 100, 1)}% do país`, `#/uf/${u}`]))}`)}
-        ${cardWrap(`<div class="kind"><span>MAPA POR ESTADO</span></div><div class="seg-box">${blocoMapaBR()}</div>`)}
         ${cardWrap(`<div class="kind"><span>POR REGIÃO</span><span class="d">${fonteTxt("lista")} - ${fonteTxt("boletim")}</span></div>${tabela(["Região", "Farmácias por 100 mil hab.", "Municípios com farmácia", "Pessoas no Farmácia Popular por 100 hab. (2025)"], Object.keys(reg).sort((a, b) => reg[b].farm / reg[b].pop - reg[a].farm / reg[a].pop).map((r) => [esc(r), n(reg[r].farm / reg[r].pop * 1e5, 1), `${n(reg[r].munF / reg[r].mun * 100, 0)}%`, n(reg[r].pf / reg[r].pop * 100, 1)]), [1, 2, 3])}<p class="e">Soma dos estados de cada região, com a população do IBGE 2026.</p>`, "span2")}
         ${cardWrap(`<div class="kind"><span>TODOS OS ESTADOS</span><span class="d">mesmos indicadores da página de cada estado</span></div>${tabela(["Estado", "Região", ...ks.map((k) => `${NOME_CURTO[k]} <small>(${esc(unidCurta(k))})</small>`)], UFS.slice().sort((a, b) => B.uf[a].nome.localeCompare(B.uf[b].nome)).map((u) => [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, esc(B.uf[u].regiao), ...ks.map((k) => (nulo(valores(k)[u]) ? "Sem dado" : fmtMet(k, valores(k)[u])))]), ks.map((_, i) => i + 2))}<p class="e">${ks.map((k) => `${NOME_CURTO[k]}: ${esc(unidCurta(k))}`).join(" - ")}.</p>`, "span2")}
         ${pc.length ? cardWrap(`<div class="kind"><span>PCDTs COM MAIS USUÁRIOS - 2025</span><span class="d">${fonteTxt("pcdt")}</span></div>${AVISO_PCDT}<div class="bh-largo">${barrasH(pc.slice(0, 10).map((o) => [o.x.t, o.q, "", `#/pcdt/${o.x.id}`]))}</div>`) : ""}
@@ -2840,7 +2855,8 @@ ${comoLer}${sumario}
   // navegação fixa (abas, menu e links do topo): uma vez só
   (function decoraNavegacao() {
     document.querySelectorAll('#abas a[data-aba^="dep/"]').forEach((a) => { poe(a, icoDep(a.dataset.aba.split("/")[1], "p"), "com-ico-p"); });
-    const mapaNav = {"#/dep/DECIT": icoDep("DECIT", "p"), "#/dep/DECIS": icoDep("DECIS", "p"), "#/dep/DGITS": icoDep("DGITS", "p"), "#/catalogo": icoGer("catalogo", "p"),
+    poe(document.querySelector('#abas a[data-aba="brasil"]'), icoGer("territorio", "p"), "com-ico-p");
+    const mapaNav = {"#/uf/BR": icoGer("territorio", "p"), "#/dep/DECIT": icoDep("DECIT", "p"), "#/dep/DECIS": icoDep("DECIS", "p"), "#/dep/DGITS": icoDep("DGITS", "p"), "#/catalogo": icoGer("catalogo", "p"),
       "#/analise-preditiva": icoGer("previsao", "p"), "#/relatorio": icoGer("relatorio", "p"), "#/fontes": icoGer("fontes", "p"), "#/sobre": icoGer("sobre", "p")};
     document.querySelectorAll(".menu-painel a, .header-links a").forEach((a) => { const h = mapaNav[a.getAttribute("href")]; if (h) { poe(a, h, "com-ico-p"); } });
     document.querySelectorAll(".menu-grupo").forEach((g) => { const dep = (g.textContent.match(/^(DAF|DECIT|DECIS|DGITS)/) || [])[1]; if (dep) { poe(g, icoDep(dep, "p"), "com-ico-p"); } });
@@ -2860,7 +2876,8 @@ ${comoLer}${sumario}
   function rota() {
     const h = location.hash.slice(1) || "/"; const [p, qs] = h.split("?"); const q = new URLSearchParams(qs || ""); const parts = p.split("/").filter(Boolean).map(decodeURIComponent);
     if (parts[0] !== "busca") campo.value = "";
-    const chave = parts[0] === "dep" ? `dep/${(parts[1] || "").toUpperCase()}` : ["pcdt", "medicamento", "medicamentos", "condicao", "cesaf", "compra"].includes(parts[0]) ? "dep/DAF" : parts[0] === "previsoes" ? "analise-preditiva" : parts[0] || "";
+    // estados e municípios ficam sob a aba Brasil
+    const chave = ["uf", "municipio"].includes(parts[0]) ? "brasil" : parts[0] === "dep" ? `dep/${(parts[1] || "").toUpperCase()}` : ["pcdt", "medicamento", "medicamentos", "condicao", "cesaf", "compra"].includes(parts[0]) ? "dep/DAF" : parts[0] === "previsoes" ? "analise-preditiva" : parts[0] || "";
     document.querySelectorAll("#abas a").forEach((a) => a.classList.toggle("on", a.dataset.aba === chave));
     if (!parts.length) pgInicio();
     else if (parts[0] === "busca") pgBusca(q.get("q") || "", q.get("tipo") || "Tudo");
@@ -2958,9 +2975,25 @@ ${comoLer}${sumario}
   { const ro = document.getElementById("rodape-org"); if (ro) ro.textContent = ORG; }
   // seletor de tema no cabeçalho; "Sistema" acompanha a configuração do computador ou do celular
   aplicaTema(false);
-  const selTema = document.getElementById("tema");
-  if (selTema) selTema.addEventListener("change", () => { try { localStorage.setItem("busca-sctie-tema", selTema.value); } catch (e) { /* sem armazenamento: vale só nesta visita */ document.documentElement.setAttribute("data-theme", selTema.value === "escuro" ? "dark" : "light"); rota(); return; } aplicaTema(true); });
-  if (mqEscuro) (mqEscuro.addEventListener ? mqEscuro.addEventListener("change", () => aplicaTema(true)) : mqEscuro.addListener(() => aplicaTema(true)));
+  const temaBtn = document.getElementById("tema-btn"), temaLista = document.getElementById("tema-lista");
+  const fechaTema = (foco) => { if (!temaLista || temaLista.hidden) return; temaLista.hidden = true; temaBtn.setAttribute("aria-expanded", "false"); if (foco) temaBtn.focus(); };
+  if (temaBtn && temaLista) {
+    temaBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation(); const abrir = temaLista.hidden; temaLista.hidden = !abrir; temaBtn.setAttribute("aria-expanded", abrir ? "true" : "false");
+      if (abrir) (temaLista.querySelector('[aria-checked="true"]') || temaLista.querySelector("button")).focus();
+    });
+    temaLista.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-tema]"); if (!b) return; const v = b.dataset.tema;
+      try { localStorage.setItem("busca-sctie-tema", v); aplicaTema(true); } catch (e) { /* sem armazenamento: vale só nesta visita */ document.documentElement.setAttribute("data-theme", v === "escuro" ? "dark" : "light"); rota(); }
+      fechaTema(true);
+    });
+    temaLista.addEventListener("keydown", (ev) => {
+      const itens = [...temaLista.querySelectorAll("button")], k = itens.indexOf(document.activeElement);
+      if (ev.key === "Escape") fechaTema(true);
+      else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); itens[(k + (ev.key === "ArrowDown" ? 1 : itens.length - 1)) % itens.length].focus(); }
+    });
+    document.addEventListener("click", (ev) => { if (!ev.target.closest(".tema-menu")) fechaTema(false); });
+  }
   // impressão e PDF sempre no tema claro
   let temaAntesImpressao = null;
   window.addEventListener("beforeprint", () => { if (escuro()) { temaAntesImpressao = "dark"; document.documentElement.setAttribute("data-theme", "light"); rota(); } });

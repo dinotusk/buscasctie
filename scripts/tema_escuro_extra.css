@@ -22,7 +22,6 @@
 :root[data-theme="dark"] svg [stroke="#071d41"]{stroke:#ffffff}
 :root[data-theme="dark"] svg [stroke="#155bcb"]{stroke:#81aefc}
 :root[data-theme="dark"] svg [fill="#071d41"]{fill:#ffffff}
-:root[data-theme="dark"] svg [fill="#fff5c2"]{fill:#4a3c00}
 :root[data-theme="dark"] svg [stroke="#7a5600"]{stroke:#ffd166}
 :root[data-theme="dark"] svg [style*="fill:#7a5600"]{fill:#ffd166!important}
 :root[data-theme="dark"] svg [style*="fill:#333"]{fill:#ffffff!important}
@@ -30,3 +29,15 @@
 :root[data-theme="dark"] .mapa-dica{background:#ffffff;color:#071d41}
 :root[data-theme="dark"] .mapa-dica a{color:#1351b4}
 :root[data-theme="dark"] .b1,:root[data-theme="dark"] button.b1,:root[data-theme="dark"] .primary-button,:root[data-theme="dark"] .search-submit{color:#071d41!important}
+/* no escuro, as faixas grossas de destaque viram borda fina como a dos outros cartões (a linha da aba ativa continua) */
+:root[data-theme="dark"] .dep-card{border-top:1px solid #1351b4}
+:root[data-theme="dark"] .leitura,:root[data-theme="dark"] .aviso-sobre{border-left:1px solid #1351b4}
+:root[data-theme="dark"] .rm-grupo{border-top:1px solid #1351b4}
+:root[data-theme="dark"] .hero{border-bottom:1px solid #1351b4}
+:root[data-theme="dark"] .abas-bar{border-bottom:1px solid #1351b4}
+:root[data-theme="dark"] .doc header{border-bottom:1px solid #1351b4}
+:root[data-theme="dark"] .doc .rel-num,:root[data-theme="dark"] .doc .leit-doc{border-left:1px solid #1351b4}
+/* avisos amarelos (warning do DS): fundo amarelo-claro e texto escuro também no tema escuro */
+:root[data-theme="dark"] .qa .w *,:root[data-theme="dark"] .aviso-prev *,:root[data-theme="dark"] .aviso-sem-farm *,:root[data-theme="dark"] .adm-msg.adm-av *{color:inherit}
+:root[data-theme="dark"] .qa .w a,:root[data-theme="dark"] .aviso-prev a,:root[data-theme="dark"] .aviso-sem-farm a{color:#1351b4}
+:root[data-theme="dark"] svg [fill="#fff5c2"]{fill:#fff5c2}

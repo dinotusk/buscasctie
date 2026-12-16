@@ -7,8 +7,8 @@
 <title>Painel SCTIE</title>
 <meta name="description" content="Painel de indicadores, lugares, PCDTs e medicamentos da SCTIE, com leitura gerencial, fontes e relatórios.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=202612161900">
-<link rel="stylesheet" href="tema-escuro.css?v=202612161940">
+<link rel="stylesheet" href="styles.css?v=202612162150">
+<link rel="stylesheet" href="tema-escuro.css?v=202612162150">
 <script>
 /* tema escolhido (claro, escuro ou o do sistema), aplicado antes de desenhar a página */
 (function () { var t = "claro"; try { t = localStorage.getItem("busca-sctie-tema") || "claro"; } catch (e) {}
@@ -29,9 +29,10 @@
       </a>
       <nav class="header-links" aria-label="Seções">
         <a href="#/relatorio" id="link-relatorio">Relatório <span id="contador-relatorio" class="contador" hidden>0</span></a>
-        <label class="tema-sel"><span>Tema</span><select id="tema" aria-label="Tema de cores da tela"><option value="claro">Claro</option><option value="escuro">Escuro</option><option value="sistema">Sistema</option></select></label>
         <a href="#/fontes">Fontes</a>
         <a href="#/admin" data-gestao hidden>Administração</a>
+        <div class="tema-menu"><button type="button" class="tema-btn" id="tema-btn" aria-haspopup="true" aria-expanded="false" aria-controls="tema-lista" aria-label="Tema de cores: Claro" title="Tema de cores"><svg viewBox="0 0 512 512" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 256c0 136.966 111.033 248 248 248s248-111.034 248-248S392.966 8 256 8 8 119.033 8 256zm248 184V72c101.705 0 184 82.311 184 184 0 101.705-82.311 184-184 184z"/></svg></button>
+          <ul class="tema-lista" id="tema-lista" role="menu" aria-label="Tema de cores" hidden><li role="none"><button type="button" role="menuitemradio" data-tema="claro" aria-checked="true">Claro</button></li><li role="none"><button type="button" role="menuitemradio" data-tema="escuro" aria-checked="false">Escuro</button></li><li role="none"><button type="button" role="menuitemradio" data-tema="sistema" aria-checked="false">Igual ao sistema</button></li></ul></div>
         <a href="#/conta" id="usuario-topo" class="usuario-topo" hidden>Minha conta</a>
         <a href="/api/sair">Sair</a>
       </nav>
@@ -59,6 +60,7 @@
   <nav class="menu-painel" aria-label="Menu principal">
     <div class="menu-topo"><span class="menu-titulo">Painel SCTIE</span><button type="button" class="menu-fechar" data-fechar-menu aria-label="Fechar menu"><svg viewBox="0 0 352 512" width="14" height="18" fill="currentColor" aria-hidden="true"><path d="M242.72 256l100.07-100.07c12.28-12.28 12.28-32.19 0-44.48l-22.24-22.24c-12.28-12.28-32.19-12.28-44.48 0L176 189.28 75.93 89.21c-12.28-12.28-32.19-12.28-44.48 0L9.21 111.45c-12.28 12.28-12.28 32.19 0 44.48L109.28 256 9.21 356.07c-12.28 12.28-12.28 32.19 0 44.48l22.24 22.24c12.28 12.28 32.2 12.28 44.48 0L176 322.72l100.07 100.07c12.28 12.28 32.2 12.28 44.48 0l22.24-22.24c12.28-12.28 12.28-32.19 0-44.48L242.72 256z"/></svg></button></div>
     <a href="#/">Visão estratégica</a>
+    <a href="#/uf/BR">Brasil: estados e municípios</a>
     <div class="menu-grupo">DAF - Assistência Farmacêutica</div>
     <a class="menu-sub" href="#/dep/DAF/pfpb/atendimento">Farmácia Popular</a>
     <a class="menu-sub" href="#/dep/DAF/ceaf/atendimento">CEAF</a>
@@ -81,7 +83,7 @@
 </div>
 <div class="abas-bar"><div class="container">
 <nav class="abas" id="abas" aria-label="Abas do painel">
-      <a href="#/" data-aba="">Visão estratégica</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a><a href="#/catalogo" data-aba="catalogo">Catálogo</a><a href="#/analise-preditiva" data-aba="analise-preditiva">Análise preditiva</a>
+      <a href="#/" data-aba="">Visão estratégica</a><a href="#/uf/BR" data-aba="brasil">Brasil</a><a href="#/dep/DAF/pfpb/atendimento" data-aba="dep/DAF">DAF</a><a href="#/dep/DECIT" data-aba="dep/DECIT">DECIT</a><a href="#/dep/DECIS" data-aba="dep/DECIS">DECIS</a><a href="#/dep/DGITS" data-aba="dep/DGITS">DGITS</a><a href="#/catalogo" data-aba="catalogo">Catálogo</a><a href="#/analise-preditiva" data-aba="analise-preditiva">Análise preditiva</a>
     </nav>
 </div></div>
 <main id="conteudo" class="container results" tabindex="-1"><p class="carregando" role="status">Carregando o Painel…</p></main>
@@ -105,6 +107,6 @@
 <script src="base-fallback.js"></script>
 <script src="admin.js?v=202612161000"></script>
 <script src="icones.js?v=202612161400"></script>
-<script src="app.js?v=202612161930"></script>
+<script src="app.js?v=202612162150"></script>
 </body>
 </html>
