@@ -890,6 +890,12 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
   });
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") fechaMenu();
+    // com o menu aberto, o Tab circula só dentro dele
+    if (ev.key === "Tab" && !menuBox.hidden) {
+      const f = [...menuBox.querySelectorAll("button, a[href]")].filter((x) => !x.hidden && x.offsetParent !== null); if (!f.length) return;
+      const pri = f[0], ult = f[f.length - 1];
+      if (ev.shiftKey && (document.activeElement === pri || !menuBox.contains(document.activeElement))) { ev.preventDefault(); ult.focus(); } else if (!ev.shiftKey && (document.activeElement === ult || !menuBox.contains(document.activeElement))) { ev.preventDefault(); pri.focus(); }
+    }
   });
   // ações sem JavaScript embutido no HTML (guia de HTML do gov.br/ds: scripts em arquivos próprios)
   document.addEventListener("click", (ev) => {
@@ -3569,20 +3575,38 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
   function pgSobre(trecho) {
     const L = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Sobre o painel</div><div class="sec-kicker">INSTITUCIONAL</div><h1 class="titulo-pagina">Sobre o Painel SCTIE</h1>
-      <p class="sub">Versão interna de acompanhamento, em desenvolvimento. Versão do painel: ${esc(B.gerado_em)}.</p>
+      <p class="sub">Painel interno para acompanhar os indicadores da SCTIE, em desenvolvimento. Versão do painel: ${esc(B.gerado_em)}.</p>
+      <nav class="sobre-indice" aria-label="Seções desta página"><span>Nesta página:</span>${[["objetivo", "Objetivo"], ["atualizacao", "Atualização"], ["inconsistencia", "Inconsistências"], ["atendimento", "Atendimento"], ["citar", "Como citar"], ["privacidade", "Privacidade"], ["acessibilidade", "Acessibilidade"], ["historico", "Histórico"]].map(([k, t]) => `<a href="#/sobre/${k}"${k === trecho ? ' aria-current="true"' : ""}>${t}</a>`).join("")}</nav>
       <section class="grid2">
-      ${cardWrap(`<div class="kind"><span>OBJETIVO E RESPONSÁVEL</span></div><p>Reunir em um só lugar os indicadores oficiais da ${ORG} (SCTIE), do Ministério da Saúde, e outras informações que ajudam a acompanhá-los, como mapas e análises, com período, fonte e metodologia de cada número.</p><p class="e">Unidade responsável: ${ORG}. Público: gestores e equipes técnicas da SCTIE e dos departamentos DAF, DECIT, DECIS e DGITS.</p>`)}
-      ${cardWrap(`<div class="kind"><span>ATUALIZAÇÃO DOS DADOS</span></div><p>Cada base tem a sua data de extração e o seu período. A data da versão do painel não indica que todos os dados vão até ela.</p><p class="e">Período, extração e frequência de cada base: <a href="#/fontes">Fontes e metodologia</a>.</p>`)}
-      ${cardWrap(`<div class="kind"><span>COMO COMUNICAR UMA INCONSISTÊNCIA</span></div><p>Anote o código do indicador (por exemplo, SCTIE-102), a tela e o valor que parece errado, e envie à equipe do Painel na SCTIE.</p><p class="w">Canal técnico oficial do Painel: a definir pela SCTIE.</p>`)}
-      ${cardWrap(`<div class="kind"><span>ATENDIMENTO AO CIDADÃO</span></div><ul class="cuidados"><li>Ouvidoria: ${L("https://falabr.cgu.gov.br/", "Fala.BR")}</li><li>Pedidos de acesso à informação: ${L("https://www.gov.br/saude/pt-br/acesso-a-informacao/sic", "Serviço de Informação ao Cidadão do Ministério da Saúde")}</li><li>${L("https://www.gov.br/saude/pt-br/composicao/secretaria-de-ciencia-tecnologia-e-inovacao-em-saude-sctie/", "Página da SCTIE no gov.br")}</li><li>${L("https://dadosabertos.saude.gov.br/", "Portal de Dados Abertos do SUS")}</li></ul>`)}
-      ${cardWrap(`<div id="sobre-citar" class="trecho-alvo"></div><div class="kind"><span>COMO CITAR</span></div><p>BRASIL. Ministério da Saúde. ${ORG}. Painel de Indicadores da SCTIE. Nome do indicador. Período de referência. Fonte dos dados. Data de acesso.</p>`)}
-      ${cardWrap(`<div id="sobre-privacidade" class="trecho-alvo"></div><div class="kind"><span>PRIVACIDADE</span></div><p>O Painel mostra apenas números agregados. Não exibe nome, CPF ou outro dado que identifique pessoas. Da lista de farmácias, só entram campos públicos (nome e endereço).</p><p class="e">O site usa apenas o cookie de sessão necessário para o login. Não usa cookies de publicidade ou de rastreamento. Regras de proteção para recortes com poucos usuários ainda serão definidas com a área de proteção de dados.</p>`)}
-      ${cardWrap(`<div id="sobre-acessibilidade" class="trecho-alvo"></div><div class="kind"><span>ACESSIBILIDADE</span></div><p>O Painel segue o padrão gov.br: atalho para o conteúdo, navegação por teclado, tabelas com os dados de cada gráfico e mapa, e contraste das cores conferido.</p><p class="w">Ainda não implantados: VLibras e modo de alto contraste.</p>`)}
+      ${cardWrap(`<div id="sobre-objetivo" class="trecho-alvo"></div><div class="kind"><span>OBJETIVO E RESPONSÁVEL</span></div><p>Reunir em um só lugar os indicadores oficiais da ${ORG} (SCTIE), do Ministério da Saúde, e outras informações que ajudam a acompanhá-los, como mapas e análises, com período, fonte e metodologia de cada número.</p><p class="e">Unidade responsável: ${ORG}. Público: gestores e equipes técnicas da SCTIE e dos departamentos DAF, DECIT, DECIS e DGITS.</p>`)}
+      ${cardWrap(`<div id="sobre-atualizacao" class="trecho-alvo"></div><div class="kind"><span>ATUALIZAÇÃO DOS DADOS</span></div><p>Cada base tem a sua data de extração e o seu período. A data da versão do painel não indica que todos os dados vão até ela.</p><p class="e">Período, extração e frequência de cada base: <a href="#/fontes">Fontes e metodologia</a>.</p>`)}
+      ${cardWrap(`<div id="sobre-inconsistencia" class="trecho-alvo"></div><div class="kind"><span>COMO COMUNICAR UMA INCONSISTÊNCIA</span></div><p>Anote o código do indicador (por exemplo, SCTIE-102), a tela e o valor que parece errado, e envie à equipe do Painel na SCTIE.</p><p class="w">Canal técnico oficial do Painel: a definir pela SCTIE.</p>`)}
+      ${cardWrap(`<div id="sobre-atendimento" class="trecho-alvo"></div><div class="kind"><span>ATENDIMENTO AO CIDADÃO</span></div><ul class="cuidados"><li>Ouvidoria: ${L("https://falabr.cgu.gov.br/", "Fala.BR")}</li><li>Pedidos de acesso à informação: ${L("https://www.gov.br/saude/pt-br/acesso-a-informacao/sic", "Serviço de Informação ao Cidadão do Ministério da Saúde")}</li><li>${L("https://www.gov.br/saude/pt-br/composicao/secretaria-de-ciencia-tecnologia-e-inovacao-em-saude-sctie/", "Página da SCTIE no gov.br")}</li><li>${L("https://dadosabertos.saude.gov.br/", "Portal de Dados Abertos do SUS")}</li></ul>`)}
+      ${cardWrap(`<div id="sobre-citar" class="trecho-alvo"></div><div class="kind"><span>COMO CITAR</span></div><p class="e">Modelo de referência. Troque os trechos entre colchetes pelos dados da ficha consultada.</p>
+        <blockquote class="citacao" id="cit-txt">BRASIL. Ministério da Saúde. ${ORG}. Painel de Indicadores da SCTIE. <mark>[Nome do indicador]</mark>. <mark>[Período de referência]</mark>. <mark>[Fonte dos dados]</mark>. Acesso em: <mark>[data em que você consultou]</mark>.</blockquote>
+        <p class="cit-acoes"><button type="button" class="b2" id="cit-copiar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>Copiar modelo</button><span id="cit-msg" role="status"></span></p>
+        <p class="e">A data de acesso é o dia da consulta, não a data dos dados. Cada ficha de indicador tem o seu próprio “Como citar”, já preenchido.</p>`)}
+      ${cardWrap(`<div id="sobre-privacidade" class="trecho-alvo"></div><div class="kind"><span>PRIVACIDADE</span></div>
+        <h3 class="sub-tit">Dados exibidos</h3><p>O Painel mostra apenas números agregados. Não exibe nome, CPF ou outro dado que identifique pessoas. Da lista de farmácias, só entram campos públicos (nome e endereço).</p>
+        <h3 class="sub-tit">Sessão e cookies</h3><p>O site usa apenas o cookie de sessão necessário para o login. Não usa cookies de publicidade ou de rastreamento.</p>
+        <h3 class="sub-tit">Em definição</h3><p class="e">Regras de proteção para recortes com poucos usuários ainda serão definidas com a área de proteção de dados.</p>`)}
+      ${cardWrap(`<div id="sobre-acessibilidade" class="trecho-alvo"></div><div class="kind"><span>ACESSIBILIDADE</span></div>
+        <h3 class="sub-tit">Recursos disponíveis</h3><ul class="cuidados"><li>Atalho para ir direto ao conteúdo.</li><li>Navegação por teclado, com foco visível.</li><li>Tabelas com os dados de cada gráfico e mapa.</li><li>Contraste das cores conferido no tema claro.</li><li>Tema escuro, para quem prefere menos brilho.</li></ul>
+        <h3 class="sub-tit">Ainda não implantados</h3><ul class="cuidados"><li>VLibras.</li><li>Modo de alto contraste. O tema escuro não substitui o alto contraste.</li></ul>
+        <p class="e">Esta lista descreve os recursos existentes. Ela não é uma certificação de acessibilidade.</p>`)}
       ${cardWrap(`<div id="sobre-historico" class="trecho-alvo"></div><div class="kind"><span>HISTÓRICO DE ATUALIZAÇÕES</span></div>
         <h3 class="grupo-tit">Atualizações das bases de dados</h3><ul class="cuidados"><li><b>14/12/2026:</b> lista de farmácias participantes de 30/11/2026 (27.445 farmácias).</li><li><b>11/12/2026:</b> Distrito Federal passa a ser contado pelas Regiões Administrativas na contagem de municípios com farmácia.</li><li><b>01/12/2026:</b> nova versão da base do Painel.</li></ul>
         <h3 class="grupo-tit">Alterações no painel (telas e textos)</h3><ul class="cuidados"><li><b>16/12/2026:</b> tema escuro, aba Brasil, filtros nos mapas dos estados e dos vazios assistenciais, comparação de condições de saúde e melhorias sugeridas por auditoria externa.</li><li><b>15/12/2026:</b> revisão de conteúdo, acessibilidade, ícones e relatório em formato de documento, a partir de auditoria externa.</li></ul>
         <p class="e">As alterações de tela não mudam os números. Quando uma base muda, ela aparece no primeiro bloco.</p>`)}
       </section>`;
+    const cb = document.getElementById("cit-copiar");
+    if (cb) cb.onclick = async () => {
+      const msg = document.getElementById("cit-msg"); const txt = document.getElementById("cit-txt").textContent.replace(/\s+/g, " ").trim();
+      try { await navigator.clipboard.writeText(txt); msg.textContent = "Modelo copiado."; } catch (e) {
+        const r = document.createRange(); r.selectNodeContents(document.getElementById("cit-txt")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        msg.textContent = "Não foi possível copiar automaticamente. O texto ficou selecionado: use Ctrl+C.";
+      }
+    };
     const alvo = trecho && document.getElementById(`sobre-${trecho}`);
     if (alvo) {
       const card = alvo.closest(".card") || alvo; card.classList.add("trecho-foco");

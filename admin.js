@@ -74,6 +74,8 @@
   const aviso = (tipo, html) => `<div class="adm-msg adm-${tipo}" role="${tipo === "erro" ? "alert" : "status"}">${html}</div>`;
 
   // ---------------- Minha conta ----------------
+  // Campo de senha com botão Mostrar/Ocultar (começa oculto)
+  const campoSenha = (id, attrs) => `<span class="senha-campo"><input id="${id}" type="password" ${attrs}><button type="button" class="senha-ver" aria-controls="${id}" aria-pressed="false" aria-label="Mostrar ou ocultar a senha deste campo">Mostrar</button></span>`;
   function conta(main) {
     if (!eu) {
       main.innerHTML = "<p>Carregando…</p>";
@@ -91,27 +93,34 @@ ${eu.trocarSenha ? aviso("av", "<b>Crie sua senha pessoal para continuar.</b> Vo
   <section class="adm-caixa" aria-labelledby="t-senha"><h2 class="adm-h2" id="t-senha">Trocar senha</h2>
     <form id="f-senha" class="adm-form">
       <div id="senha-msg"></div>
-      <label for="s-atual">Senha atual${eu.trocarSenha ? " (a temporária)" : ""}</label><input id="s-atual" type="password" autocomplete="current-password" required>
-      <label for="s-nova">Nova senha</label><input id="s-nova" type="password" autocomplete="new-password" minlength="10" required aria-describedby="s-regra">
+      <label for="s-atual">Senha atual${eu.trocarSenha ? " (a temporária)" : ""}</label>${campoSenha("s-atual", 'autocomplete="current-password" required')}
+      <label for="s-nova">Nova senha</label>${campoSenha("s-nova", 'autocomplete="new-password" minlength="10" required aria-describedby="s-regra"')}
       <p class="adm-dica" id="s-regra">Pelo menos 10 caracteres, com letras e números.</p>
-      <label for="s-conf">Repita a nova senha</label><input id="s-conf" type="password" autocomplete="new-password" required>
+      <label for="s-conf">Repita a nova senha</label>${campoSenha("s-conf", 'autocomplete="new-password" required aria-describedby="s-conf-erro"')}<p class="adm-erro" id="s-conf-erro" hidden></p>
       <div class="adm-acoes"><button class="adm-bt adm-pri" type="submit">Salvar nova senha</button></div>
     </form>
   </section>
 </div>`;
+    document.querySelectorAll("#f-senha .senha-ver").forEach((b) => b.addEventListener("click", () => {
+      const inp = document.getElementById(b.getAttribute("aria-controls")); const ver = inp.type === "password";
+      inp.type = ver ? "text" : "password"; b.setAttribute("aria-pressed", ver); b.textContent = ver ? "Ocultar" : "Mostrar";
+    }));
     document.getElementById("f-senha").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const msg = document.getElementById("senha-msg");
       const nova = document.getElementById("s-nova").value;
-      if (nova !== document.getElementById("s-conf").value) {
-        msg.innerHTML = aviso("erro", "As duas novas senhas não são iguais.");
+      const conf = document.getElementById("s-conf"), confErro = document.getElementById("s-conf-erro");
+      if (nova !== conf.value) {
+        confErro.textContent = "As duas novas senhas não são iguais."; confErro.hidden = false; conf.setAttribute("aria-invalid", "true"); conf.focus();
         return;
       }
+      confErro.hidden = true; conf.removeAttribute("aria-invalid");
       try {
         await api("/api/eu", {body: JSON.stringify({atual: document.getElementById("s-atual").value, nova}), method: "POST"});
         const eraTemporaria = eu.trocarSenha;
         eu.trocarSenha = false;
         ev.target.reset();
+        ev.target.querySelectorAll(".senha-ver").forEach((b) => { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); b.textContent = "Mostrar"; });
         msg.innerHTML = aviso("ok", eraTemporaria ? "Senha criada. <a href=\"#/\">Ir para o Painel</a>" : "Senha alterada.");
       } catch (erro) {
         msg.innerHTML = aviso("erro", esc(erro.message));
@@ -165,7 +174,7 @@ ${eu.trocarSenha ? aviso("av", "<b>Crie sua senha pessoal para continuar.</b> Vo
       return a.desfeitoEm ? `Desfeito por ${esc(a.desfeitoPor)}` : `Substituído por ${esc(a.substituidoPor)}`;
     };
     corpo.innerHTML = `<div id="aj-aviso">${mensagem}</div>
-${aviso("info", "Use para <b>corrigir um número</b> que está errado ou desatualizado. O valor da base não é apagado: o ajuste fica por cima, com motivo, autor e data, e pode ser desfeito. Todos os ajustes em uso aparecem na página <a href=\"#/fontes\">Fontes</a>.")}
+${aviso("info", "<b>O valor de origem é preservado.</b> O ajuste fica por cima do número da base, com motivo, autor e data, e pode ser desfeito.<br>Use para corrigir um número errado ou desatualizado. Os ajustes em uso aparecem em <a href=\"#/fontes\">Fontes e metodologia</a>.")}
 <div class="adm-ferr"><div class="adm-campo"><label for="aj-bloco">Parte dos dados</label><select id="aj-bloco"><option value="">Escolha…</option>${dados.blocos.map((b) => `<option value="${esc(b.id)}"${b.id === bloco ? " selected" : ""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
 ${bloco ? `<section class="adm-caixa" aria-labelledby="t-campos"><h2 class="adm-h2" id="t-campos">${esc((dados.blocos.find((b) => b.id === bloco) || {}).nome)}</h2>
 <label for="aj-motivo" class="adm-rot">Motivo do ajuste <small>(obrigatório; vale para o campo que você salvar)</small></label>
@@ -260,7 +269,7 @@ ${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)
     }
     const opcoes = (sel) => dados.perfis.map((p) => `<option value="${p}"${p === sel ? " selected" : ""}>${PERFIL_NOME[p]}</option>`).join("");
     corpo.innerHTML = `<div id="adm-aviso">${mensagem}</div>
-<div class="adm-ferr"><div class="adm-campo"><label for="u-busca">Buscar usuário</label><input id="u-busca" type="search" placeholder="Nome, usuário ou área"></div>
+<div class="adm-ferr"><div class="adm-campo adm-campo-larga"><label for="u-busca">Buscar usuário</label><input id="u-busca" type="search" placeholder="Nome, usuário ou área"></div>
 <span class="adm-esp"></span><a class="adm-bt adm-pri" href="#novo-usuario">+ Adicionar usuário</a></div>
 <div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela de usuários (role para os lados se precisar)"><table class="adm-t" id="u-tabela"><caption class="sr-only">Usuários do Painel</caption>
 <thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Área</th><th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Último acesso</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
@@ -360,7 +369,7 @@ ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.a
 
   async function registro(corpo) {
     corpo.innerHTML = `<div class="adm-ferr"><div class="adm-campo"><label for="r-dias">Período</label><select id="r-dias"><option value="1">Hoje</option><option value="7" selected>Últimos 7 dias</option><option value="31">Últimos 31 dias</option></select></div>
-<div class="adm-campo"><label for="r-filtro">Filtrar</label><input id="r-filtro" type="search" placeholder="Usuário ou ação"></div><span class="adm-esp"></span><button type="button" class="adm-bt adm-sec" id="r-csv">Baixar CSV</button></div>
+<div class="adm-campo adm-campo-larga"><label for="r-filtro">Filtrar</label><input id="r-filtro" type="search" placeholder="Usuário ou ação"></div><span class="adm-total" id="r-total" role="status"></span><span class="adm-esp"></span><button type="button" class="adm-bt adm-sec" id="r-csv">Baixar CSV</button></div>
 <div id="r-lista"><p>Carregando…</p></div>`;
     let eventos = [];
     let pag = 0;
@@ -390,10 +399,11 @@ ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.a
       const paginas = Math.max(1, Math.ceil(lista.length / POR_PAG));
       pag = Math.min(pag, paginas - 1);
       const ini = pag * POR_PAG;
-      const conta = `<p class="adm-dica" role="status">${t ? `${lista.length.toLocaleString("pt-BR")} de ${eventos.length.toLocaleString("pt-BR")} registros correspondem à busca` : `${eventos.length.toLocaleString("pt-BR")} registros no período`}${lista.length > POR_PAG ? ` - mostrando ${(ini + 1).toLocaleString("pt-BR")} a ${Math.min(ini + POR_PAG, lista.length).toLocaleString("pt-BR")}` : ""}</p>`;
+      const conta = `<p class="adm-dica">${t ? `${lista.length.toLocaleString("pt-BR")} de ${eventos.length.toLocaleString("pt-BR")} registros correspondem à busca` : `${eventos.length.toLocaleString("pt-BR")} registros no período`}${lista.length > POR_PAG ? ` - mostrando ${(ini + 1).toLocaleString("pt-BR")} a ${Math.min(ini + POR_PAG, lista.length).toLocaleString("pt-BR")}` : ""}</p>`;
       const nav = lista.length > POR_PAG ? `<div class="adm-pag"><button type="button" class="adm-bt adm-sec" id="r-ant"${pag ? "" : " disabled"}>Anterior</button><span>Página ${pag + 1} de ${paginas}</span><button type="button" class="adm-bt adm-sec" id="r-prox"${pag < paginas - 1 ? "" : " disabled"}>Próxima</button></div>` : "";
       document.getElementById("r-csv").textContent = t ? `Baixar CSV (${lista.length.toLocaleString("pt-BR")})` : "Baixar CSV";
-      document.getElementById("r-lista").innerHTML = lista.length ? `${conta}<div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela do registro de acessos (role para os lados se precisar)"><table class="adm-t"><caption class="sr-only">Registro de acessos</caption>
+      document.getElementById("r-total").innerHTML = conta.replace(/^<p class="adm-dica">|<\/p>$/g, "");
+      document.getElementById("r-lista").innerHTML = lista.length ? `<div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela do registro de acessos (role para os lados se precisar)"><table class="adm-t"><caption class="sr-only">Registro de acessos</caption>
 <thead><tr><th scope="col">Data e hora</th><th scope="col">Usuário</th><th scope="col">Ação</th><th scope="col">Detalhe</th><th scope="col">IP</th></tr></thead><tbody>
 ${lista.slice(ini, ini + POR_PAG).map((e) => `<tr><td>${dataHora(e.quando)}</td><td>${esc(e.usuario)}</td><td${e.acao === "loginNegado" ? " class=\"adm-bloq\"" : ""}>${esc(ACOES[e.acao] || e.acao)}</td><td>${esc([e.alvo, e.detalhe].filter(Boolean).join(": ") || "—")}</td><td>${esc(e.ip || "")}</td></tr>`).join("")}
 </tbody></table></div></div>${nav}` : `<p>${t && eventos.length ? "Nenhum registro corresponde à busca." : "Nenhum registro no período."}</p>`;
