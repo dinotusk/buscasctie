@@ -1307,3 +1307,23 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .atalhos button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #1351b4;border-radius:100em;background:#fff;color:#1351b4;font:inherit;font-weight:600;cursor:pointer}
 .atalhos button:hover{background:#dbe8fb}.atalhos button:focus-visible{outline:3px solid #c2850c;outline-offset:2px}
 [id^="t-"]{scroll-margin-top:90px}[id^="t-"]:focus{outline:none}
+
+/* CEAF: classificação com ano e "Mostrar 15", comparador com Tabela/Gráfico */
+.top-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:2px 0 12px}
+.top-cab label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#333}
+.top-cab select{min-height:36px;padding:4px 10px;border:1px solid #888;border-radius:6px;background:#fff;font:inherit;font-size:14px;color:#1b1b1b}
+.top-cab span{font-size:13px;color:#555}
+.bh-nome .bh{grid-template-columns:minmax(0,44%) 1fr auto;row-gap:2px;padding:4px 0}
+.bh-nome .bh-r{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.top-rod{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #e6e6e6;font-size:13px;color:#555}
+.top-acoes{display:flex;flex-wrap:wrap;gap:6px}
+.top-mais{border:0;background:none;padding:6px 8px;border-radius:6px;font:inherit;font-size:14px;font-weight:600;color:#1351b4;cursor:pointer}
+.top-mais:hover{background:#dbe8fb;text-decoration:underline}
+.top-mais:focus-visible{outline:3px solid #c2850c;outline-offset:2px}
+.cmp-ceaf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp-ceaf label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cmp-ceaf select{width:100%;min-width:0}
+.cmp-modo{display:inline-flex;margin:12px 0 10px}
+@media(max-width:620px){.cmp-ceaf{grid-template-columns:1fr}.bh-nome .bh{grid-template-columns:1fr auto}}
+@media print{.top-rod .top-acoes,.cmp-modo,.top-cab select{display:none}}
+.cmp-ceaf label{align-items:stretch;text-align:left;font-size:14px;font-weight:600;color:#333}

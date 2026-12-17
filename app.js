@@ -741,7 +741,7 @@
   }
   let TB_N = 0;
   function kitTabela(t) {
-    if (t.dataset.kit || t.closest(".doc, .sr-only, .adm-caixa, details, .tab-cat")) return;
+    if (t.dataset.kit || t.closest(".doc, .sr-only, .adm-caixa, details, .tab-cat, .sem-kit")) return;
     const corpo = t.tBodies[0]; const wrap = t.closest(".tabela-wrap"); if (!corpo || !wrap) return;
     t.dataset.kit = String(++TB_N); arrumaTotal(t);
     // nome do lugar na primeira coluna com o marcador de mapa
@@ -760,7 +760,8 @@
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest && ev.target.closest(".tb-modo button, .tb-limpa"); if (!b) return;
     if (b.classList.contains("tb-limpa")) { const t = document.querySelector(`table[data-kit="${b.parentElement.dataset.de}"]`); const inp = t && t.closest(".tabela-wrap").previousElementSibling.querySelector(".tb-q"); if (inp) { inp.value = ""; buscaTab(t); inp.focus(); } return; }
-    const t = b.closest(".tb-ferr").nextElementSibling.querySelector("table"); if (!t) return;
+    const fe = b.closest(".tb-ferr"); if (!fe) return;
+    const t = fe.nextElementSibling.querySelector("table"); if (!t) return;
     try { localStorage.setItem("tab-modo", b.dataset.modo); } catch (e) { /* preferência só nesta visita */ }
     aplicaModo(t, b.dataset.modo);
   });
@@ -1561,10 +1562,14 @@
         ${secoesPag("sec-ceaf-uf", "Lista das UFs", [["classificacao", "Classificação em 2025", `<section class="grid2">${cardWrap(`<div class="kind"><span>UFS POR USUÁRIOS DO CEAF POR 100 HABITANTES - 2025</span><span class="d">${fonteTxt("dbdmbnafar")} - ${fonteTxt("ibge")}</span></div><div class="bh-compacto">${barrasH(Object.entries(valores("ceaf")).sort((a, b) => b[1] - a[1]).map(([u, v]) => [`${B.uf[u].nome}${(B.uf[u].ceaf["2025"] || {}).conflito ? " (A conferir)" : ""}`, v]), (v) => n(v, 2))}</div><p class="e">Ordem indicativa: estados “A conferir” têm valores conflitantes na origem, e a posição deles pode mudar.</p>`).replace('<div class="card ', '<div class="card span2 ')}</section>`], ["tabela", "Tabela por ano", `<section class="grid2">${cardWrap(`<div class="kind"><span>POR UF - USUÁRIOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div>${tabela(["UF", ...as.map(lb), "Por 100 hab. (2025 / IBGE 2026)"], UFS.slice().sort((a, b) => (valores("ceaf")[b] || 0) - (valores("ceaf")[a] || 0)).map((u) => {
     const q = B.uf[u].ceaf || {}; const cf = Object.values(q).some((x) => x.conflito); return [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>${cf ? ' <span class="badge b-p">A conferir</span>' : ""}`, ...as.map((a) => (q[a] ? `${n(q[a].total)}${q[a].conflito ? ' <span class="badge b-p" title="Mais de um registro na origem para este ano">a conferir</span>' : ""}` : "Sem dado")), nulo(valores("ceaf")[u]) ? "Sem dado" : n(valores("ceaf")[u], 2)];
   }), [1, 2, 3, 4, 5])}<p class="e">"A conferir" marca o ano em que a origem trouxe mais de um registro para a UF. O valor precisa ser validado com a área.</p>`, "span2")}</section>`]])}`;
-      if (sub === "medicamentos") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>15 MEDICAMENTOS COM MAIS USUÁRIOS - 2025</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="bh-largo">${barrasH(B.medicamentos.slice(0, 15).map((m) => [titulo(m.nome), m.serie["2025"] || 0, esc(m.grupo), `#/medicamento/${m.codigo}`]))}</div>`, "span2")}
-        ${cardWrap(`<div class="kind"><span>COMPARAR DOIS MEDICAMENTOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="cmp-med-box">${blocoCmpCeaf("med", B.medicamentos[0].codigo, B.medicamentos[1].codigo)}</div>`, "span2")}
-        ${cardWrap(`<div class="kind"><span>TODOS OS ${B.medicamentos.length} MEDICAMENTOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="lista-meds"></div>`, "span2")}</section>`;
-      if (sub === "pcdts") corpo = cardWrap(`<div class="kind"><span>COMPARAR DOIS PROTOCOLOS (PCDT)</span><span class="d">${fonteTxt("pcdt")}</span></div><div id="cmp-pcdt-box">${(() => { const o = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])); return blocoCmpCeaf("pcdt", o[0].id, o[1].id); })()}</div>`) + cardWrap(`<div class="kind"><span>15 PROTOCOLOS (PCDT) DO CEAF COM MAIS USUÁRIOS - 2025</span><span class="d">${fonteTxt("pcdt")}</span></div>${AVISO_PCDT}<div class="bh-largo">${barrasH(PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])).slice(0, 15).map((x) => [x.t, (x.br["2025"] || [0])[0], "", `#/pcdt/${x.id}`]))}</div>`) + cardWrap(`<div class="kind"><span>TODAS AS ${PCDT.length} ENTRADAS DE PCDT</span><span class="d">${fonteTxt("pcdt")}</span></div><div id="lista-pcdt-box"></div>`);
+      if (sub === "medicamentos") corpo = `<div class="aviso-curto aviso-info" role="note">${ico("info-circle")}<div>A mesma pessoa pode usar mais de um medicamento e é contada em cada um, por isso os números não se somam. Cada apresentação (dose e forma) aparece separada: nomes parecidos não são juntados. 2026 é parcial (${esc(PER_CEAF)}).</div></div>
+        <section class="grid2">${cardWrap(`<div class="kind"><span>USUÁRIOS POR MEDICAMENTO</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="top-med-box" data-ano="2025" data-qtd="5">${topCeaf("med", "2025", 5)}</div>`, "par-fixo")}
+        ${cardWrap(`<div class="kind"><span>COMPARAR DOIS MEDICAMENTOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="cmp-med-box" data-modo="tabela">${blocoCmpCeaf("med", B.medicamentos[0].codigo, B.medicamentos[1].codigo)}</div>`, "par-fixo")}</section>
+        <section class="grid2">${cardWrap(`<div class="kind" id="lista-med-card"><span>TODOS OS ${B.medicamentos.length} MEDICAMENTOS DO CEAF</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div id="lista-meds"></div>`, "span2")}</section>`;
+      if (sub === "pcdts") corpo = `<div class="aviso-curto aviso-info" role="note">${ico("info-circle")}<div>A mesma pessoa pode estar em mais de um protocolo, por isso as contagens não se somam. 2026 é parcial e o último mês incluído ainda não foi identificado (arquivo recebido em 22/09/2026). Os nomes seguem a origem: entradas parecidas continuam separadas.</div></div>
+        <section class="grid2">${cardWrap(`<div class="kind"><span>PROTOCOLOS COM MAIS USUÁRIOS</span><span class="d">${fonteTxt("pcdt")}</span></div><div id="top-pcdt-box" data-ano="2025" data-qtd="5">${topCeaf("pcdt", "2025", 5)}</div>`, "par-fixo")}
+        ${cardWrap(`<div class="kind"><span>COMPARAR DOIS PROTOCOLOS (PCDT)</span><span class="d">${fonteTxt("pcdt")}</span></div><div id="cmp-pcdt-box" data-modo="tabela">${(() => { const o = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])); return blocoCmpCeaf("pcdt", o[0].id, o[1].id); })()}</div>`, "par-fixo")}</section>
+        <section class="grid2">${cardWrap(`<div class="kind" id="lista-pcdt-card"><span>TODAS AS ${PCDT.length} ENTRADAS DE PCDT</span><span class="d">${fonteTxt("pcdt")}</span></div><div id="lista-pcdt-box"></div>`, "span2")}</section>`;
     }
     if (frente === "cesaf") {
       const CD = B.cesaf_det || {meses: [], mes: {}, uf: {}, med: []};
@@ -1598,15 +1603,6 @@
           {q: "Regiões sem farmácia", a: `Sim: <b>${sem}</b> das 37 Regiões Administrativas não têm farmácia em funcionamento identificada no cadastro.`, e: "Inclui Sol Nascente/Pôr do Sol, Ponte Alta e 26 de Setembro.", w: "Limites e endereços a conferir com o Geoportal."}];
       },
       
-      "ceaf/medicamentos": () => {
-        const m = B.medicamentos;
-        return [{q: "Medicamento do CEAF com mais usuários em 2025", a: `<b>${esc(m[0].nome)}</b>: ${n(m[0].serie["2025"])} usuários em 2025.`, e: `Em seguida: ${m.slice(1, 4).map((x) => `${esc(x.nome)} (${n(x.serie["2025"])})`).join(", ")}.`, w: "Uma pessoa pode usar mais de um medicamento e ser contada em cada um."}];
-      },
-      "ceaf/pcdts": () => {
-        const o = PCDT.slice().sort((a, b) => ((b.br["2025"] || [0])[0]) - ((a.br["2025"] || [0])[0])); const v = (x, a) => (x.br[a] || [0])[0]; const t = o.reduce((s2, x) => s2 + v(x, "2025"), 0);
-        const [cr] = o.filter((x) => v(x, "2023") >= 1000).sort((a, b) => v(b, "2025") / v(b, "2023") - v(a, "2025") / v(a, "2023"));
-        return [top5Pcdt(o, v, t), {q: "Protocolo que mais cresceu entre 2023 e 2025", a: `<b>${esc(cr.t)}</b>: ${sinal(pct(v(cr, "2025"), v(cr, "2023")), 0)} entre 2023 e 2025.`, e: "Entre protocolos com pelo menos mil usuários em 2023."}];
-      },
       "cesaf/programas": () => leituraCesaf().slice(0, 2)};
     if (L[`${frente}/${sub}`] && corpo) corpo = leitura(L[`${frente}/${sub}`]().filter(Boolean), {f: {"pfpb/rede": "lista", "pfpb/df": "cadastro", "ceaf/pcdts": "pcdt"}[`${frente}/${sub}`] || {pfpb: "boletim", ceaf: "dbdmbnafar", cesaf: "cesaf"}[frente] || null}) + corpo;
     if (frente === "aquisicoes" && B.aquisicoes) corpo = pgAquisicoes(sub) || corpo;
@@ -1690,24 +1686,67 @@
       <p class="e">Para comparar estados de tamanhos diferentes, use a linha por 100 habitantes. Os números absolutos mostram o tamanho de cada rede.</p>`;
   }
   // CEAF: dois medicamentos ou dois protocolos lado a lado
-  function blocoCmpCeaf(tipo, a, b) {
+  function topCeaf(tipo, ano, qtd) {
+    const anos = tipo === "med" ? ["2023", "2024", "2025", "2026"] : ANOS_P;
+    const itens = (tipo === "med" ? B.medicamentos.map((m) => ({t: titulo(m.nome), v: m.serie[ano] || 0, sub: esc(m.grupo), href: `#/medicamento/${m.codigo}`}))
+      : PCDT.map((x) => ({t: x.t, v: (x.br[ano] || [0])[0] || 0, sub: "", href: `#/pcdt/${x.id}`}))).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+    const l = itens.slice(0, qtd); const nome = tipo === "med" ? "medicamentos" : "protocolos"; const lista = tipo === "med" ? "lista-med-card" : "lista-pcdt-card";
+    let cresce = "";
+    if (tipo === "pcdt") {
+      const v = (x, a) => (x.br[a] || [0])[0] || 0;
+      const [cr] = PCDT.filter((x) => v(x, "2023") >= 1000).sort((a, b) => v(b, "2025") / v(b, "2023") - v(a, "2025") / v(a, "2023"));
+      if (cr) cresce = `<p class="e">Maior crescimento de 2023 a 2025, entre protocolos com pelo menos mil usuários em 2023: <a href="#/pcdt/${cr.id}">${esc(cr.t)}</a> (${sinal(pct(v(cr, "2025"), v(cr, "2023")), 0)}).</p>`;
+    }
+    return `<div class="top-cab"><label>Ano<select id="top-${tipo}-ano" aria-label="Ano da classificação">${anos.map((a) => `<option value="${a}"${a === ano ? " selected" : ""}>${a === "2026" ? "2026 (parcial)" : a}</option>`).join("")}</select></label><span>Ordem: usuários no ano${ano === "2026" ? ", ano em andamento" : ""}</span></div>
+      <div class="bh-nome">${barrasH(l.map((x) => [x.t, x.v, x.sub, x.href]))}</div>
+      <div class="top-rod"><span>${l.length >= itens.length ? `Todos os ${n(itens.length)} ${nome}` : `${l.length} primeiros de ${n(itens.length)} ${nome}`}</span><span class="top-acoes">${itens.length > 5 ? `<button type="button" class="top-mais" data-tipo="${tipo}" aria-expanded="${qtd > 5}">${qtd > 5 ? "Mostrar menos" : "Mostrar 15"}</button>` : ""}<button type="button" class="top-mais" data-ir="${lista}">Ver lista completa</button></span></div>${cresce}`;
+  }
+  function blocoCmpCeaf(tipo, a, b, modo = "tabela") {
     const itens = tipo === "med" ? B.medicamentos.map((m) => ({k: m.codigo, t: `${titulo(m.nome)} (${m.grupo})`, c: titulo(m.nome), s: m.serie})) : PCDT.map((x) => ({k: x.id, t: x.t, c: x.t, s: Object.fromEntries(Object.entries(x.br).map(([an, v]) => [an, v[0]]))}));
     const curto = (o) => (o.c.length > 36 ? `${o.c.slice(0, 35).trim()}…` : o.c);
     const ord = itens.slice().sort((x, y) => x.t.localeCompare(y.t)); const A = itens.find((x) => x.k === a) || ord[0], Bi = itens.find((x) => x.k === b) || ord[1];
     const anos = [...new Set([...Object.keys(A.s), ...Object.keys(Bi.s)])].sort().filter((x) => x !== "2026"); const pre = `cmp-${tipo}`;
     const op = (v) => ord.map((x) => `<option value="${esc(x.k)}"${x.k === v ? " selected" : ""}>${esc(x.t)}</option>`).join("");
     const f = anos[0], l = anos[anos.length - 1]; const vr = (o) => (o.s[f] ? sinal(pct(o.s[l] || 0, o.s[f]), 0) : "—");
-    return `<div class="filtro-mun"><label>${tipo === "med" ? "Medicamento" : "Protocolo"} 1<select id="${pre}-a" class="cmp-sel">${op(A.k)}</select></label><label>${tipo === "med" ? "Medicamento" : "Protocolo"} 2<select id="${pre}-b" class="cmp-sel">${op(Bi.k)}</select></label></div>
-      ${linhasMulti(anos, [{nome: curto(A), cor: "#1351b4", vals: anos.map((x) => A.s[x] || 0)}, {nome: curto(Bi), cor: "#c2850c", vals: anos.map((x) => Bi.s[x] || 0)}], {fmt: compacto})}
-      ${tabela([tipo === "med" ? "Medicamento" : "Protocolo", ...anos, `Variação ${f} a ${l}`, "2026 (parcial)"], [A, Bi].map((o) => [esc(o.t), ...anos.map((x) => (o.s[x] ? n(o.s[x]) : "—")), vr(o), o.s["2026"] ? n(o.s["2026"]) : "—"]), anos.map((_, k) => k + 1).concat([anos.length + 1, anos.length + 2]))}
-      <p class="e">Usuários do CEAF por ano. Anos completos no gráfico; 2026 aparece só na tabela porque o ano não terminou.</p>`;
+    const rot = tipo === "med" ? "Medicamento" : "Protocolo";
+    const corpo = modo === "grafico"
+      ? `${linhasMulti(anos, [{nome: curto(A), cor: "#1351b4", vals: anos.map((x) => A.s[x] || 0)}, {nome: curto(Bi), cor: "#c2850c", vals: anos.map((x) => Bi.s[x] || 0)}], {fmt: compacto})}<p class="e">Anos completos. 2026 fica de fora do gráfico porque o ano não terminou.</p>`
+      : `<div class="sem-kit">${tabela(["Ano", esc(A.c), esc(Bi.c)], [...anos.map((x) => [x, A.s[x] ? n(A.s[x]) : "—", Bi.s[x] ? n(Bi.s[x]) : "—"]), ["2026 (parcial)", A.s["2026"] ? n(A.s["2026"]) : "—", Bi.s["2026"] ? n(Bi.s["2026"]) : "—"], [`Variação ${f} a ${l}`, vr(A), vr(Bi)]], [1, 2])}</div><p class="e">Usuários do CEAF por ano. 2026 é parcial e não entra na variação.</p>`;
+    return `<div class="filtro-mun cmp-ceaf"><label>${rot} 1<select id="${pre}-a" class="cmp-sel">${op(A.k)}</select></label><label>${rot} 2<select id="${pre}-b" class="cmp-sel">${op(Bi.k)}</select></label></div>
+      <div class="tb-modo cmp-modo" role="group" aria-label="Forma de exibição"><button type="button" data-cmp="${tipo}" data-modo="tabela" aria-pressed="${modo !== "grafico"}">${TB_ICO.tabela}Tabela</button><button type="button" data-cmp="${tipo}" data-modo="grafico" aria-pressed="${modo === "grafico"}">${ico("chart-line", "p")}Gráfico</button></div>
+      ${corpo}`;
   }
+  document.addEventListener("click", (ev) => {
+    const m = ev.target.closest(".cmp-modo button[data-cmp]");
+    if (m) {
+      const t = m.dataset.cmp, box = document.getElementById(`cmp-${t}-box`); if (!box) return;
+      box.dataset.modo = m.dataset.modo;
+      box.innerHTML = blocoCmpCeaf(t, document.getElementById(`cmp-${t}-a`).value, document.getElementById(`cmp-${t}-b`).value, m.dataset.modo);
+      ajustaGraficos(box); ajustaTabelas(box); box.querySelector(`.cmp-modo [data-modo="${m.dataset.modo}"]`).focus();
+      return;
+    }
+    const b = ev.target.closest(".top-mais[data-tipo]");
+    if (b) {
+      const t = b.dataset.tipo, box = document.getElementById(`top-${t}-box`); if (!box) return;
+      box.dataset.qtd = box.dataset.qtd === "5" ? "15" : "5";
+      box.innerHTML = topCeaf(t, box.dataset.ano, +box.dataset.qtd); ajustaGraficos(box);
+      box.querySelector(".top-mais[data-tipo]").focus();
+    }
+  });
   document.addEventListener("change", (ev) => {
     const id = ev.target.id; const v = (x) => document.getElementById(x).value;
     if (id === "ceaf-a" || id === "ceaf-b") document.getElementById("ceaf-anos-box").innerHTML = blocoCeafAnos(v("ceaf-a"), v("ceaf-b"));
     if (id === "ceaf-u1" || id === "ceaf-u2") document.getElementById("ceaf-ufs-box").innerHTML = blocoCeafUFs(v("ceaf-u1"), v("ceaf-u2"));
-    if (id === "cmp-med-a" || id === "cmp-med-b") document.getElementById("cmp-med-box").innerHTML = blocoCmpCeaf("med", v("cmp-med-a"), v("cmp-med-b"));
-    if (id === "cmp-pcdt-a" || id === "cmp-pcdt-b") document.getElementById("cmp-pcdt-box").innerHTML = blocoCmpCeaf("pcdt", v("cmp-pcdt-a"), v("cmp-pcdt-b"));
+    if (id === "cmp-med-a" || id === "cmp-med-b" || id === "cmp-pcdt-a" || id === "cmp-pcdt-b") {
+      const t = id.split("-")[1], box = document.getElementById(`cmp-${t}-box`);
+      box.innerHTML = blocoCmpCeaf(t, v(`cmp-${t}-a`), v(`cmp-${t}-b`), box.dataset.modo); ajustaGraficos(box); ajustaTabelas(box);
+      document.getElementById(id).focus();
+    }
+    if (id === "top-med-ano" || id === "top-pcdt-ano") {
+      const t = id.split("-")[1], box = document.getElementById(`top-${t}-box`);
+      box.dataset.ano = v(id); box.innerHTML = topCeaf(t, box.dataset.ano, +box.dataset.qtd); ajustaGraficos(box);
+      document.getElementById(id).focus();
+    }
   });
   function pgAquisicoes(sub) {
     const Q = B.aquisicoes, as = Q.anos, lb = (a) => (a === "2026" ? "2026*" : a), fech = as.filter((a) => a !== "2026");
