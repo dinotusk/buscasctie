@@ -68,7 +68,12 @@
     const m = /\d{2}\/\d{2}\/\d{4}/.exec(`${f.extracao || ""} ${f.data || ""}`); return m ? m[0] : "não informada";
   };
   // uma linha só; a data de atualização fica na nota da página e no texto ao passar o mouse
-  const rodape = (id, ref) => `<p class="card-meta" title="Atualizado em ${esc(dataAtual(id))}"><b>Fonte:</b> ${esc(fonteCurta(id))}${ref || refPadrao(id) ? `, ${esc(ref || refPadrao(id))}` : ""}</p>`;
+  const rodape = (id, ref) => {
+    let fc = fonteCurta(id), r = ref || refPadrao(id);
+    // a lista já diz "lista oficial" no nome; o período só acrescenta a data
+    if (id === "lista" && (!r || /lista/i.test(r))) { fc = `${fc} de ${B.lista.data}`; r = ""; }
+    return `<p class="card-meta" title="Atualizado em ${esc(dataAtual(id))}"><b>Fonte:</b> ${esc(fc)}${r ? `, ${esc(r)}` : ""}</p>`;
+  };
 
   // ---------- métricas por UF ----------
   const pop = (u) => B.uf[u].pop;
@@ -1007,10 +1012,10 @@
     main.innerHTML = `<div class="faixa-visao"><h1 class="titulo-pagina">Visão estratégica</h1>
       <p class="sub">${B.indicadores.length} indicadores dos 4 departamentos: ${nSit("com_dados")} com dados completos, ${nSit("parcial")} com dados parciais e ${nSit("sem_dados")} aguardando dados. Versão do painel de ${esc(B.gerado_em)}; o período de cada número varia conforme a fonte.</p></div>
       <section class="kpis kpis-4">
-        ${kpi("Pessoas atendidas pelo Farmácia Popular no mês", n(ult[1]), `pessoas distintas em ${mesTxt(ult[0])}${(() => { const ant = B.pfpb_mensal.find((x) => x[0] === `${+ult[0].slice(0, 4) - 1}${ult[0].slice(4)}`); if (!ant) return ""; const d = ult[1] - ant[1]; return `<br><b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : ""}${n(d)} pessoas (${sinal(pct(ult[1], ant[1]), 1)})</b> sobre ${mesTxt(ant[0])}`; })()}`, "#/indicador/SCTIE-102/mensal", "oracle", mesTxt(ult[0]))}
-        ${kpi("Pessoas atendidas pelo Farmácia Popular no ano", n(br.pessoas[4]), `pessoas distintas de ${PER_BOL_LONGO} de 2026`, "#/indicador/SCTIE-102/anual", "boletim", PER_BOL)}
-        ${kpi("Usuários atendidos no Componente Especializado (CEAF) no ano", n(B.ceaf_brasil["2026"].total), `${PER_CEAF} de 2026, setembro parcial`, "#/indicador/SCTIE-033", "dbdmbnafar", `2026, ${PER_CEAF}, setembro parcial`)}
-        ${kpi("Farmácias participantes do Farmácia Popular", n(B.lista.farmacias), `na lista oficial do gov.br de ${B.lista.data}`, "#/dep/DAF/pfpb/rede", "lista", `lista de ${B.lista.data}`)}</section>
+        ${kpi("Pessoas atendidas pelo Farmácia Popular no mês", n(ult[1]), `Pessoas distintas em ${mesTxt(ult[0])}${(() => { const ant = B.pfpb_mensal.find((x) => x[0] === `${+ult[0].slice(0, 4) - 1}${ult[0].slice(4)}`); if (!ant) return ""; const d = ult[1] - ant[1]; return `<br><b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : ""}${n(d)} pessoas (${sinal(pct(ult[1], ant[1]), 1)})</b> sobre ${mesTxt(ant[0])}`; })()}`, "#/indicador/SCTIE-102/mensal", "oracle", mesTxt(ult[0]))}
+        ${kpi("Pessoas atendidas pelo Farmácia Popular no ano", n(br.pessoas[4]), `Pessoas distintas de ${PER_BOL_LONGO} de 2026`, "#/indicador/SCTIE-102/anual", "boletim", PER_BOL)}
+        ${kpi("Usuários atendidos no Componente Especializado (CEAF) no ano", n(B.ceaf_brasil["2026"].total), `${PER_CEAF[0].toUpperCase() + PER_CEAF.slice(1)} de 2026, setembro parcial`, "#/indicador/SCTIE-033", "dbdmbnafar", `2026, ${PER_CEAF}, setembro parcial`)}
+        ${kpi("Farmácias participantes do Farmácia Popular", n(B.lista.farmacias), `Lista publicada em ${B.lista.data}`, "#/dep/DAF/pfpb/rede", "lista", `lista de ${B.lista.data}`)}</section>
       <p class="refs">O acumulado do ano conta cada pessoa uma vez, por isso pode ser menor que a soma dos meses. <a href="#/fontes">Fontes e metodologia</a></p>
       <h2 class="leitura-tit" style="margin-top:22px">Principais achados</h2>
       ${cardsDep([
@@ -1250,7 +1255,7 @@
           ${cardWrap(`<div class="kind"><span>SÉRIE ANUAL POR CONDIÇÃO, 2022 A ${String(br.anos[4]).replace("*", "")}</span><span class="d">${fonteTxt("boletim")}</span></div>${tabela(["Condição ou item", ...br.anos.map(rotAnoCond), "Variação 2022 a 2025"], [...doencas, ...itens].map(([c, v]) => [`<a href="#/condicao/${encodeURIComponent(c)}">${esc(c)}</a>`, ...v.map((x) => n(x)), `${sinal(pct(v[3], v[0]), 0)}${v[3] / v[0] >= 10 ? ` (${n(v[3] / v[0], 0)} vezes)` : ""}`]), [1, 2, 3, 4, 5, 6])}`, "span2")}
           ${cardWrap(`<div class="kind"><span>COMPARAR DUAS CONDIÇÕES</span><span class="d">${fonteTxt("boletim")}</span></div><div id="cc-box">${blocoCmpCond(doencas[0][0], doencas[1][0])}</div>`, "span2")}</section>`;
       }
-      if (sub === "rede") corpo = `<section class="kpis kpis-4"><div class="kpi"><div class="k">Farmácias participantes</div><div class="v">${n(B.lista.farmacias)}</div><div class="s">lista gov.br de participantes</div>${rodape("lista", `lista de ${B.lista.data}`)}</div><div class="kpi"><div class="k">Em funcionamento (cadastro)</div><div class="v">${n(B.cad_func.farmacias)}</div><div class="s">situação no cadastro</div>${rodape("cadastro", `posição em ${B.cad_func.data}`)}</div>
+      if (sub === "rede") corpo = `<section class="kpis kpis-4"><div class="kpi"><div class="k">Farmácias participantes</div><div class="v">${n(B.lista.farmacias)}</div><div class="s">Em todo o país</div>${rodape("lista", "")}</div><div class="kpi"><div class="k">Em funcionamento (cadastro)</div><div class="v">${n(B.cad_func.farmacias)}</div><div class="s">situação no cadastro</div>${rodape("cadastro", `posição em ${B.cad_func.data}`)}</div>
           <div class="kpi"><div class="k">Municípios com farmácia participante</div><div class="v">${n(MUN.filter((x) => x.farm).length)}</div><div class="s">de ${n(MUN.length)} municípios (${n(MUN.filter((x) => x.farm).length / MUN.length * 100, 2)}%)</div>${rodape("lista", `lista de ${B.lista.data}`)}</div><div class="kpi kpi-alerta"><div class="k">Municípios sem farmácia participante</div><div class="v">${n(MUN.filter((x) => !x.farm).length)}</div><div class="s">de ${n(MUN.length)} municípios (${n(MUN.filter((x) => !x.farm).length / MUN.length * 100, 2)}%)</div>${rodape("lista", `lista de ${B.lista.data}`)}</div></section>
         <section class="grid2">${cardWrap(`<div class="kind"><span>TRÊS CONTAGENS DA REDE: O QUE CADA UMA MEDE</span></div>${tabela(["Contagem", "Farmácias", "Data", "O que significa"], [
           ["Lista de participantes", n(B.lista.farmacias), esc(B.lista.data), `Farmácias na lista oficial publicada no gov.br. É a base dos mapas, das listas por município e da busca do painel. <a class="lk" href="${esc(fonte("lista").link)}" target="_blank" rel="noopener">Lista completa no gov.br</a>`],
@@ -2041,9 +2046,10 @@ ${comoLer}${sumario}
   const NOME_CURTO = {pfpb: "Farmácia Popular", ceaf: "CEAF", farm: "Farmácias", mun: "Municípios", abs: "Absorventes"};
   const fmtMet = (k, v) => (k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d));
   const unidCurta = (k) => (k === "mun" ? "% dos municípios" : METRICAS[k].unid.split(" - ")[0]);
+  const semPct = (k, u) => (k === "mun" ? String(u).replace(/^% /, "") : u);
   function blocoMapaBR(k = "pfpb") {
     return `<div class="seg" data-seg="mapabr">${Object.keys(NOME_CURTO).map((x) => `<button type="button" class="${x === k ? "on" : ""}" data-k="${x}">${NOME_CURTO[x]}</button>`).join("")}</div>
-      ${mapa(valores(k), (v) => `${fmtMet(k, v)} ${unidCurta(k)}`, null, METRICAS[k].nome, DET[k], brDe(k))}<p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
+      ${mapa(valores(k), (v) => `${fmtMet(k, v)} ${semPct(k, unidCurta(k))}`, null, METRICAS[k].nome, DET[k], brDe(k))}<p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
   }
   // municípios por número de farmácias participantes (nenhuma, uma, duas ou mais), no Brasil ou num estado
   const FX_FARM = [["0", "Nenhuma farmácia"], ["1", "Uma farmácia"], ["2", "Duas ou mais"]];
@@ -2072,12 +2078,12 @@ ${comoLer}${sumario}
     };
     const resumo = ks.map((k) => {
       const {hi, lo, vs} = ext(k);
-      return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${esc(METRICAS[k].unid)}</div><div class="s">Maior: <a href="#/uf/${hi}">${hi}</a> (${fmtMet(k, vs[hi])}) - menor: <a href="#/uf/${lo}">${lo}</a> (${fmtMet(k, vs[lo])})</div>${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
+      return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${k === "mun" ? "Dos municípios do país" : esc(METRICAS[k].unid)}</div><div class="s">Maior: <a href="#/uf/${hi}">${hi}</a> (${fmtMet(k, vs[hi])}) - menor: <a href="#/uf/${lo}">${lo}</a> (${fmtMet(k, vs[lo])})</div>${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
     const itens = ks.map((k) => {
       const {hi, lo, vs} = ext(k);
       return {f: METRICAS[k].fonte, q: `${METRICAS[k].nome}: diferença entre os estados`, a: `Maior em <b>${esc(B.uf[hi].nome)}</b>, menor em <b>${esc(B.uf[lo].nome)}</b>.`,
-        e: `${fmtMet(k, vs[hi])} contra ${fmtMet(k, vs[lo])} ${esc(unidCurta(k))}${vs[lo] ? `, ${n(vs[hi] / vs[lo], 1)} vezes mais` : ""}. Taxa nacional: ${fmtMet(k, mediaBR[k]())}.`};
+        e: `${fmtMet(k, vs[hi])} contra ${fmtMet(k, vs[lo])} ${esc(semPct(k, unidCurta(k)))}${vs[lo] ? `, ${n(vs[hi] / vs[lo], 1)} vezes mais` : ""}. Taxa nacional: ${fmtMet(k, mediaBR[k]())}.`};
     });
     const sem = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
     if (sem.length) itens.push({f: "lista", q: "Cidades grandes sem farmácia participante", a: `<b>${sem.length}</b> das maiores cidades do país não têm farmácia participante.`, e: `A maior é ${esc(sem[0].municipio)} (${sem[0].uf}), com ${n(sem[0].pop)} habitantes.`});
@@ -2118,14 +2124,14 @@ ${comoLer}${sumario}
     const ks = ["pfpb", "ceaf", "farm", "mun", "abs"];
     const resumo = ks.map((k) => {
       const v = METRICAS[k].val(u); const p = posicao(k, u); const ruim = p.p > p.de - 5, bom = p.p <= 5;
-      return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d)}</div><div class="s">${esc(METRICAS[k].unid)}</div><div class="s">${nulo(v) ? "sem dado" : `<span class="rank ${ruim ? "bad" : bom ? "good" : ""}">${p.p}º de ${p.de}</span> - Brasil: ${k === "mun" ? `${n(mediaBR[k](), 0)}%` : n(mediaBR[k](), METRICAS[k].d)}`}</div>${rodape(METRICAS[k].fonte)}</div>`;
+      return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d)}</div><div class="s">${k === "mun" ? "Dos municípios do estado" : esc(METRICAS[k].unid)}</div><div class="s">${nulo(v) ? "sem dado" : `<span class="rank ${ruim ? "bad" : bom ? "good" : ""}">${p.p}º de ${p.de}</span> - Brasil: ${k === "mun" ? `${n(mediaBR[k](), 0)}%` : n(mediaBR[k](), METRICAS[k].d)}`}</div>${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
     // leitura gerencial do lugar
     const itens = []; const nome = esc(U.nome);
     ks.forEach((k) => {
       const v = METRICAS[k].val(u); if (nulo(v)) return; const p = posicao(k, u); const m = mediaBR[k]();
-      if (p.p === 1) itens.push({f: METRICAS[k].fonte, q: METRICAS[k].nome, a: `${nome} tem o <b>maior</b> resultado do país.`, e: `${k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d)} ${esc(METRICAS[k].unid)}, contra ${k === "mun" ? `${n(m, 0)}%` : n(m, METRICAS[k].d)} na taxa nacional.`});
-      else if (p.p === p.de) itens.push({f: METRICAS[k].fonte, q: METRICAS[k].nome, a: `${nome} tem o <b>menor</b> resultado do país.`, e: `${k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d)} ${esc(METRICAS[k].unid)}, contra ${k === "mun" ? `${n(m, 0)}%` : n(m, METRICAS[k].d)} na taxa nacional.`});
+      if (p.p === 1) itens.push({f: METRICAS[k].fonte, q: METRICAS[k].nome, a: `${nome} tem o <b>maior</b> resultado do país.`, e: `${k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d)} ${esc(semPct(k, METRICAS[k].unid))}, contra ${k === "mun" ? `${n(m, 0)}%` : n(m, METRICAS[k].d)} na taxa nacional.`});
+      else if (p.p === p.de) itens.push({f: METRICAS[k].fonte, q: METRICAS[k].nome, a: `${nome} tem o <b>menor</b> resultado do país.`, e: `${k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d)} ${esc(semPct(k, METRICAS[k].unid))}, contra ${k === "mun" ? `${n(m, 0)}%` : n(m, METRICAS[k].d)} na taxa nacional.`});
       else if (v < m / 2) itens.push({f: METRICAS[k].fonte, q: METRICAS[k].nome, a: `Menos da <b>metade</b> da taxa nacional.`, e: `${nome}: ${n(v, METRICAS[k].d)}; Brasil: ${n(m, METRICAS[k].d)} ${esc(METRICAS[k].unid)}. ${p.p}º de ${p.de}.`});
       else if (v > m * 1.4) itens.push({f: METRICAS[k].fonte, q: METRICAS[k].nome, a: `Bem <b>acima</b> da taxa nacional.`, e: `${nome}: ${n(v, METRICAS[k].d)}; Brasil: ${n(m, METRICAS[k].d)} ${esc(METRICAS[k].unid)}. ${p.p}º de ${p.de}.`});
     });

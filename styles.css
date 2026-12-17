@@ -1035,3 +1035,4 @@ tr[data-pg="fora"]{display:none}
 #conteudo :is(.var span,.mb-var small):not(.doc *){font-size:12px}
 #conteudo .kpi .v small:not(.doc *){color:#555}
 }
+.kpi .s::first-letter,.ind-card .s::first-letter{text-transform:uppercase}
