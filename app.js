@@ -1421,6 +1421,9 @@
 
   // ---------- dados do estado: PCDTs, medicamentos, CESAF e os 100 indicadores ----------
   const PREP = {AC: "no", AL: "em", AP: "no", AM: "no", BA: "na", CE: "no", DF: "no", ES: "no", GO: "em", MA: "no", MT: "em", MS: "em", MG: "em", PA: "no", PB: "na", PR: "no", PE: "em", PI: "no", RJ: "no", RN: "no", RS: "no", RO: "em", RR: "em", SC: "em", SP: "em", SE: "em", TO: "no"};
+  const DE_UF = (uf) => ({no: "do", na: "da", em: "de"})[PREP[uf]] || "de";
+  // comparação arredondada: "14 vezes maior" ou, quando a diferença é pequena, "35% maior"
+  const vezesMaior = (r) => (r >= 2 ? `${n(r, 0)} vezes maior` : `${n((r - 1) * 100, 0)}% maior`);
   const noUF = (u) => `${PREP[u] || "em"} ${esc(B.uf[u].nome)}`;
   function valorIndUF(i, u) {
     const U = B.uf[u], d = i.dado || "", c25 = (U.ceaf || {})["2025"];
@@ -1864,7 +1867,7 @@ ${comoLer}${sumario}
     const lin = (u) => `<li><a href="#/uf/${u}">${esc(B.uf[u].nome)}</a><b>${fmtMet(k, vs[u])}</b></li>`;
     return `<aside class="mbr-res" aria-live="polite"><p class="mbr-k">${esc(METRICAS[k].nome)}</p><p class="mbr-v">${fmtMet(k, mediaBR[k]())}<small>${k === "mun" ? "dos municípios do país" : esc(semPct(k, unidCurta(k)))}</small></p><p class="mbr-ref">Taxa nacional - ${esc(cap(METRICAS[k].unid))}</p>
       <p class="mbr-t">Maiores</p><ol class="mbr-l">${ord.slice(0, 3).map(lin).join("")}</ol><p class="mbr-t">Menores</p><ol class="mbr-l">${ord.slice(-3).reverse().map(lin).join("")}</ol>
-      ${hi && lo && vs[lo] ? `<p class="mbr-ref">${esc(B.uf[hi].nome)} tem ${n(vs[hi] / vs[lo], 1)} vezes o valor ${({no: "do", na: "da", em: "de"})[PREP[lo]] || "de"} ${esc(B.uf[lo].nome)}.</p>` : ""}<p class="card-meta"><b>Fonte:</b> ${fonteTxt(METRICAS[k].fonte)} - população ${fonteTxt("ibge")}</p></aside>`;
+      ${hi && lo && vs[lo] && vs[hi] / vs[lo] >= 1.01 ? `<p class="mbr-ref">O valor ${DE_UF(hi)} ${esc(B.uf[hi].nome)} é ${vezesMaior(vs[hi] / vs[lo])} que o ${DE_UF(lo)} ${esc(B.uf[lo].nome)}.</p>` : ""}<p class="card-meta"><b>Fonte:</b> ${fonteTxt(METRICAS[k].fonte)} - população ${fonteTxt("ibge")}</p></aside>`;
   }
   function blocoMapaBR(k = "pfpb") {
     return `<div class="seg" data-seg="mapabr">${Object.keys(NOME_CURTO).map((x) => `<button type="button" class="${x === k ? "on" : ""}" data-k="${x}">${NOME_CURTO[x]}</button>`).join("")}</div>
@@ -1885,7 +1888,7 @@ ${comoLer}${sumario}
     const itens = ks.map((k) => {
       const {hi, lo, vs} = ext(k);
       return {f: METRICAS[k].fonte, q: `${METRICAS[k].nome}: diferença entre os estados`, a: `Maior em <b>${esc(B.uf[hi].nome)}</b>, menor em <b>${esc(B.uf[lo].nome)}</b>.`,
-        e: `${fmtMet(k, vs[hi])} contra ${fmtMet(k, vs[lo])} ${esc(unidCurta(k))}${vs[lo] ? `, ${n(vs[hi] / vs[lo], 1)} vezes mais` : ""}. Taxa nacional: ${fmtMet(k, mediaBR[k]())}.`};
+        e: `${fmtMet(k, vs[hi])} contra ${fmtMet(k, vs[lo])} ${esc(unidCurta(k).replace(/^%\s*/, ""))}${vs[lo] && vs[hi] / vs[lo] >= 1.01 ? `, ${vezesMaior(vs[hi] / vs[lo])}` : ""}. Taxa nacional: ${fmtMet(k, mediaBR[k]())}.`};
     });
     const sem = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
     if (sem.length) itens.push({f: "lista", q: "Cidades grandes sem farmácia participante", a: `<b>${sem.length}</b> das maiores cidades do país não têm farmácia participante.`, e: `A maior é ${esc(sem[0].municipio)} (${sem[0].uf}), com ${n(sem[0].pop)} habitantes.`});
