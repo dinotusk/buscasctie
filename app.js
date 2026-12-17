@@ -315,7 +315,7 @@
     const lin = series.map((x, si) => {
       const d = x.vals.slice(0, uc + 1).map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(" "); const dp = uc < ult ? `M${X(uc)},${Y(x.vals[uc])} ${x.vals.slice(uc + 1).map((v, j) => `L${X(uc + 1 + j)},${Y(v)}`).join(" ")}` : "";
       return `<path d="${d}" fill="none" stroke="${x.cor}" stroke-width="2.5" stroke-dasharray="${TR[si % 3]}" stroke-linejoin="round"/>${dp ? `<path d="${dp}" fill="none" stroke="${x.cor}" stroke-width="2" stroke-dasharray="2 4" opacity=".4"/>` : ""}${x.vals.map((v, i) => `<g${par(i) ? ' opacity=".5"' : ""}>${mark(MK[si % 3], X(i), Y(v), x.cor, par(i))}<title>${esc(x.nome)} - ${esc(String(rotulos[i]).replace("*", " (parcial)"))}: ${fmt(v || 0)}</title></g>`).join("")
-      }<text x="${X(ult) + 10}" y="${lab[si] - 2}" class="rotulo-serie" fill="${x.cor}"><title>${esc(x.nome)}</title>${esc(nomeC(x.nome))}</text><text x="${X(ult) + 10}" y="${lab[si] + 12}" class="rotulo-valor">${fmt(x.vals[uc] || 0)} em ${esc(String(rotulos[uc]))}</text>`;
+      }<text x="${X(ult) + 10}" y="${lab[si] - 2}" class="rotulo-serie" fill="${x.cor === "#c2850c" ? "#8a5a00" : x.cor}"><title>${esc(x.nome)}</title>${esc(nomeC(x.nome))}</text><text x="${X(ult) + 10}" y="${lab[si] + 12}" class="rotulo-valor">${fmt(x.vals[uc] || 0)} em ${esc(String(rotulos[uc]))}</text>`;
     }).join("");
     return `<svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${lin}</svg>`;
   }

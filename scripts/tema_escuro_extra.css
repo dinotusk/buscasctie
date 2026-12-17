@@ -67,3 +67,4 @@
 :root[data-theme="dark"] .kpi .pos{color:#70e17b}
 :root[data-theme="dark"] .kpi .neg{color:#ffb59a}
 :root[data-theme="dark"] .tbl tr.linha-dest td{background:#0c326f;color:#fcfcfc}
+:root[data-theme="dark"] svg [fill="#8a5a00"],:root[data-theme="dark"] svg [fill="#c2850c"].rotulo-serie{fill:#ffcd07}

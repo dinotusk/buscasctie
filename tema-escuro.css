@@ -544,7 +544,7 @@
 :root[data-theme="dark"] .tema-lista button::before{border:2px solid #757575;border-radius:50%}
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]{color:#81aefc}
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]::before{border:5px solid #81aefc}
-:root[data-theme="dark"] :is(button,:root[data-theme="dark"] a)[data-dica]:hover::after,:root[data-theme="dark"] :is(button,:root[data-theme="dark"] a)[data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+:root[data-theme="dark"] :is(button,a)[data-dica]:hover::after,:root[data-theme="dark"] :is(button,a)[data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 :root[data-theme="dark"] .cond-grupo{color:#fcfcfc}
 :root[data-theme="dark"] .prev-teste{background:#1c1d1f;border:1px solid #4a4a4a;border-radius:8px}
 :root[data-theme="dark"] .prev-teste div{background:#2d2e2f}
@@ -571,6 +571,15 @@
 :root[data-theme="dark"] .pg-setas button:hover:not(:disabled){background:rgba(19,81,180,.16)}
 :root[data-theme="dark"] .pg-setas button:focus-visible{outline:3px solid #ff8c00;outline-offset:2px}
 :root[data-theme="dark"] .pg-setas button:disabled{color:#b4b4b4}
+@media screen{:root[data-theme="dark"] #conteudo .bh small:not(.doc *){color:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo .bh-cab :is(.bh-r,b):not(.doc *){color:#cccccc!important}}
+@media screen{:root[data-theme="dark"] #conteudo :is(.kpi .s,.ind-card .s):not(.doc *){color:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo :is(.nota-leitura,.fonte-graf,.farm-prec:not(.ok),.tbl small,.trilha-txt,.kind .d,figcaption small):not(.doc *){color:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo :is(.gb-x span,.gb-linha span,.gb-ex,.gb-ey):not(.doc *){color:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo .gb-x span small:not(.doc *){color:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo :is(text.eixo,text.eixo-y):not(.doc *){fill:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo .fx-b span:not(.doc *){color:#cccccc}}
+@media screen{:root[data-theme="dark"] #conteudo .kpi .v small:not(.doc *){color:#cccccc}}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -640,5 +649,6 @@
 :root[data-theme="dark"] .kpi .pos{color:#70e17b}
 :root[data-theme="dark"] .kpi .neg{color:#ffb59a}
 :root[data-theme="dark"] .tbl tr.linha-dest td{background:#0c326f;color:#fcfcfc}
+:root[data-theme="dark"] svg [fill="#8a5a00"],:root[data-theme="dark"] svg [fill="#c2850c"].rotulo-serie{fill:#ffcd07}
 
 }

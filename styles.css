@@ -1015,3 +1015,23 @@ tr[data-pg="fora"]{display:none}
 .pg-setas button:disabled{color:#b4b4b4;cursor:not-allowed}.pg-prox svg{transform:scaleX(-1)}
 @media (max-width:640px){.pg-div,.pg-ir{display:none}.pg-setas{margin-left:auto}.pag-tab{gap:6px 8px;font-size:13px}.pg-campo{font-size:13px;gap:6px}.pg-campo select{padding:0 2px 0 6px;height:30px}.pg-setas button{width:30px;height:30px}}
 @media print{.pag-tab{display:none!important}tr[data-pg="fora"]{display:table-row!important}}
+/* Escala de leitura do DS gov.br (Rawline, base 14px): texto de apoio nunca abaixo de 12px e em #555 (secondary-07).
+   Só na tela; o relatório (.doc) e a impressão seguem com a escala própria. */
+@media screen{
+#conteudo .bh:not(.bh-cab):not(.doc *){grid-template-areas:"r t b" "r s s";row-gap:3px}
+#conteudo .bh small:not(.doc *){font-size:13px;color:#555;text-align:left;line-height:1.35}
+#conteudo :is(.bh-r,.bh b):not(.bh-cab *):not(.doc *){font-size:14px}
+#conteudo .bh-compacto :is(.bh-r,.bh b):not(.doc *){font-size:13px}
+#conteudo .bh-cab :is(.bh-r,b):not(.doc *){font-size:12px!important;color:#555!important}
+#conteudo :is(.kpi .s,.ind-card .s):not(.doc *){font-size:14px;color:#555}
+#conteudo :is(.nota-leitura,.fonte-graf,.farm-prec,.tbl small,.farm-acts a,.trilha-txt):not(.doc *){font-size:13px}
+#conteudo :is(.nota-leitura,.fonte-graf,.farm-prec:not(.ok),.tbl small,.trilha-txt,.kind .d,figcaption small):not(.doc *){color:#555}
+#conteudo :is(.kind,.sec-kicker,.tbl-titulo,.dep-k,.badge,.kind .d,figcaption small,summary):not(.doc *){font-size:12px}
+#conteudo :is(.gb-x span,.gb-linha span,.gb-ex,.gb-ey):not(.doc *){font-size:12px;color:#555}
+#conteudo .gb-x span small:not(.doc *){font-size:11px;color:#555}
+#conteudo :is(text.eixo,text.eixo-y):not(.doc *){fill:#555}
+#conteudo .gb-col i b:not(.doc *){font-size:12px}
+#conteudo .fx-b span:not(.doc *){font-size:12px;color:#555}
+#conteudo :is(.var span,.mb-var small):not(.doc *){font-size:12px}
+#conteudo .kpi .v small:not(.doc *){color:#555}
+}

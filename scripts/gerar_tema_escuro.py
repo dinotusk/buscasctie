@@ -69,9 +69,20 @@ def troca(prop, valor):
     novo = COR.sub(lambda m: t.get(m.group(0).lower(), reserva(t, m.group(0).lower())), valor)
     return novo if novo != valor else None
 
+def topo(sel):
+    # separa só nas vírgulas de fora dos parênteses (ex.: :is(a,b) fica inteiro)
+    partes, nivel, atual = [], 0, ""
+    for ch in sel:
+        if ch == "(": nivel += 1
+        elif ch == ")": nivel -= 1
+        if ch == "," and nivel == 0: partes.append(atual); atual = ""
+        else: atual += ch
+    partes.append(atual)
+    return partes
+
 def prefixa(sel):
     out = []
-    for s in sel.split(","):
+    for s in topo(sel):
         s = s.strip()
         if not s: continue
         if s.startswith(":root"): out.append(':root[data-theme="dark"]' + s[5:])
