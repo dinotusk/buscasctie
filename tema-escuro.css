@@ -580,6 +580,23 @@
 @media screen{:root[data-theme="dark"] #conteudo :is(text.eixo,text.eixo-y):not(.doc *){fill:#cccccc}}
 @media screen{:root[data-theme="dark"] #conteudo .fx-b span:not(.doc *){color:#cccccc}}
 @media screen{:root[data-theme="dark"] #conteudo .kpi .v small:not(.doc *){color:#cccccc}}
+:root[data-theme="dark"] .kpi-h:hover,:root[data-theme="dark"] .kpi-h:focus-within{border-color:#adcdff}
+:root[data-theme="dark"] .kh-top{color:#81aefc}
+:root[data-theme="dark"] .kh-prog{color:#81aefc}
+:root[data-theme="dark"] .kh-info{border:0;border-radius:50%;background:none;color:#81aefc}
+:root[data-theme="dark"] .kh-info:hover{background:#2d2e2f}
+:root[data-theme="dark"] .kh-info:focus-visible{outline:2px solid #ff8c00;outline-offset:1px}
+:root[data-theme="dark"] .kh-info[data-dica]:focus::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+:root[data-theme="dark"] a.kh-t{color:#fcfcfc}
+:root[data-theme="dark"] a.kh-t::after{border-radius:12px}
+:root[data-theme="dark"] .kpi-h:has(a.kh-t:focus-visible){outline:2px solid #ff8c00;outline-offset:2px}
+:root[data-theme="dark"] .kh-per{color:#cccccc}
+:root[data-theme="dark"] .kh-extra{color:#cccccc}
+:root[data-theme="dark"] .kh-extra b{color:#fcfcfc}
+:root[data-theme="dark"] .tag-var,:root[data-theme="dark"] .tag-aviso{border-radius:4px}
+:root[data-theme="dark"] .tag-var.pos{background:#1c1d1f;color:#cccccc}
+:root[data-theme="dark"] .tag-var.neg{background:#1c1d1f;color:#cccccc}
+:root[data-theme="dark"] .tag-aviso{background:#fff5c2;color:#000000}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -650,5 +667,14 @@
 :root[data-theme="dark"] .kpi .neg{color:#ffb59a}
 :root[data-theme="dark"] .tbl tr.linha-dest td{background:#0c326f;color:#fcfcfc}
 :root[data-theme="dark"] svg [fill="#8a5a00"],:root[data-theme="dark"] svg [fill="#c2850c"].rotulo-serie{fill:#ffcd07}
+:root[data-theme="dark"] .kh-top,:root[data-theme="dark"] .kh-prog,:root[data-theme="dark"] .kh-info{color:#82b5ff}
+:root[data-theme="dark"] .kh-info:hover{background:#1c2b45}
+:root[data-theme="dark"] a.kh-t{color:#e6e6e6}
+:root[data-theme="dark"] .kh-per,:root[data-theme="dark"] .kh-extra{color:#c5c5c5}
+:root[data-theme="dark"] .kh-extra b{color:#fff}
+:root[data-theme="dark"] .tag-var.pos{background:#0d3b15;color:#9be3a3}
+:root[data-theme="dark"] .tag-var.neg{background:#4a1209;color:#ffb3a6}
+:root[data-theme="dark"] .tag-aviso{background:#4a3c00;color:#ffe680}
+:root[data-theme="dark"] .kpi-h:hover,:root[data-theme="dark"] .kpi-h:focus-within{border-color:#4d78b8}
 
 }

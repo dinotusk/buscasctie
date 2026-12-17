@@ -349,6 +349,12 @@
     return `<div class="mini2">${!nulo(v) ? `<span class="mb-var ${v >= 0 ? "up" : "down"}">${v >= 0 ? "▲" : "▼"} ${sinal(v, 0)} <small>de ${esc(String(pri[0]))} a ${esc(String(ult[0]))}</small></span>` : ""}${barras(pts, {h: 96, mini: true, fmt: compacto})}</div>`;
   }
   const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const cap = (t) => { t = String(t || "").trim(); return t ? t[0].toUpperCase() + t.slice(1) : t; };
+  const mesLongo = (ym) => cap(`${MES_LONGO[+ym.slice(5, 7) - 1]} de ${ym.slice(0, 4)}`);
+  const dataLonga = (d) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(d || "")); return m ? `${+m[1]} de ${MES_LONGO[+m[2] - 1]} de ${m[3]}` : d; };
+  const ICO_INFO = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.2v.1" stroke-linecap="round"/></svg>`;
+  const SETA_VAR = (sobe) => `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${sobe ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"}"/></svg>`;
   const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;
   const mi = (v, d = 1) => `${n(v / 1e6, d)} mi`;
   function linha(pts, opts = {}) {
@@ -1006,17 +1012,18 @@
     const nDep = (dep, sit) => B.indicadores.filter((i) => i.dep === dep && (!sit || i.situacao === sit)).length;
     const cg = pct(B.ceaf_brasil["2025"].total, B.ceaf_brasil["2023"].total);
     // o período já vai junto do número; o rodapé do card fica só com a fonte curta
+    // cartão da página inicial: programa e (i) no topo, título, número, período, um detalhe e a fonte; o cartão todo é clicável
+    const kpiH = (o) => `<div class="kpi kpi-h"><div class="kh-top">${o.ic}<span class="kh-prog">${o.prog}</span><button type="button" class="kh-info" aria-label="Sobre este número: ${esc(o.info)}" data-dica="${esc(o.info)}">${ICO_INFO}</button></div><a class="kh-t" href="${o.href}">${o.t}</a><div class="v">${o.v}</div><div class="kh-per">${o.per}</div>${o.extra ? `<div class="kh-extra">${o.extra}</div>` : ""}<p class="card-meta" title="Atualizado em ${esc(dataAtual(o.f))}"><b>Fonte:</b> ${fonteTxt(o.f)}</p></div>`;
     const kpi = (t, v, sub, href, f) => `<a class="kpi kpi-g" href="${href}"><div class="k">${t}</div><div class="v">${v}</div><div class="s">${sub}</div><p class="card-meta" title="Atualizado em ${esc(dataAtual(f))}"><b>Fonte:</b> ${fonteTxt(f)}</p></a>`;
     const [semGrande] = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
     const nSit = (st) => B.indicadores.filter((i) => i.situacao === st).length; const RM = B.boletim.resumo_mes;
     main.innerHTML = `<div class="faixa-visao"><h1 class="titulo-pagina">Visão estratégica</h1>
       <p class="sub">${B.indicadores.length} indicadores dos 4 departamentos: ${nSit("com_dados")} com dados completos, ${nSit("parcial")} com dados parciais e ${nSit("sem_dados")} aguardando dados. Versão do painel de ${esc(B.gerado_em)}; o período de cada número varia conforme a fonte.</p></div>
-      <section class="kpis kpis-4">
-        ${kpi("Pessoas atendidas pelo Farmácia Popular no mês", n(ult[1]), `Pessoas distintas em ${mesTxt(ult[0])}${(() => { const ant = B.pfpb_mensal.find((x) => x[0] === `${+ult[0].slice(0, 4) - 1}${ult[0].slice(4)}`); if (!ant) return ""; const d = ult[1] - ant[1]; return `<br><b class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "+" : ""}${n(d)} pessoas (${sinal(pct(ult[1], ant[1]), 1)})</b> sobre ${mesTxt(ant[0])}`; })()}`, "#/indicador/SCTIE-102/mensal", "oracle", mesTxt(ult[0]))}
-        ${kpi("Pessoas atendidas pelo Farmácia Popular no ano", n(br.pessoas[4]), `Pessoas distintas de ${PER_BOL_LONGO} de 2026`, "#/indicador/SCTIE-102/anual", "boletim", PER_BOL)}
-        ${kpi("Usuários atendidos no Componente Especializado (CEAF) no ano", n(B.ceaf_brasil["2026"].total), `${PER_CEAF[0].toUpperCase() + PER_CEAF.slice(1)} de 2026, setembro parcial`, "#/indicador/SCTIE-033", "dbdmbnafar", `2026, ${PER_CEAF}, setembro parcial`)}
-        ${kpi("Farmácias participantes do Farmácia Popular", n(B.lista.farmacias), `Lista publicada em ${B.lista.data}`, "#/dep/DAF/pfpb/rede", "lista", `lista de ${B.lista.data}`)}</section>
-      <p class="refs">O acumulado do ano conta cada pessoa uma vez, por isso pode ser menor que a soma dos meses. <a href="#/fontes">Fontes e metodologia</a></p>
+      <section class="kpis kpis-4 kpis-home">
+        ${kpiH({ic: icoInd("SCTIE-102"), prog: "Farmácia Popular", t: "Pessoas atendidas no mês", v: n(ult[1]), per: mesLongo(ult[0]), extra: (() => { const ant = B.pfpb_mensal.find((x) => x[0] === `${+ult[0].slice(0, 4) - 1}${ult[0].slice(4)}`); if (!ant) return ""; const d = ult[1] - ant[1]; return `<span class="tag-var ${d >= 0 ? "pos" : "neg"}">${SETA_VAR(d >= 0)}${sinal(pct(ult[1], ant[1]), 1)}</span><span>${d >= 0 ? "+" : ""}${n(d)} ante ${mesTxt(ant[0])}</span>`; })(), href: "#/indicador/SCTIE-102/mensal", f: "oracle", info: "Cada pessoa conta uma vez no mês, mesmo que tenha sido atendida mais de uma vez. A comparação é com o mesmo mês do ano anterior."})}
+        ${kpiH({ic: icoInd("SCTIE-102"), prog: "Farmácia Popular", t: "Pessoas atendidas no ano", v: n(br.pessoas[4]), per: `${cap(PER_BOL_LONGO)} de 2026`, extra: "<span>Cada pessoa é contada uma vez.</span>", href: "#/indicador/SCTIE-102/anual", f: "boletim", info: "O acumulado do ano conta cada pessoa uma vez, por isso pode ser menor que a soma dos meses."})}
+        ${kpiH({ic: icoInd("SCTIE-033"), prog: "CEAF", t: "Usuários atendidos no ano", v: n(B.ceaf_brasil["2026"].total), per: `${cap(PER_CEAF)} de 2026`, extra: `<span class="tag-aviso">${ico("clock", "p")}${cap(PER_CEAF.split(/\s+/).pop())} parcial</span>`, href: "#/indicador/SCTIE-033", f: "dbdmbnafar", info: "Pessoas atendidas pelo Componente Especializado da Assistência Farmacêutica (CEAF) em 2026. O último mês ainda não está completo na base."})}
+        ${kpiH({ic: ico("clinic-medical"), prog: "Farmácia Popular", t: "Farmácias participantes", v: n(B.lista.farmacias), per: `Lista de ${dataLonga(B.lista.data)}`, extra: `<span>Presentes em <b>${n(B.lista.municipios)} municípios</b>.</span>`, href: "#/dep/DAF/pfpb/rede", f: "lista", info: "Farmácias que constam na lista oficial de participantes do programa, publicada no gov.br."})}</section>
       <h2 class="leitura-tit" style="margin-top:22px">Principais achados</h2>
       ${cardsDep([
     {k: "Farmácia Popular", f: "boletim", ref: "2022 a 2025", h: `Repasse ${hl(sinal(pct(br.repasse[3], br.repasse[0]), 0))} e pessoas atendidas ${hl(sinal(pct(br.pessoas[3], br.pessoas[0]), 0))} de 2022 a 2025.`, t: `O repasse cresceu mais rápido que o atendimento. Em 2025 foram ${n(br.pessoas[3] / 1e6, 1)} milhões de pessoas atendidas no ano.`, href: "#/indicador/SCTIE-102/anual"},
@@ -1796,7 +1803,6 @@
     const alvo = document.getElementById(b.dataset.ir); if (alvo) alvo.scrollIntoView({behavior: "smooth", block: "start"});
   });
   // Dica ao passar o mouse ou tocar: cada posição do eixo X guarda o título e as linhas de valor.
-  const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const dicaAttrs = (W, x0, x1, nn, modo, dicas) => `class="graf-dica" data-w="${W}" data-x0="${x0}" data-x1="${x1}" data-n="${nn}" data-modo="${modo}" data-dica="${esc(JSON.stringify(dicas))}"`;
   function mostraDica(ev) {
     const g = ev.target.closest && ev.target.closest(".graf-dica"); if (!g) return;

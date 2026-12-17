@@ -68,3 +68,12 @@
 :root[data-theme="dark"] .kpi .neg{color:#ffb59a}
 :root[data-theme="dark"] .tbl tr.linha-dest td{background:#0c326f;color:#fcfcfc}
 :root[data-theme="dark"] svg [fill="#8a5a00"],:root[data-theme="dark"] svg [fill="#c2850c"].rotulo-serie{fill:#ffcd07}
+:root[data-theme="dark"] .kh-top,:root[data-theme="dark"] .kh-prog,:root[data-theme="dark"] .kh-info{color:#82b5ff}
+:root[data-theme="dark"] .kh-info:hover{background:#1c2b45}
+:root[data-theme="dark"] a.kh-t{color:#e6e6e6}
+:root[data-theme="dark"] .kh-per,:root[data-theme="dark"] .kh-extra{color:#c5c5c5}
+:root[data-theme="dark"] .kh-extra b{color:#fff}
+:root[data-theme="dark"] .tag-var.pos{background:#0d3b15;color:#9be3a3}
+:root[data-theme="dark"] .tag-var.neg{background:#4a1209;color:#ffb3a6}
+:root[data-theme="dark"] .tag-aviso{background:#4a3c00;color:#ffe680}
+:root[data-theme="dark"] .kpi-h:hover,:root[data-theme="dark"] .kpi-h:focus-within{border-color:#4d78b8}
