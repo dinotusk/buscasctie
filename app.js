@@ -2360,7 +2360,7 @@
       const c = B.cesaf[d.slice(6)]; return {valor: c.tratamentos, ref: "jul–set/2026", fonte: "cesaf", nota: `${n(c.unidades)} unidades enviadas - ${pl(c.medicamentos, "medicamento diferente", "medicamentos diferentes")}.`, tabela: tabela(["Programa", "Tratamentos", "Unidades"], Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([p, x]) => [esc(p), n(x.tratamentos), n(x.unidades)]), [1, 2])};
     }
     if (d.startsWith("decit:")) {
-      const m = B.decit[d.slice(6)]; const as = ["2024", "2025", "2026", "2027"]; const dd = d.endsWith("4.01") ? 2 : 0; return {valor: m["2026"].realizado, ref: `2026, ${PER_DECIT}`, fonte: "siplam", unid: d.endsWith("4.01") ? "%" : "", tabela: tabela(["Ano", "Meta", "Realizado", "% da meta"], as.map((a) => [a, n(m[a].previsto, dd), nulo(m[a].realizado) ? "—" : n(m[a].realizado, dd), nulo(m[a].realizado) ? "—" : `${n(m[a].realizado / m[a].previsto * 100, 1)}%`]), [1, 2, 3])};
+      const m = B.decit[d.slice(6)]; const as = ["2024", "2025", "2026", "2027"]; const dd = d.endsWith("4.01") ? 2 : 0; return {valor: m["2026"].realizado, ref: `2026, ${PER_DECIT}`, fonte: "siplam", unid: d.endsWith("4.01") ? "%" : "", meta: d.slice(6), tabela: tabela(["Ano", "Meta", "Realizado", "% da meta"], as.map((a) => [a, n(m[a].previsto, dd), nulo(m[a].realizado) ? "—" : n(m[a].realizado, dd), nulo(m[a].realizado) ? "—" : `${n(m[a].realizado / m[a].previsto * 100, 1)}%`]), [1, 2, 3])};
     }
     if (d.startsWith("dgits:")) {
       const s = B.dgits[d.slice(6)]; return {valor: s["2025"], ref: "2025", fonte: "dgits", serie: Object.entries(s).sort(), nota: "Série anual recebida do DGITS."};
@@ -2422,8 +2422,8 @@
       main.innerHTML = topo.replace(dispLinha(i), "") + cardWrap(`<div class="aguarda">${icoSit("sem_dados")}<div><h2>Aguardando dados da área responsável</h2><p>Este indicador faz parte do catálogo da SCTIE, mas o dado ainda não chegou ao painel. Isso não significa resultado zero.${(i.meta.comav || {}).definicao && FICHA_LIGADA ? " A definição e a metodologia estão na ficha técnica abaixo." : ""} Os resultados serão publicados depois do recebimento e da validação.</p>${i.meta.falta || i.obs ? `<p class="e"><b>Situação:</b> ${esc(i.meta.falta || i.obs)}</p>` : ""}
         <p class="aguarda-acts"><a class="b2" href="#/catalogo?sit=sem_dados&dep=${i.dep}">Outros indicadores do ${esc(i.dep)} aguardando dados</a><a class="b2" href="#/dep/${i.dep}">Ir para o ${esc(i.dep)}</a><a href="#/catalogo">Voltar ao catálogo</a></p></div></div>`) + lp + fichaTecnica(i, null); return;
     }
-    main.innerHTML = `${topo + leitura([...leituraDoPainel(i), ...leituraInd(i, x).filter((q) => !(leituraDoPainel(i).length && /^(Evolução|Evolução do uso|Meta de 2026)$/.test(q.q)))].slice(0, 6), {f: x.fonte || null, ref: x.ref})}<section class="grid2">
-      ${!nulo(x.valor) ? cardWrap(`<div id="trecho-anual" class="trecho-alvo"></div>${(() => {
+    main.innerHTML = `${topo + (x.meta ? "" : leitura([...leituraDoPainel(i), ...leituraInd(i, x).filter((q) => !(leituraDoPainel(i).length && /^(Evolução|Evolução do uso|Meta de 2026)$/.test(q.q)))].slice(0, 6), {f: x.fonte || null, ref: x.ref}))}<section class="grid2">
+      ${x.meta ? cardMeta(x.meta) : ""}${!nulo(x.valor) && !x.meta ? cardWrap(`<div id="trecho-anual" class="trecho-alvo"></div>${(() => {
         // ano em curso parcial: ele fica em destaque (é o que a página inicial mostra) e o último ano completo vem logo abaixo
         const dd = x.unid === "%" ? 2 : 0; const par = (x.serie || []).find((p2) => String(p2[0]).includes("*") && !nulo(p2[1]));
         if (!par) return `<div class="kind"><span>VALOR MAIS RECENTE</span></div><div class="big">${n(x.valor, dd)}${x.unid || ""}</div><p class="e"><b>Referência:</b> ${esc(x.ref)} - <b>Fonte:</b> ${fonteTxt(x.fonte)}</p>`;
@@ -2446,6 +2446,17 @@
       if (window.__abaFoco) { window.__abaFoco = false; setTimeout(() => { const a = main.querySelector(".abas-ind a.on"); if (a) a.focus({preventScroll: true}); }, 60); }
       main.querySelectorAll(".abas-ind a").forEach((a) => a.addEventListener("click", () => { window.__abaFoco = true; }));
     }
+  }
+  // modelo comum de metas: realizado, meta do ano, execução com marca de 100% e o que falta, sem sinal negativo no ano em andamento
+  function cardMeta(kk) {
+    const m = B.decit[kk]; const r = m["2026"].realizado, pv = m["2026"].previsto; const pc = kk === "4.01"; const dd = pc ? 1 : 0;
+    const ex = r / pv * 100; const mx = Math.max(110, ex); const fz = pv - r;
+    const un = {"4.01": ["ponto percentual", "pontos percentuais"], "4.02": ["sequência", "sequências"], "4.03": ["estudo", "estudos"]}[kk] || ["", ""];
+    const fmt = (v) => `${n(v, dd)}${pc ? "%" : ""}`;
+    return cardWrap(`<div class="kind"><span>META DE 2026 E REALIZADO ${esc(cap(PER_DECIT)).toUpperCase()}</span><span class="d">${fonteTxt("siplam")}</span></div>
+      <div class="meta-nums"><div><span>Realizado</span><b>${fmt(r)}</b><small>Acumulado ${esc(PER_DECIT)} de 2026</small></div><div><span>Meta do ano</span><b>${fmt(pv)}</b><small>Apuração ${esc(DECPER[kk] || "periódica")}</small></div><div><span>Execução</span><b>${n(ex, 0)}%</b><small>Realizado dividido pela meta</small></div><div><span>${fz > 0 ? "Falta" : "Acima da meta"}</span><b>${n(Math.abs(fz), dd)}</b><small>${Math.abs(fz) === 1 ? un[0] : un[1]}</small></div></div>
+      <div class="meta-barra" aria-hidden="true"><i class="${ex >= 100 ? "ok" : "atencao"}" style="width:${Math.min(ex, mx) / mx * 100}%"></i><b style="left:${100 / mx * 100}%"></b><span style="left:${100 / mx * 100}%">100%</span></div>
+      <p class="e">${ex >= 100 ? "A meta do ano já foi atingida; o excedente aparece além da marca de 100%." : `O ano ainda está em andamento: a diferença mostra o que falta até dezembro, não um resultado negativo.`}${pc ? " Para este indicador, a diferença é em pontos percentuais." : ""} 2027 tem só a meta; o realizado fica indisponível até lá.</p>`, "span2");
   }
   // ficha técnica: metadados da planilha da COMAV + fonte e período usados no Painel
   const FICHA_LIGADA = false; // ficha técnica desligada a pedido; para voltar, trocar para true

@@ -110,3 +110,7 @@
 :root[data-theme="dark"] .aguarda>.ico{color:#aab4c3}
 :root[data-theme="dark"] .busca-grupos a{background:#1b1b1b;color:#82b5ff;border-color:#82b5ff}
 :root[data-theme="dark"] .busca-grupos a:hover{background:#1c2b45}
+:root[data-theme="dark"] .meta-nums b{color:#f0f0f0}
+:root[data-theme="dark"] .meta-nums span,:root[data-theme="dark"] .meta-nums small,:root[data-theme="dark"] .meta-barra span{color:#c5c5c5}
+:root[data-theme="dark"] .meta-barra{background:#2f3a48}
+:root[data-theme="dark"] .meta-barra b{background:#f0f0f0}
