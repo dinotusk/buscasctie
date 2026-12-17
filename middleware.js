@@ -8,7 +8,7 @@ import {HORAS_SESSAO, cookieApaga, leSessao} from "./api/_lib/sessao.js";
 
 export const config = {matcher: "/:path*"};
 
-const LIVRES = ["/assets/logo-sus.png", "/assets/govbr-logo.png", "/assets/govbr-logo-branco.png", "/assets/login.css", "/assets/login.js", "/assets/fonts.css", "/favicon.svg", "/api/entrar", "/api/sair"];
+const LIVRES = ["/assets/logo-sus.png", "/assets/govbr-logo.png", "/assets/govbr-logo-branco.png", "/assets/login.css", "/assets/login.js", "/assets/fonts.css", "/assets/favicons/favicon-32x32.png", "/assets/favicons/favicon-16x16.png", "/assets/favicons/apple-touch-icon.png", "/api/entrar", "/api/sair"];
 const MENSAGENS = {
   negado: ["erro", "Seu usuário não tem acesso ao Painel. Peça a liberação a um administrador."],
   saiu: ["ok", "Você saiu do Painel."],
@@ -20,7 +20,7 @@ function telaLogin(url, status = 401, extra = {}) {
   const chave = url.searchParams.get("erro") || (url.searchParams.has("saiu") ? "saiu" : "");
   const msg = MENSAGENS[chave];
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="ie=edge"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel SCTIE - Acesso</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg">
+<title>Painel SCTIE - Acesso</title><meta name="robots" content="noindex"><link rel="icon" type="image/png" sizes="32x32" href="/assets/favicons/favicon-32x32.png"><link rel="icon" type="image/png" sizes="16x16" href="/assets/favicons/favicon-16x16.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/favicons/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/fonts.css">
 <link rel="stylesheet" href="/assets/login.css"></head><body>
 <header class="topo"><div class="wrap marca"><img src="/assets/govbr-logo.png" alt="gov.br" height="38"><span class="div"></span><span class="sign">Ministério da Saúde</span></div></header>
