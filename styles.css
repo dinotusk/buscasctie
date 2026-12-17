@@ -1181,3 +1181,19 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .tend-dep summary{cursor:pointer;font-weight:600;color:#1351b4;padding:8px 0}
 .tend-dep[open] summary{margin-bottom:8px}
 @media(max-width:700px){.abas-pag{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.abas-pag a{white-space:nowrap}}
+.disp-2{display:block}
+.disp-2 .disp-expl{margin:0 0 10px}
+.disp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 24px}
+.disp-t{margin:0 0 4px;font-size:14px;font-weight:700;color:#071d41}
+.disp-cols p{margin:0 0 6px}
+.disp-cols ul{margin:0 0 6px;padding-left:20px}
+.disp-cols li{margin:2px 0}
+@media(max-width:700px){.disp-cols{grid-template-columns:1fr}}
+.aguarda{display:flex;gap:14px;align-items:flex-start}
+.aguarda>.ico{flex:none;width:28px;height:28px;color:#636d7e;margin-top:2px}
+.aguarda h2{margin:0 0 6px;font-size:18px;color:#071d41}
+.aguarda p{margin:0 0 8px}
+.aguarda-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px!important}
+.busca-grupos{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.busca-grupos a{display:inline-flex;gap:4px;align-items:baseline;padding:6px 12px;border:1px solid #1351b4;border-radius:16px;font-size:14px;color:#1351b4;text-decoration:none;background:#fff}
+.busca-grupos a:hover{background:#dbe8fb}

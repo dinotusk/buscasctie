@@ -654,6 +654,11 @@
 :root[data-theme="dark"] .abas-pag a:focus-visible{outline:2px solid #ff8c00;outline-offset:-2px}
 :root[data-theme="dark"] .ver-tabela summary{color:#81aefc}
 :root[data-theme="dark"] .tend-dep summary{color:#81aefc}
+:root[data-theme="dark"] .disp-t{color:#fcfcfc}
+:root[data-theme="dark"] .aguarda>.ico{color:#636d7e}
+:root[data-theme="dark"] .aguarda h2{color:#fcfcfc}
+:root[data-theme="dark"] .busca-grupos a{border:1px solid #81aefc;border-radius:16px;color:#81aefc;background:#2d2e2f}
+:root[data-theme="dark"] .busca-grupos a:hover{background:#2d2e2f}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -762,5 +767,9 @@
 :root[data-theme="dark"] .abas-pag a.on{color:#82b5ff;border-bottom-color:#82b5ff}
 :root[data-theme="dark"] .abas-pag a:hover{background:#1c2b45;color:#fff}
 :root[data-theme="dark"] .ver-tabela summary,:root[data-theme="dark"] .tend-dep summary{color:#82b5ff}
+:root[data-theme="dark"] .disp-t,:root[data-theme="dark"] .aguarda h2{color:#f0f0f0}
+:root[data-theme="dark"] .aguarda>.ico{color:#aab4c3}
+:root[data-theme="dark"] .busca-grupos a{background:#1b1b1b;color:#82b5ff;border-color:#82b5ff}
+:root[data-theme="dark"] .busca-grupos a:hover{background:#1c2b45}
 
 }

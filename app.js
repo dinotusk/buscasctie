@@ -470,8 +470,16 @@
   const dispTxt = (i) => DISP[i.meta.disp][1];
   // o que cada selo quer dizer, o que já existe e o que falta, numa linha só
   const DISP_EXPL = {completo: "Segue a definição oficial do indicador.", parcial: "Há dado no Painel, mas ele ainda não cobre toda a definição oficial.", sem_dados: "A área responsável ainda não enviou os dados."};
+  // texto do que falta em lista quando vier no formato "Faltam: a; b; c." (o texto continua integral)
+  const faltaHtml = (t) => {
+    const m = /^(.*?)\bFaltam?:\s*(.+?\.)(\s+[A-Z0-9].*)?$/s.exec(t || "");
+    if (!m || !m[2].includes(";")) return `<p>${esc(t)}</p>`;
+    return `${m[1].trim() ? `<p>${esc(m[1].trim())}</p>` : ""}<ul>${m[2].replace(/\.$/, "").split(/;\s*/).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${m[3] ? `<p>${esc(m[3].trim())}</p>` : ""}`;
+  };
   const dispLinha = (i) => {
-    const m = i.meta; const p = [`<span>${DISP_EXPL[m.disp] || ""}</span>`];
+    const m = i.meta;
+    if (m.disp === "parcial" && m.periodo && m.falta) return `<div class="disp-linha disp-${m.disp} disp-2"><p class="disp-expl">${DISP_EXPL[m.disp] || ""}</p><div class="disp-cols"><div><h2 class="disp-t">Cobertura disponível</h2><p>${esc(m.periodo)}</p></div><div><h2 class="disp-t">O que falta</h2>${faltaHtml(m.falta)}</div></div></div>`;
+    const p = [`<span>${DISP_EXPL[m.disp] || ""}</span>`];
     if (m.periodo) p.push(`<span><b>Disponível:</b> ${esc(m.periodo)}</span>`);
     if (m.falta) p.push(`<span><b>Falta:</b> ${esc(m.falta)}</span>`);
     return `<div class="disp-linha disp-${m.disp}">${p.join("")}</div>`;
@@ -908,6 +916,7 @@
 
   // ---------- páginas ----------
   const TIPOS = ["Tudo", "Lugar", "Indicador", "PCDT", "Medicamento", "Programa", "Município"];
+  const TIPO_PL = {Lugar: ["lugar", "lugares"], Indicador: ["indicador", "indicadores"], PCDT: ["PCDT", "PCDTs"], Medicamento: ["medicamento", "medicamentos"], Programa: ["programa", "programas"], "Município": ["município", "municípios"]};
   function filtros(ativo, q) {
     document.getElementById("filtros").innerHTML = q ? `<div class="filter-pills">${TIPOS.map((t) => `<a class="pill ${t === ativo ? "on" : ""}" href="#/busca?q=${encodeURIComponent(q)}&tipo=${t}">${t}</a>`).join("")}</div>` : "";
   }
@@ -1662,7 +1671,7 @@
     }
     const itemRes = (r) => `<a class="res" href="${r.href}"><span class="res-tipo t-${norm(r.tipo)}">${esc(r.tipo)}</span><span class="res-t">${esc(r.t)}</span><span class="res-sub">${esc(r.sub)}</span>${r.sit ? badgeSit[r.sit] : ""}${r.m && r.m.serie["2025"] ? `<span class="res-n">${n(r.m.serie["2025"])} usuários em 2025</span>` : ""}</a>`;
     main.innerHTML = `<div class="sec-kicker">RESULTADOS</div><h1 class="titulo-pagina">${q ? `Resultados para “${esc(q)}”` : "Todos os estados"}</h1>
-      <p class="sub">${rs.length ? Object.entries(cont).map(([t, c]) => `${c} ${t.toLowerCase()}${c > 1 ? "s" : ""}`).join(" - ") : "Nenhum resultado. Tente outro termo, como o nome de um estado, um medicamento ou um programa."}</p>
+      ${rs.length ? `<p class="sub busca-total">${pl(rs.length, "resultado", "resultados")}${tipo !== "Tudo" ? ` em ${(TIPO_PL[tipo] || [tipo, tipo])[1]}` : ""}</p>${tipo === "Tudo" && Object.keys(cont).length > 1 ? `<nav class="busca-grupos" aria-label="Ir para um tipo de resultado">${Object.entries(cont).map(([t, c]) => `<a href="#/busca?q=${encodeURIComponent(q)}&tipo=${encodeURIComponent(t)}"><b>${n(c)}</b> ${c === 1 ? (TIPO_PL[t] || [t])[0] : (TIPO_PL[t] || [t, t])[1]}</a>`).join("")}</nav>` : ""}` : `<div class="vazio-cat" role="status"><p><b>Nenhum resultado para “${esc(q)}”.</b></p><p class="e">Confira a grafia ou tente outro termo, como o nome de um estado, um medicamento, um programa ou um código SCTIE.</p><p><a class="b2" href="#/busca?q=">Limpar a busca</a> <a href="#/catalogo">Ver o catálogo</a></p></div>`}
       <div class="lista-res">${rs.slice(0, 60).map(itemRes).join("")}</div>
       ${rs.length > 60 ? `<p class="sub" id="busca-conta">Mostrando 60 de ${n(rs.length)}.</p><button type="button" class="b2" id="busca-mais">Mostrar mais ${n(Math.min(60, rs.length - 60))}</button>` : ""}`;
     if (rs.length > 60) {
@@ -2409,7 +2418,9 @@
     const topo = `<div class="trilha"><a href="#/">Início</a> › <a href="#/catalogo?dep=${i.dep}">Catálogo</a> › Indicador</div><div class="sec-kicker">${esc(i.id)} - ${esc(i.dep)}</div><h1 class="titulo-pagina">${esc(i.nome)}</h1>
       <div class="acts" style="margin-bottom:8px">${statusInd(i)}${btnRel("ind", i.id, i.nome)}</div>${dispLinha(i)}`;
     if (!x) {
-      main.innerHTML = topo + leitura([...leituraDoPainel(i), ...leituraInd(i, null)].slice(0, 6), {f: null}) + cardWrap(`<div class="kind"><span>AGUARDANDO DADOS DA ÁREA RESPONSÁVEL</span></div><p>Este indicador faz parte do catálogo da SCTIE.${(i.meta.comav || {}).definicao && FICHA_LIGADA ? " A definição e a metodologia estão disponíveis para consulta na ficha técnica abaixo." : ""} Os resultados serão publicados após o recebimento e a validação dos dados.</p><p class="e">${esc(i.meta.falta || i.obs || "")}</p>`) + fichaTecnica(i, null); return;
+      const lp = leitura([...leituraDoPainel(i), ...leituraInd(i, null)].slice(0, 6), {f: null});
+      main.innerHTML = topo.replace(dispLinha(i), "") + cardWrap(`<div class="aguarda">${icoSit("sem_dados")}<div><h2>Aguardando dados da área responsável</h2><p>Este indicador faz parte do catálogo da SCTIE, mas o dado ainda não chegou ao painel. Isso não significa resultado zero.${(i.meta.comav || {}).definicao && FICHA_LIGADA ? " A definição e a metodologia estão na ficha técnica abaixo." : ""} Os resultados serão publicados depois do recebimento e da validação.</p>${i.meta.falta || i.obs ? `<p class="e"><b>Situação:</b> ${esc(i.meta.falta || i.obs)}</p>` : ""}
+        <p class="aguarda-acts"><a class="b2" href="#/catalogo?sit=sem_dados&dep=${i.dep}">Outros indicadores do ${esc(i.dep)} aguardando dados</a><a class="b2" href="#/dep/${i.dep}">Ir para o ${esc(i.dep)}</a><a href="#/catalogo">Voltar ao catálogo</a></p></div></div>`) + lp + fichaTecnica(i, null); return;
     }
     main.innerHTML = `${topo + leitura([...leituraDoPainel(i), ...leituraInd(i, x).filter((q) => !(leituraDoPainel(i).length && /^(Evolução|Evolução do uso|Meta de 2026)$/.test(q.q)))].slice(0, 6), {f: x.fonte || null, ref: x.ref})}<section class="grid2">
       ${!nulo(x.valor) ? cardWrap(`<div id="trecho-anual" class="trecho-alvo"></div>${(() => {
@@ -2419,14 +2430,21 @@
         const ano = String(par[0]).replace("*", "");
         return `<div class="kind"><span>${ano}, PERÍODO EM ANDAMENTO</span></div><div class="big">${n(par[1], dd)}${x.unid || ""}</div><p class="e">O ano ainda não terminou: o número pode mudar até o fechamento. Isso não quer dizer que o dado seja parcial.</p><p class="e ult-completo"><b>Último ano completo</b> (${esc(String(x.ref).replace(/\D*$/, ""))}): <b>${n(x.valor, dd)}${x.unid || ""}</b> - <b>Fonte:</b> ${fonteTxt(x.fonte)}</p>`;
       })()}${x.nota ? `<p class="e">${esc(x.nota)}</p>` : ""}${x.serie ? barras(x.serie) : ""}`) : ""}
-      ${x.mapa ? cardWrap(`<div class="kind"><span>POR UF - ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span><span class="d">${fonteTxt(METRICAS[x.mapa[0]].fonte)} - ${fonteTxt("ibge")}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]], brDe(x.mapa[0]))}`) : ""}
+      ${x.mapa ? cardWrap(`<div id="trecho-uf" class="trecho-alvo"></div><div class="kind"><span>POR UF - ${esc(METRICAS[x.mapa[0]].unid.toUpperCase())}</span><span class="d">${fonteTxt(METRICAS[x.mapa[0]].fonte)} - ${fonteTxt("ibge")}</span></div>${mapa(valores(x.mapa[0]), x.mapa[1], null, i.nome, DET[x.mapa[0]], brDe(x.mapa[0]))}`) : ""}
       ${x.tabela ? cardWrap(`<div class="kind"><span>DETALHAMENTO</span><span class="d">${fonteTxt(x.fonte)}</span></div>${x.tabela}`, "span2") : ""}
       ${x.extra || ""}</section>${fichaTecnica(i, x)}`;
-    // card da página inicial abre no trecho certo da ficha (ex.: /mensal, /anual)
-    const alvo = trecho && document.getElementById(`trecho-${trecho}`);
-    if (alvo) {
-      const card = alvo.closest(".card") || alvo; card.classList.add("trecho-foco");
-      requestAnimationFrame(() => card.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
+    // recortes da mesma ficha (anual, mensal, por UF): abas com endereço próprio e o recorte escolhido em primeiro plano
+    const REC = [["anual", "Anual"], ["mensal", "Mensal"], ["uf", "Por UF"]].filter(([k]) => document.getElementById(`trecho-${k}`));
+    if (REC.length > 1) {
+      const ativo = REC.some(([k]) => k === trecho) ? trecho : "anual";
+      const grade = main.querySelector("section.grid2"); const card = document.getElementById(`trecho-${ativo}`).closest(".card");
+      // as abas ficam logo depois do cabeçalho; o recorte escolhido vem antes do resumo e das análises complementares
+      const ancora = main.querySelector(".disp-linha") || main.querySelector(".acts");
+      ancora.insertAdjacentHTML("afterend", `<div id="rec-topo"></div>`); const topoRec = document.getElementById("rec-topo");
+      if (grade && card && ativo !== "anual") { topoRec.after(card); card.classList.add("rec-ativo"); }
+      topoRec.insertAdjacentHTML("afterend", `<nav class="abas-pag abas-ind" aria-label="Recortes deste indicador">${REC.map(([k, t]) => `<a href="#/indicador/${i.id}/${k}"${k === ativo ? ' aria-current="page" class="on"' : ""}>${t}</a>`).join("")}</nav>`); topoRec.remove();
+      if (window.__abaFoco) { window.__abaFoco = false; setTimeout(() => { const a = main.querySelector(".abas-ind a.on"); if (a) a.focus({preventScroll: true}); }, 60); }
+      main.querySelectorAll(".abas-ind a").forEach((a) => a.addEventListener("click", () => { window.__abaFoco = true; }));
     }
   }
   // ficha técnica: metadados da planilha da COMAV + fonte e período usados no Painel
