@@ -1327,3 +1327,45 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 @media(max-width:620px){.cmp-ceaf{grid-template-columns:1fr}.bh-nome .bh{grid-template-columns:1fr auto}}
 @media print{.top-rod .top-acoes,.cmp-modo,.top-cab select{display:none}}
 .cmp-ceaf label{align-items:stretch;text-align:left;font-size:14px;font-weight:600;color:#333}
+
+/* Departamentos: cartões de situação com barra, metas do SIPLAM com marca de 100%, simulação à parte, grupos do DECIS */
+.kpis-sit .kh-extra{display:block;margin-top:10px}
+.sit-trk{height:6px;border-radius:3px;background:#e6e6e6;overflow:hidden}
+.sit-trk i{display:block;height:100%;border-radius:3px;background:#1351b4}
+.sit-trk i.s-ok{background:#168821}
+.sit-trk i.s-par{background:#c2850c}
+.sit-trk i.s-sem{background:#6f7f95}
+.kpis-sit .kh-per{font-size:14px;color:#555}
+.tb-metas td{vertical-align:middle}
+.tb-metas .barra-meta{white-space:nowrap;min-width:170px}
+.bm-trk{position:relative;display:inline-block;width:120px;height:8px;border-radius:4px;background:#e6e6e6;vertical-align:middle}
+.bm-trk i{position:absolute;left:0;top:0;bottom:0;display:block;height:auto;border-radius:4px;background:#c2850c}
+.bm-trk i.ok{background:#168821}
+.bm-trk .bm-100{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#1b1b1b;border-radius:1px}
+.barra-meta .bm-pc{font-size:14px;font-weight:700;color:#1b1b1b;margin-left:10px}
+.tb-metas td.neg{color:#8a4b00;font-weight:600}
+.tb-metas td.pos{color:#0f5e17;font-weight:600}
+.sim-meta .sim-tag{display:inline-flex;align-items:center;gap:5px;margin-left:auto;padding:3px 10px;border-radius:4px;background:#eaf2ff;color:#0c326f;font-size:13px;font-weight:600}
+.sim-meta .sim-tag .ico{width:14px;height:14px}
+.sim-meta .sim-res{font-size:15px}
+.ico-seta{width:14px;height:14px;vertical-align:-2px}
+.dec-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:4px 0 10px}
+.dec-acoes a{font-weight:600;text-decoration:none}
+.dec-acoes a:hover{text-decoration:underline}
+.dec-obs{font-size:15px;line-height:1.55;color:#333;margin:0}
+.dec-ferr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 10px}
+.dec-ferr .tb-busca{flex:1 1 280px}
+.dec-ferr a.top-mais{text-decoration:none}
+.dec-grupo{border-bottom:1px solid #e6e6e6}
+.dec-grupo summary{display:flex;align-items:center;gap:12px;padding:13px 4px;cursor:pointer;list-style:none;font-size:15px;font-weight:600;color:#1b1b1b}
+.dec-grupo summary::-webkit-details-marker{display:none}
+.dec-grupo summary .dg-t{flex:1}
+.dec-grupo summary .dg-n{color:#1351b4;font-size:14px;white-space:nowrap}
+.dec-grupo summary::after{content:"";width:8px;height:8px;border-right:2px solid #1351b4;border-bottom:2px solid #1351b4;transform:rotate(45deg);margin:0 6px 4px 2px;transition:transform .15s}
+.dec-grupo[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.dec-grupo summary:hover{background:#f4f7fb}
+.dec-grupo summary:focus-visible{outline:3px solid #c2850c;outline-offset:2px}
+.dec-grupo .grupo-ind{padding:0 4px 10px 4px}
+@media(max-width:620px){.sim-meta .sim-tag{margin-left:0}.tb-metas .barra-meta{min-width:150px}.bm-trk{width:90px}}
+@media print{.dec-grupo{display:block}.dec-grupo>*{display:block}.dec-ferr{display:none}}
+.meta-res{font-size:15px;color:#333;margin:2px 0 12px}

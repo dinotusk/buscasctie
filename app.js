@@ -360,7 +360,8 @@
     sem_dados: null};
   const icoSit = (s2) => ICO_SIT[s2] || ico("clock");
   const SIT_NOME = {com_dados: "Dados completos", parcial: "Dados parciais", sem_dados: "Aguardando dados"};
-  const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+  const ICO_SETA = '<svg class="ico ico-seta" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
   const SETA_VAR = (sobe) => `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${sobe ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"}"/></svg>`;
   const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;
   const mi = (v, d = 1) => `${n(v / 1e6, d)} mi`;
@@ -1084,19 +1085,27 @@
   const simMeta = (r, p, pm, mr) => { const fim = r + pm * mr; return `fecha 2026 com <b>${n(fim)}</b>, ${n(fim / p * 100, 0)}% da meta de ${n(p)}${fim >= p ? ": meta cumprida" : `: faltariam ${n(p - fim)}`}.`; };
   document.addEventListener("input", (ev) => { if (!ev.target.classList || !ev.target.classList.contains("sim-in")) return; const d = ev.target.closest(".sim-meta").dataset; ev.target.closest(".sim-meta").querySelector(".sim-res").innerHTML = simMeta(+d.r, +d.p, Math.max(0, +ev.target.value || 0), +d.mr); });
   function blocoDecit() {
-    const mesesR = 2; // dados acumulados até outubro: restam novembro e dezembro
     // ordem: primeiro a meta mais longe de ser cumprida
     const ordem = Object.keys(DECNOME).sort((a, b) => B.decit[a]["2026"].realizado / B.decit[a]["2026"].previsto - B.decit[b]["2026"].realizado / B.decit[b]["2026"].previsto);
-    const sim = ordem.filter((k) => k !== "4.01" && B.decit[k]["2026"].realizado < B.decit[k]["2026"].previsto);
+    const TETO = 120; // a barra vai até 120% da meta; o traço marca 100%
     const ls = ordem.map((k) => {
-      const m = B.decit[k]["2026"]; const pc = m.realizado / m.previsto * 100; const perc = k === "4.01";
-      const dif = m.realizado - m.previsto; return `<tr><td><b>${k}</b> - ${esc(DECNOME[k])}</td><td>${DECPER[k]}</td><td>2026, acumulado até out/2026</td><td class="n">${perc ? `${n(m.previsto, 0)}%` : n(m.previsto)}</td><td class="n">${perc ? `${n(m.realizado, 2)}%` : n(m.realizado)}</td>
-        <td class="n ${dif >= 0 ? "pos" : "neg"}">${dif >= 0 ? "+" : "−"}${perc ? `${n(Math.abs(dif), 2)} p.p.` : n(Math.abs(dif))}</td><td class="barra-meta"><i style="width:${Math.min(100, pc)}%" class="${pc >= 100 ? "ok" : ""}"></i><span>${n(pc, 0)}%</span></td>
-        <td>${dif >= 0 ? '<span class="badge b-ok">Meta cumprida</span>' : perc ? `faltam ${n(-dif, 2)} p.p.` : `faltam <b>${n(-dif)}</b>, cerca de ${n(Math.ceil(-dif / mesesR))} por mês em nov e dez`}</td></tr>`;
+      const m = B.decit[k]["2026"]; const pc = m.realizado / m.previsto * 100; const perc = k === "4.01"; const dif = m.realizado - m.previsto;
+      return `<tr><td><b>${k}</b> - ${esc(DECNOME[k])}</td><td>${cap(DECPER[k])}</td><td class="n">${perc ? `${n(m.previsto, 0)}%` : n(m.previsto)}</td><td class="n">${perc ? `${n(m.realizado, 2)}%` : n(m.realizado)}</td>
+        <td class="barra-meta"><span class="bm-trk" role="img" aria-label="${n(pc, 0)}% da meta"><i style="width:${Math.min(pc, TETO) / TETO * 100}%" class="${pc >= 100 ? "ok" : ""}"></i><b class="bm-100" style="left:${100 / TETO * 100}%"></b></span><span class="bm-pc">${n(pc, 0)}%</span></td>
+        <td class="n ${dif >= 0 ? "pos" : "neg"}">${dif >= 0 ? `+${perc ? `${n(dif, 2)} p.p.` : n(dif)}` : `Faltam ${perc ? `${n(-dif, 2)} p.p.` : n(-dif)}`}</td></tr>`;
     }).join("");
-    return `<div class="tabela-wrap"><table class="tbl"><thead><tr><th scope="col">Indicador (SIPLAM)</th><th scope="col">Periodicidade</th><th scope="col">Último período informado</th><th scope="col" class="n">Meta anual</th><th scope="col" class="n">Realizado</th><th scope="col" class="n">Diferença</th><th scope="col">Da meta</th><th scope="col">Para fechar o ano</th></tr></thead><tbody>${ls}</tbody></table></div>
-      <p class="e">Ordenado da meta mais distante para a mais próxima de ser cumprida.</p>${sim.map((k) => { const m = B.decit[k]["2026"]; const pm = Math.ceil((m.previsto - m.realizado) / mesesR);
-    return `<div class="sim-meta" data-k="${k}" data-r="${m.realizado}" data-p="${m.previsto}" data-mr="${mesesR}"><label>Simular a meta ${k}: por mês em novembro e dezembro <input type="number" min="0" step="1" value="${pm}" class="sim-in" aria-label="Quantidade por mês na simulação da meta ${k}"></label> <span class="sim-res" aria-live="polite">${simMeta(m.realizado, m.previsto, pm, mesesR)}</span></div>`; }).join("")}`;
+    return `<div class="tabela-wrap"><table class="tbl tb-metas"><thead><tr><th scope="col">Indicador (SIPLAM)</th><th scope="col">Periodicidade</th><th scope="col" class="n">Meta anual</th><th scope="col" class="n">Realizado</th><th scope="col">Execução</th><th scope="col" class="n">Diferença</th></tr></thead><tbody>${ls}</tbody></table></div>
+      <p class="e">Realizado acumulado ${PER_DECIT} de 2026; o ano ainda está em andamento. O traço vertical marca 100% da meta. Ordem: da meta mais distante para a mais próxima. A 4.02 é bimestral no SIPLAM: o último período informado é o acumulado ${PER_DECIT}. Na 4.01 a diferença está em pontos percentuais (p.p.).</p>`;
+  }
+  function blocoSimDecit() {
+    const mesesR = 2; // dados acumulados até outubro: restam novembro e dezembro
+    const sim = Object.keys(DECNOME).filter((k) => k !== "4.01" && B.decit[k]["2026"].realizado < B.decit[k]["2026"].previsto);
+    return sim.map((k) => {
+      const m = B.decit[k]["2026"]; const pm = Math.ceil((m.previsto - m.realizado) / mesesR); const un = k === "4.03" ? "Estudos" : "Sequências";
+      return cardWrap(`<div class="kind"><span>SIMULAR O FECHAMENTO DA META ${k}</span></div>
+        <div class="sim-meta" data-k="${k}" data-r="${m.realizado}" data-p="${m.previsto}" data-mr="${mesesR}"><label>${un} por mês em novembro e dezembro <input type="number" min="0" step="1" value="${pm}" class="sim-in" aria-label="${un} por mês na simulação da meta ${k}"></label><span class="sim-tag">${ico("info-circle", "p")}Simulação</span><span class="sim-res" aria-live="polite">${simMeta(m.realizado, m.previsto, pm, mesesR)}</span></div>
+        <p class="e">Cenário local: não altera o realizado de ${n(m.realizado)} nem a meta de ${n(m.previsto)}. Para chegar à meta são necessários cerca de ${n(pm)} por mês.</p>`, "span2");
+    }).join("");
   }
   function barrasH(lista, fmt = n, mxFixo) {
     const mx = mxFixo || Math.max(...lista.map((l) => l[1])) || 1;
@@ -1880,6 +1889,15 @@
     }
     return [];
   }
+  const ICO_PARCIAL = ICO_SIT.parcial;
+  function kpisSituacao(inds, com, par, sem) {
+    const t = inds.length || 1; const barra = (q, c) => `<div class="sit-trk" aria-hidden="true"><i class="${c}" style="width:${q / t * 100}%"></i></div>`;
+    return `<section class="kpis kpis-4 kpis-res kpis-sit">
+      ${kpiRes({ic: ico("clipboard-list"), prog: "Indicadores", v: n(inds.length), per: "no catálogo", extra: barra(inds.length, "s-tot"), info: "Indicadores deste departamento no catálogo do painel."})}
+      ${kpiRes({ic: ico("clipboard-check"), prog: "Com dados completos", v: n(com.length), per: `de ${inds.length}`, extra: barra(com.length, "s-ok"), info: "Indicadores com valor, período e fonte disponíveis."})}
+      ${kpiRes({ic: ICO_PARCIAL, prog: "Com dados parciais", v: n(par.length), per: `de ${inds.length}`, extra: barra(par.length, "s-par"), info: "Há dado, mas falta parte da informação ou a interpretação precisa ser confirmada."})}
+      ${kpiRes({ic: ico("clock"), prog: "Aguardando dados", v: n(sem.length), per: `de ${inds.length}`, extra: barra(sem.length, "s-sem"), info: "Nenhum dado recebido pelo painel. Não significa resultado zero."})}</section>`;
+  }
   function pgDep(dep) {
     if (!DEPS[dep]) return pgNaoEncontrado(); filtros(null, "");
     const inds = B.indicadores.filter((i) => i.dep === dep); const com = inds.filter((i) => i.situacao === "com_dados"), par = inds.filter((i) => i.situacao === "parcial"), sem = inds.filter((i) => i.situacao === "sem_dados");
@@ -1888,16 +1906,35 @@
       return `<a class="ind-card" href="#/indicador/${i.id}"><div class="dep-k">${i.id}</div><h3>${esc(i.nome)}</h3>${!nulo(x.valor) ? `<div class="v">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><div class="s">${esc(x.ref || "")}</div>` : `<p class="s" style="font-size:13px;line-height:1.5">${esc(x.nota || "Detalhamento em tabela.")}</p><span class="dep-mais lk" style="margin-top:auto">Ver detalhamento</span>`}${x.serie ? miniBarras(x.serie) : ""}</a>`;
     }).join("");
     const cartoes = cartoesDe(com);
-    const extra = dep === "DECIT" ? cardWrap(`<div class="kind"><span>METAS 2026</span><span class="d">${fonteTxt("siplam")}</span></div>${blocoDecit()}`, "span2") :
-      dep === "DGITS" ? cardWrap(`<div class="kind"><span>PRODUÇÃO ANUAL DA CONITEC, 2022 A 2025</span></div><div class="seg-box">${blocoConitec()}</div>`) + blocoPosConitec() :
-        dep === "DAF" ? cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`) + cardWrap(`<div class="kind"><span>CESAF - UNIDADES DE MEDICAMENTOS ENVIADAS POR PROGRAMA - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}`) : "";
-    main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> › Departamento</div><div class="sec-kicker">${dep}</div><h1 class="titulo-pagina">${esc(DEPS[dep])}</h1>
-      <section class="kpis kpis-4"><div class="kpi"><div class="k">Indicadores no catálogo</div><div class="v">${inds.length}</div></div><div class="kpi"><div class="k">Com dados completos</div><div class="v">${com.length}</div></div><div class="kpi"><div class="k">Com dados parciais</div><div class="v">${par.length}</div></div>
-        <div class="kpi ${sem.length === inds.length ? "kpi-alerta" : ""}"><div class="k">Sem dados</div><div class="v">${sem.length}</div></div></section>
-      ${leitura(leituraDep(dep), {f: {DECIT: "siplam", DGITS: "dgits"}[dep] || null})}
+    const listaPend = (tit) => cardWrap(`<div class="kind"><span>${tit}</span><a href="#/catalogo?dep=${dep}" class="d lk">ver no catálogo</a></div>${tabela(["ID", "Indicador", "Situação", "Observação"], [...par, ...sem].map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, esc(i.nome), statusInd(i), `<small>${esc(i.obs)}</small>`]))}`);
+    const cab = `<div class="trilha"><a href="#/">Visão estratégica</a> › Departamento</div><div class="sec-kicker">${dep}</div><h1 class="titulo-pagina">${esc(DEPS[dep])}</h1>${kpisSituacao(inds, com, par, sem)}`;
+    if (dep === "DECIT") {
+      const d26 = Object.keys(DECNOME).map((k) => B.decit[k]["2026"]); const ok = d26.filter((m) => m.realizado >= m.previsto).length;
+      main.innerHTML = `${cab}
+      <section class="grid2">${cardWrap(`<div class="kind"><span>METAS DO SIPLAM - 2026</span><span class="d">${fonteTxt("siplam")}</span></div><p class="meta-res"><b>${ok} das ${d26.length} metas</b> já alcançadas no acumulado ${PER_DECIT} de 2026.</p>${blocoDecit()}`, "span2")}
+      ${blocoSimDecit()}</section>
+      ${com.length ? `<div class="sec-kicker" style="margin-top:8px">INDICADORES COM DADOS</div><section class="ind-grid">${cartoes}</section>` : ""}
+      ${par.length + sem.length ? listaPend(par.length ? "PARCIAIS E AGUARDANDO DADOS" : `AGUARDANDO DADOS (${sem.length})`) : ""}`;
+      return;
+    }
+    if (dep === "DGITS") {
+      const anual = com.filter((i) => !String(i.dado).startsWith("conitec:"));
+      main.innerHTML = `${cab}
+      <div class="cab-secao cab-resumo"><h2>Produção anual da Conitec</h2><p>${ico("calendar-alt", "p")}Anos encerrados, 2022 a 2025 - ${fonteTxt("dgits")}</p></div>
+      <div class="aviso-curto aviso-info" role="note">${ico("info-circle")}<div><span class="tag-aviso">${ICO_PARCIAL}Em validação</span> As contagens feitas a partir das páginas públicas da Conitec diferem desta série em alguns anos. O DGITS está conferindo quais anos e qual série vale como oficial. Contribuições não medem pessoas distintas, e chamadas públicas contam chamadas, não participantes.</div></div>
+      <section class="ind-grid">${cartoesDe(anual)}</section>
+      <div class="cab-secao cab-resumo"><h2>Situação dos processos de PCDT</h2><p>${ico("calendar-alt", "p")}Posição em 29/10/2026, sem série histórica - ${fonteTxt("conitec")}</p></div>
+      <div class="aviso-curto aviso-info" role="note">${ico("info-circle")}<div>Em 2026 o acompanhamento dos PCDTs passou a ser uma contagem de documentos; antes era um percentual. Por isso a posição atual não é ligada à série anual, nem somada a ela.</div></div>
+      <section class="grid2">${blocoPosConitec()}${par.length + sem.length ? listaPend(par.length ? `DADOS PARCIAIS (${par.length})` : `AGUARDANDO DADOS (${sem.length})`) : ""}</section>`;
+      return;
+    }
+    if (dep === "DECIS") { main.innerHTML = `${cab}${blocoDecis(par, sem)}`; return; }
+    const extra = dep === "DAF" ? cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR POR MÊS</span><span class="d">${fonteTxt("oracle")}</span></div>${serieMensal(B.pfpb_mensal)}`) + cardWrap(`<div class="kind"><span>CESAF - UNIDADES DE MEDICAMENTOS ENVIADAS POR PROGRAMA - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades, `${n(x.tratamentos, 0)} tratamentos`]))}`) : "";
+    main.innerHTML = `${cab}
+      ${leitura(leituraDep(dep), {f: null})}
       ${extra ? `<section class="grid2">${extra}</section>` : ""}
-      ${com.length ? (dep === "DGITS" ? `<div class="sec-kicker" style="margin-top:8px">SÉRIE ANUAL - ANOS COMPLETOS 2022 A 2025</div><section class="ind-grid">${cartoesDe(com.filter((i) => !String(i.dado).startsWith("conitec:")))}</section><div class="sec-kicker" style="margin-top:8px">POSIÇÃO DOS PROCESSOS EM 29/10/2026 (SEM HISTÓRICO)</div><section class="ind-grid">${cartoesDe(com.filter((i) => String(i.dado).startsWith("conitec:")))}</section>` : `<div class="sec-kicker" style="margin-top:8px">INDICADORES COM DADOS</div><section class="ind-grid">${cartoes}</section>`) : ""}
-      ${dep === "DECIS" ? blocoDecis(par, sem) : cardWrap(`<div class="kind"><span>PARCIAIS E SEM DADOS</span><a href="#/catalogo?dep=${dep}" class="d lk">ver no catálogo</a></div>${tabela(["ID", "Indicador", "Situação", "Observação"], [...par, ...sem].map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, esc(i.nome), statusInd(i), `<small>${esc(i.obs)}</small>`]))}`)}`;
+      ${com.length ? `<div class="sec-kicker" style="margin-top:8px">INDICADORES COM DADOS</div><section class="ind-grid">${cartoes}</section>` : ""}
+      ${par.length + sem.length ? listaPend("PARCIAIS E AGUARDANDO DADOS") : ""}`;
   }
   const GRUPOS_DECIS = [
     ["Projetos e instrumentos do Complexo Econômico-Industrial da Saúde", ["SCTIE-085", "SCTIE-086", "SCTIE-087", "SCTIE-088", "SCTIE-089", "SCTIE-090"]],
@@ -1910,12 +1947,31 @@
     const usados = new Set(GRUPOS_DECIS.flatMap((g) => g[1]));
     const grupos = GRUPOS_DECIS.map(([t, ids]) => [t, sem.filter((i) => ids.includes(i.id))]).filter((g) => g[1].length);
     const resto = sem.filter((i) => !usados.has(i.id)); if (resto.length) grupos.push(["Outros", resto]);
-    const p118 = par.map((i) => cardWrap(`<div class="kind"><span>DADO PARCIAL - ${i.id}</span><a class="d lk" href="#/dep/DAF/aquisicoes/labof">ver nas Aquisições</a></div>
-      <h3 class="grupo-tit"><a href="#/indicador/${i.id}">${esc(i.nome)}</a></h3><p class="e">${esc(i.obs)}</p>`)).join("");
-    const lista = grupos.map(([t, l]) => `<h3 class="grupo-tit">${esc(t)} <small>(${l.length})</small></h3><ul class="grupo-ind">${l.map((i) => `<li><a href="#/indicador/${i.id}">${i.id}</a> ${esc(i.nome)}</li>`).join("")}</ul>`).join("");
-    return `${p118}${cardWrap(`<div class="kind"><span>SEM DADOS, POR ÁREA (${sem.length})</span><a href="#/catalogo?dep=DECIS" class="d lk">ver no catálogo</a></div>
-      <p class="e">Nenhum destes indicadores recebeu dados até ${esc(B.gerado_em)}. Estão agrupados por assunto para facilitar o pedido à área.</p>${lista}`)}`;
+    const p118 = par.map((i) => cardWrap(`<div class="kind"><span>${i.id} - ${esc(i.nome)}</span></div>
+      <p class="dec-acoes">${statusInd(i)}<a href="#/dep/DAF/aquisicoes/labof">Ver nas Aquisições ${ICO_SETA}</a><a href="#/indicador/${i.id}">Ver ficha ${ICO_SETA}</a></p><p class="dec-obs">${esc(i.obs)}</p>`, "dec-destaque")).join("");
+    const lista = grupos.map(([t, l], k) => `<details class="dec-grupo" data-ids="${l.map((i) => i.id).join(" ")}"><summary><span class="dg-t">${esc(t)}</span><span class="dg-n">${pl(l.length, "indicador", "indicadores")}</span></summary><ul class="grupo-ind">${l.map((i) => `<li id="dec-${i.id}"><a href="#/indicador/${i.id}">${i.id}</a> ${esc(i.nome)}</li>`).join("")}</ul></details>`).join("");
+    return `${p118}${cardWrap(`<div class="kind"><span>AGUARDANDO DADOS POR ASSUNTO</span></div><p class="meta-res"><b>${pl(sem.length, "indicador", "indicadores")}</b> em ${pl(grupos.length, "assunto", "assuntos")}. Abra um assunto para ver os códigos.</p>
+      <div class="dec-ferr"><label class="tb-busca">${TB_ICO.busca}<input type="search" id="dec-q" placeholder="Localizar código (ex.: SCTIE-094)" aria-label="Localizar indicador por código ou nome"></label><button type="button" class="top-mais" id="dec-todos" aria-expanded="false">Abrir todos</button><a class="top-mais" href="#/catalogo?dep=DECIS">Ver no catálogo ${ICO_SETA}</a></div>
+      <p class="tb-vazio" id="dec-vazio" role="status" hidden></p>
+      ${lista}
+      <p class="e">Nenhum destes indicadores recebeu dados até ${esc(B.gerado_em)}. Para cada um falta confirmar valor, unidade, período, fonte e definição. Os grupos seguem o assunto da ficha; a ordem de prioridade deve ser definida com o DECIS.</p>`)}`;
   }
+  document.addEventListener("input", (ev) => {
+    if (ev.target.id !== "dec-q") return;
+    const q = norm(ev.target.value.trim()); const vz = document.getElementById("dec-vazio"); let achou = 0;
+    document.querySelectorAll(".dec-grupo").forEach((g) => {
+      let tem = 0; g.querySelectorAll("li").forEach((li) => { const ok = !q || norm(li.textContent).includes(q); li.hidden = !ok; if (ok) tem++; });
+      g.hidden = !tem; g.open = !!q && tem > 0; achou += tem;
+    });
+    if (vz) { vz.hidden = achou > 0; vz.textContent = achou ? "" : `Nenhum indicador encontrado para “${ev.target.value.trim()}”.`; }
+  });
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("#dec-todos"); if (!b) return;
+    const abrir = b.getAttribute("aria-expanded") !== "true";
+    document.querySelectorAll(".dec-grupo").forEach((g) => { g.open = abrir; });
+    b.setAttribute("aria-expanded", abrir); b.textContent = abrir ? "Fechar todos" : "Abrir todos";
+  });
+
 
   function pgBusca(q, tipoPedido) {
     const tipo = TIPOS.includes(tipoPedido) ? tipoPedido : "Tudo"; filtros(tipo, q); campo.value = q;
