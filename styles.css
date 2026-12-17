@@ -1228,3 +1228,5 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .barras-mun{margin:12px 0 4px}.barras-mun .ab{grid-template-columns:110px minmax(0,1fr) 64px;font-size:14px;color:#333}
 .kpis-res .card-meta{margin-top:auto;padding-top:10px;border-top:1px solid #e6e6e6;font-size:13px}
 .kpis-res .kpi{display:flex;flex-direction:column}
+.barras-uf{margin:14px 0 4px}.barras-uf .ab{grid-template-columns:minmax(120px,190px) minmax(0,1fr) 56px;font-size:14px;color:#333}
+.ab-br .ab-trilho i{background:#5c6f8a}
