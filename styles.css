@@ -1434,3 +1434,4 @@ td .acesso+small{display:block;color:#555}
 .med-tit{margin-bottom:2px}
 .med-apres{font-size:17px;font-weight:600;color:#333;margin:0 0 12px}
 .kpi-h .v .v-txt{display:block;font-size:20px;line-height:1.25}
+.tbl tr.linha-atual td{background:#eaf2ff}
