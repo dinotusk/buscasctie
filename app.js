@@ -3285,9 +3285,17 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     const it = [{q: "Evolução", a: `${v >= 0 ? "Sim" : "Não"}: <b>${sinal(v)}</b> de pessoas entre 2022 e 2025.`, e: `De ${n(s[0])} para ${n(s[3])}.`}, {q: "Posição entre as condições", a: `É a <b>${ord.indexOf(c) + 1}ª</b> condição com mais pessoas atendidas em 2025.`, e: `Entre ${ord.length} condições de saúde da DBDMPOPFARMA.`}];
     if (["Diabetes com doença cardiovascular", "Fraldas geriátricas"].includes(c)) it.push({q: "Motivo do crescimento", a: "Pela <b>gratuidade</b> instituída em fevereiro de 2025.", e: "Portaria GM/MS nº 6.613, de 13/02/2025."});
     const ind = B.indicadores.find((i) => i.dado === `cond:${c}`);
-    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Programa</div><div class="sec-kicker">FARMÁCIA POPULAR - CONDIÇÃO DE SAÚDE</div><h1 class="titulo-pagina">${esc(c)}</h1>
-      <div class="acts" style="margin-bottom:14px">${ind ? `<a class="b2" href="#/indicador/${ind.id}">Ver indicador ${ind.id}</a>` : ""}${btnRel("cond", c, `Farmácia Popular - ${c}`)}</div>${leitura(it, {f: "boletim"})}
-      <section class="grid2">${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS POR ANO</span></div><div class="big">${n(s[3])}</div><p class="e">em 2025 - <b>Fonte:</b> ${fonteTxt("boletim")}</p>${barras(a.map((x, k) => [x, s[k]]))}`, "span2")}</section>`;
+    const pos = ord.indexOf(c) + 1; const outra = ord[pos === 1 ? 1 : pos - 2];
+    const motivo = it.find((x) => x.q === "Motivo do crescimento");
+    main.innerHTML = `<div class="trilha"><a href="#/dep/DAF/pfpb/atendimento">Farmácia Popular</a> › <a href="#/dep/DAF/pfpb/condicoes">Condições de saúde</a> › Condição</div><div class="sec-kicker">FARMÁCIA POPULAR - CONDIÇÃO DE SAÚDE</div><h1 class="titulo-pagina">${esc(c)}</h1>
+      <div class="acts" style="margin-bottom:14px">${ind ? `<a class="b2" href="#/indicador/${ind.id}">Ver indicador ${ind.id}</a>` : ""}${btnRel("cond", c, `Farmácia Popular - ${c}`)}</div>
+      <section class="kpis kpis-3 kpis-res">
+        ${kpiRes({ic: ico("users"), prog: "Pessoas atendidas em 2025", v: n(s[3]), per: "Último ano completo", f: "boletim", info: "Pessoas distintas atendidas no ano para esta condição."})}
+        ${kpiRes({ic: ico("chart-bar"), prog: "Posição em 2025", v: `${pos}ª`, per: `entre ${ord.length} condições de saúde`, f: "boletim"})}
+        ${kpiRes({ic: ico("chart-line"), prog: "Variação 2022 a 2025", v: sinal(v, 0), per: `De ${n(s[0])} para ${n(s[3])}, anos completos`, f: "boletim", info: "Só anos completos. O acumulado de 2026 é parcial e não entra na variação.", extra: motivo ? `<span>${motivo.a} ${motivo.e}</span>` : ""})}
+      </section>
+      <section class="grid2">${cardWrap(`<div class="kind"><span>PESSOAS ATENDIDAS POR ANO</span><span class="d">${fonteTxt("boletim")}</span></div>${barras(a.map((x, k) => [x, s[k]]))}<p class="e">A última barra é o acumulado parcial de 2026 (${esc(PER_BOL_LONGO)}), não o ano inteiro.</p>`)}
+      ${cardWrap(`<div class="kind"><span>COMPARAR COM OUTRA CONDIÇÃO</span><span class="d">${fonteTxt("boletim")}</span></div><div id="cc-box">${blocoCmpCond(c, outra)}</div>`)}</section>`;
   }
 
   function pgCesaf(p) {
