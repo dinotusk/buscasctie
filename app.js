@@ -2569,6 +2569,14 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     const cs = U.ceaf || {}; if (cs["2023"] && cs["2025"]) {
       const v = pct(cs["2025"].total, cs["2023"].total); itens.push({f: "dbdmbnafar", ref: "2023 a 2025", q: "Evolução do CEAF no estado", a: `${v >= 0 ? "Sim" : "Não"}: <b>${sinal(v)}</b> de usuários entre 2023 e 2025.`, e: `Brasil no mesmo período: ${sinal(pct(B.ceaf_brasil["2025"].total, B.ceaf_brasil["2023"].total))}.`, w: (cs["2023"].conflito || cs["2025"].conflito) ? "Há linhas divergentes na origem para este estado; o Painel usa a maior. Com a soma das linhas, a variação e a posição entre os estados não mudam. Conferir com o DAF." : ""});
     }
+    // o estado e o Brasil lado a lado, com a base, a posição e a data de cada medida
+    const fmtM = (k, v) => (nulo(v) ? "Sem dado" : k === "mun" ? `${n(v, 0)}%` : n(v, METRICAS[k].d));
+    const evoC = itens.find((x) => x.q === "Evolução do CEAF no estado");
+    const tabUFBR = cardWrap(`<div class="kind"><span>${esc(U.nome)} comparado ao Brasil</span></div>${tabela(["Medida", esc(U.nome), "Brasil", "Posição", "Base e período"], [...ks.map((k) => {
+      const v = METRICAS[k].val(u); const p2 = posicao(k, u); const ruim = p2.p > p2.de - 5, bom = p2.p <= 5;
+      return [`<b>${esc(METRICAS[k].nome)}</b>`, `<b>${fmtM(k, v)}</b>`, fmtM(k, mediaBR[k]()), nulo(v) ? "—" : `<span class="rank ${ruim ? "bad" : bom ? "good" : ""}">${p2.p}º de ${p2.de}</span>`, `<small>${esc(cap(METRICAS[k].unid))}</small>`];
+    }), ...(evoC ? [["<b>Variação de usuários do CEAF</b>", `<b>${sinal(pct(cs["2025"].total, cs["2023"].total), 0)}</b>`, sinal(pct(B.ceaf_brasil["2025"].total, B.ceaf_brasil["2023"].total), 0), "—", "<small>2023 a 2025, anos completos</small>"]] : [])], [1, 2])}
+      <p class="e">Posição entre as 27 UFs: 1º é o maior valor. Pessoas por 100 habitantes e farmácias por 100 mil habitantes são escalas diferentes e não se comparam entre si.</p>${evoC && evoC.w ? `<p class="w">${evoC.w}</p>` : ""}`, "span2 uf-br");
     const conflito = Object.values(cs).some((c) => c.conflito);
     const anosConf = Object.entries(cs).filter(([, c]) => c.conflito).map(([a]) => a);
     const ceafSerie = ["2023", "2024", "2025", "2026"].map((a) => [`${a === "2026" ? "2026*" : a}${anosConf.includes(a) ? "¹" : ""}`, cs[a] ? cs[a].total : null]);
@@ -2576,8 +2584,9 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Lugar</div><div class="sec-kicker">UNIDADE DA FEDERAÇÃO - ${esc(U.regiao.toUpperCase())}</div><h1 class="titulo-pagina">${nome}</h1>
       <p class="sub">${n(U.pop)} habitantes (IBGE 2026) - ${U.mun_total} municípios. Taxas com numerador de 2025 usam esta população de 2026 como referência; a UF registrada pode representar local de atendimento, a confirmar com o DAF.</p>
       <div class="acts" style="margin-bottom:14px">${btnRel("uf", u, `Lugar - ${U.nome}`)}<a class="b2" href="#/relatorio?uf=${u}">Relatório deste estado</a></div>
-      <section class="kpis">${resumo}</section>
-      ${leitura(itens)}
+      ${tabUFBR}
+      ${leitura(itens.filter((x) => /^Cidades grandes|^Município grande/.test(x.q)))}
+      <nav class="atalhos nao-imprime" aria-label="Ir para"><span>Ir para:</span><button type="button" data-ir="uf-pfpb">Farmácia Popular e CEAF</button><button type="button" data-ir="uf-rede">Rede de farmácias e municípios</button><button type="button" data-ir="uf-mais">CEAF, CESAF e indicadores</button></nav>
       <section class="grid2">
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR - PESSOAS ATENDIDAS</span><span class="d">${fonteTxt("boletim")}</span></div><div class="big">${n(U.pfpb_2025)}</div><p class="e">em 2025 - ${sinal(pct(U.pfpb_2025, U.pfpb_2022))} desde 2022</p>${barras([["2022", U.pfpb_2022], ["2025", U.pfpb_2025]], {h: 90})}`)}
         ${cardWrap(`<div class="kind"><span>CEAF - USUÁRIOS</span><span class="d">${fonteTxt("dbdmbnafar")}</span></div><div class="big">${cs["2025"] ? n(cs["2025"].total) : "—"}</div><p class="e">em 2025${anosConf.includes("2025") ? ` ${divergencia}` : ""} - 2026 de janeiro a setembro (setembro ainda incompleto)</p>${barras(ceafSerie, {h: 90, cor: "#1351b4"})}${conflito ? `<p class="w">${divergencia} ${anosConf.map((a) => `Há ${cs[a].linhas_origem.length} registros para ${esc(U.nome)} em ${a} (${cs[a].linhas_origem.map((z) => n(z)).join(" e ")}).`).join(" ")} Usamos o maior até a confirmação da área técnica (DAF). Ano marcado com ¹ no gráfico.</p>` : ""}`)}
@@ -2588,11 +2597,13 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
         ${u === "DF" ? cardWrap(`<div class="kind"><span>DF - FARMÁCIAS EM FUNCIONAMENTO POR REGIÃO ADMINISTRATIVA (CADASTRO DE 13/11/2026)</span><span class="d">${fonteTxt("cadastro")}</span></div><div id="mapa-df"></div>`) :
     cardWrap(`<div class="kind"><span>MUNICÍPIOS - FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div><div id="mapa-mun"></div>`)}
         ${dfBloco}
-      </section>${blocoEstado(u)}<section class="grid2">
+      </section><section class="grid2">
         ${cardWrap(`<div class="kind"><span>TODOS OS MUNICÍPIOS - FARMÁCIAS PARTICIPANTES</span><span class="d">${fonteTxt("lista")}</span></div>
           <div class="filtro-mun"><input type="search" id="filtro-mun" placeholder="Filtrar município" aria-label="Filtrar município de ${nome}"><label>Exibir<select id="lm-mostra"><option value="todos">Todos os municípios</option><option value="sem">Municípios sem farmácia participante (${MUN.filter((x) => x.uf === u && !x.farm).length})</option><option value="com">Municípios com farmácia participante</option></select></label><label>Porte populacional<select id="lm-faixa"><option value="todas">Todos os portes</option><option value="ate20">Até 20 mil habitantes</option><option value="20a100">De 20 mil a 100 mil habitantes</option><option value="mais100">Acima de 100 mil habitantes</option></select></label>${btnCSV("csv-mun")}</div>
           <div id="lista-mun"></div>`, "span2")}
-      </section>`;
+      </section>${blocoEstado(u)}`;
+    const marca = (re, id) => { const k = [...main.querySelectorAll(".kind > span:first-child, .sec-kicker")].find((x) => re.test(x.textContent)); if (k) (k.closest(".card") || k).id = id; };
+    marca(/^FARMÁCIA POPULAR - PESSOAS ATENDIDAS/i, "uf-pfpb"); marca(/^REDE DE FARMÁCIAS/i, "uf-rede"); marca(/^NESTE ESTADO/i, "uf-mais");
     const munUF = MUN.filter((x) => x.uf === u).sort((a, b) => b.farm - a.farm || a.nome.localeCompare(b.nome));
     const naFaixa = (pp, fx) => fx === "todas" || (fx === "ate20" ? pp <= 20000 : fx === "20a100" ? pp > 20000 && pp <= 100000 : pp > 100000);
     const desenha = () => {
