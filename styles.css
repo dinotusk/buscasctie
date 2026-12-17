@@ -1427,3 +1427,7 @@ td .acesso+small{display:block;color:#555}
 .fonte-det dd{margin:0;color:#333}
 @media(max-width:768px){.datas-3{grid-template-columns:1fr}}
 @media print{.fonte-det dl{display:block}}
+.mapa-falha{display:flex;align-items:center;gap:10px;height:100%;min-height:160px;padding:18px;background:#f3f5f8;border-radius:6px;color:#333}
+.mapa-falha .ico,.mapa-falha svg{flex:none;width:20px;height:20px;color:#1351b4}
+.mapa-falha p{margin:0;font-size:15px;line-height:1.5}
+#mapa-cidade.sem-mapa{height:auto!important;min-height:160px}

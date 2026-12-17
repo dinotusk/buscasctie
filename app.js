@@ -3063,7 +3063,7 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     try {
       await carregaLeaflet();
     } catch (e) {
-      el.innerHTML = '<p class="e" style="padding:16px">Não foi possível carregar o mapa agora. A lista ao lado continua válida.</p>'; return;
+      el.innerHTML = `<div class="mapa-falha" role="status">${ico("info-circle")}<p>Não foi possível carregar o mapa agora. A lista abaixo continua disponível.</p></div>`; el.classList.add("sem-mapa"); return;
     }
     if (!document.body.contains(el)) return;
     const mp = window.L.map(el, {scrollWheelZoom: false}).setView([m.lat, m.lon], 14);
@@ -3083,7 +3083,7 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
         erro += 1; if (ok || erro < 4 || fundo.trocado) return; fundo.trocado = true;
         if (k + 1 < FUNDOS.length) { mp.removeLayer(fundo); poeFundo(k + 1); return; }
         avisoFundo = window.L.control({position: "topright"}); avisoFundo.onAdd = () => {
-          const d = window.L.DomUtil.create("div", "aviso-fundo"); d.textContent = "O fundo do mapa não carregou nesta rede. Os alfinetes e a lista continuam valendo."; return d;
+          const d = window.L.DomUtil.create("div", "aviso-fundo"); d.textContent = "O fundo do mapa não carregou agora. Os alfinetes e a lista abaixo continuam disponíveis."; return d;
         }; avisoFundo.addTo(mp);
       });
     };
