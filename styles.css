@@ -1431,3 +1431,6 @@ td .acesso+small{display:block;color:#555}
 .mapa-falha .ico,.mapa-falha svg{flex:none;width:20px;height:20px;color:#1351b4}
 .mapa-falha p{margin:0;font-size:15px;line-height:1.5}
 #mapa-cidade.sem-mapa{height:auto!important;min-height:160px}
+.med-tit{margin-bottom:2px}
+.med-apres{font-size:17px;font-weight:600;color:#333;margin:0 0 12px}
+.kpi-h .v .v-txt{display:block;font-size:20px;line-height:1.25}
