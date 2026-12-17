@@ -3315,6 +3315,8 @@ ${comoLer}${sumario}
         if (l.length !== 2) return;
         let [a, b] = l; if (alt.get(a).height > alt.get(b).height) [a, b] = [b, a];
         const dif = alt.get(b).height - alt.get(a).height; if (dif <= SOBRA_MAX) return;
+        // mapas ficam sempre lado a lado, para comparar os dois ao mesmo tempo
+        if ([a, b].some((c) => c.querySelector("figure.mapa, [id^='mapa-'], .leaflet-container"))) return;
         const w = [...b.querySelectorAll(".tabela-wrap")].find((x) => x.scrollHeight > x.clientHeight + 4 && getComputedStyle(x).overflowY !== "visible");
         if (w) {
           const novo = w.getBoundingClientRect().height - dif;
