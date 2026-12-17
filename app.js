@@ -2472,7 +2472,15 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
   const semPct = (k, u) => (k === "mun" ? String(u).replace(/^% /, "") : u);
   function blocoMapaBR(k = "pfpb") {
     return `<div class="seg" data-seg="mapabr">${Object.keys(NOME_CURTO).map((x) => `<button type="button" class="${x === k ? "on" : ""}" data-k="${x}">${NOME_CURTO[x]}</button>`).join("")}</div>
-      ${mapa(valores(k), (v) => `${fmtMet(k, v)} ${semPct(k, unidCurta(k))}`, null, METRICAS[k].nome, DET[k], brDe(k))}<p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
+      <div class="mbr-par"><div class="mbr-mapa">${mapa(valores(k), (v) => `${fmtMet(k, v)} ${semPct(k, unidCurta(k))}`, null, METRICAS[k].nome, DET[k], brDe(k))}</div>${resumoRecorte(k)}</div><p class="e">${esc(METRICAS[k].nome)}: ${esc(METRICAS[k].unid)}. Toque no estado para abrir a página dele.</p>`;
+  }
+  // resumo do recorte escolhido no mapa do Brasil: muda junto com o mapa
+  function resumoRecorte(k) {
+    const vs = valores(k); const ord = Object.keys(vs).filter((u) => !nulo(vs[u])).sort((a, b) => vs[b] - vs[a]); const hi = ord[0], lo = ord[ord.length - 1];
+    const lin = (u) => `<li><a href="#/uf/${u}">${esc(B.uf[u].nome)}</a><b>${fmtMet(k, vs[u])}</b></li>`;
+    return `<aside class="mbr-res" aria-live="polite"><p class="mbr-k">${esc(METRICAS[k].nome)}</p><p class="mbr-v">${fmtMet(k, mediaBR[k]())}<small>${k === "mun" ? "dos municípios do país" : esc(semPct(k, unidCurta(k)))}</small></p><p class="mbr-ref">Taxa nacional - ${esc(cap(METRICAS[k].unid))}</p>
+      <p class="mbr-t">Maiores</p><ol class="mbr-l">${ord.slice(0, 3).map(lin).join("")}</ol><p class="mbr-t">Menores</p><ol class="mbr-l">${ord.slice(-3).reverse().map(lin).join("")}</ol>
+      ${hi && lo && vs[lo] ? `<p class="mbr-ref">${esc(B.uf[hi].nome)} tem ${n(vs[hi] / vs[lo], 1)} vezes o valor de ${esc(B.uf[lo].nome)}.</p>` : ""}<p class="card-meta"><b>Fonte:</b> ${fonteTxt(METRICAS[k].fonte)} - população ${fonteTxt("ibge")}</p></aside>`;
   }
   // municípios por número de farmácias participantes (nenhuma, uma, duas ou mais), no Brasil ou num estado
   const FX_FARM = [["0", "Nenhuma farmácia"], ["1", "Uma farmácia"], ["2", "Duas ou mais"]];
@@ -2503,11 +2511,7 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
       const {hi, lo, vs} = ext(k);
       return `<div class="kpi"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${k === "mun" ? "Dos municípios do país" : esc(METRICAS[k].unid)}</div><div class="s">Maior: <a href="#/uf/${hi}">${hi}</a> (${fmtMet(k, vs[hi])}) - menor: <a href="#/uf/${lo}">${lo}</a> (${fmtMet(k, vs[lo])})</div>${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
-    const itens = ks.map((k) => {
-      const {hi, lo, vs} = ext(k);
-      return {f: METRICAS[k].fonte, q: `${METRICAS[k].nome}: diferença entre os estados`, a: `Maior em <b>${esc(B.uf[hi].nome)}</b>, menor em <b>${esc(B.uf[lo].nome)}</b>.`,
-        e: `${fmtMet(k, vs[hi])} contra ${fmtMet(k, vs[lo])} ${esc(semPct(k, unidCurta(k)))}${vs[lo] ? `, ${n(vs[hi] / vs[lo], 1)} vezes mais` : ""}. Taxa nacional: ${fmtMet(k, mediaBR[k]())}.`};
-    });
+    const itens = []; // as diferenças entre estados ficam no resumo ao lado do mapa, que muda com o recorte escolhido
     const sem = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
     if (sem.length) itens.push({f: "lista", q: "Cidades grandes sem farmácia participante", a: `<b>${sem.length}</b> das maiores cidades do país não têm farmácia participante.`, e: `A maior é ${esc(sem[0].municipio)} (${sem[0].uf}), com ${n(sem[0].pop)} habitantes.`});
     const reg = {}; UFS.forEach((u) => {
@@ -2520,7 +2524,8 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Lugar</div><div class="sec-kicker">PAÍS - 27 UNIDADES DA FEDERAÇÃO</div><h1 class="titulo-pagina">Brasil</h1>
       <p class="sub">${n(popBR)} habitantes (IBGE 2026) - ${n(munT)} municípios. Cada indicador mostra a taxa nacional e as UFs com o maior e o menor resultado; toque no estado para abrir a página dele.</p>
       <section class="kpis">${resumo}</section>
-      <section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind"><span>MAPA POR ESTADO</span></div><div class="seg-box">${blocoMapaBR()}</div>`, "span2")}</section>
+      <nav class="atalhos nao-imprime" aria-label="Ir para"><span>Ir para:</span><button type="button" data-ir="br-mapa">Mapa por estado</button><button type="button" data-ir="br-regiao">Regiões</button><button type="button" data-ir="br-ufs">Todos os estados</button><button type="button" data-ir="br-mun">Municípios</button></nav>
+      <section class="grid2" style="margin-top:16px">${cardWrap(`<div class="kind" id="br-mapa"><span>MAPA POR ESTADO</span></div><div class="seg-box">${blocoMapaBR()}</div>`, "span2")}</section>
       ${leitura(itens)}
       <section class="grid2">
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR - PESSOAS ATENDIDAS</span><span class="d">${fonteTxt("boletim")}</span></div><div class="big">${n(br.pessoas[3])}</div><p class="e">em 2025 - ${sinal(pct(br.pessoas[3], br.pessoas[0]))} desde 2022 - 2026 até ${PER_BOL.split("–").pop()}</p>${barras(br.anos.map((a, i) => [a, br.pessoas[i]]), {h: 90})}`)}
@@ -2535,6 +2540,8 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
         ${czT ? cardWrap(`<div class="kind"><span>CESAF - TRATAMENTOS EQUIVALENTES - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(cz.slice(0, 10).map(([p2, v]) => [titulo(p2), v.tratamentos, `${n(v.tratamentos / czT * 100, 1)}% do total - ${n(v.unidades)} unidades`, `#/cesaf/${encodeURIComponent(p2)}`]), (v) => n(v, 0))}`) : ""}
         ${sem.length ? cardWrap(`<div class="kind"><span>MAIORES CIDADES SEM FARMÁCIA PARTICIPANTE</span><span class="d">${fonteTxt("lista")}</span></div>${tabela(["Município", "UF", "População"], sem.map((m) => [`<a href="#/municipio/${m.ibge}">${esc(m.municipio)}</a>`, `<a href="#/uf/${m.uf}">${m.uf}</a>`, n(m.pop)]), [2])}`) : ""}
       </section>`;
+    const marca = (re, id) => { const k2 = [...main.querySelectorAll(".kind > span:first-child")].find((x) => re.test(x.textContent)); if (k2) (k2.closest(".card") || k2).id = id; };
+    marca(/^POR REGIÃO/i, "br-regiao"); marca(/^TODOS OS ESTADOS/i, "br-ufs"); marca(/^MUNICÍPIOS POR NÚMERO/i, "br-mun");
   }
   function pgUF(u) {
     if (u === "DF" && !(window.FARM && window.FARM.DF) && !pgUF.tentouDF) {

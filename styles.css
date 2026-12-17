@@ -1435,3 +1435,17 @@ td .acesso+small{display:block;color:#555}
 .med-apres{font-size:17px;font-weight:600;color:#333;margin:0 0 12px}
 .kpi-h .v .v-txt{display:block;font-size:20px;line-height:1.25}
 .tbl tr.linha-atual td{background:#eaf2ff}
+/* Brasil: mapa e resumo do recorte lado a lado */
+.mbr-par{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:20px;align-items:start}
+.mbr-res{border:1px solid #dfe5ee;border-radius:8px;padding:14px 16px;background:#f8fafd}
+.mbr-res p{margin:0}
+.mbr-k{font-size:14px;font-weight:700;color:#0c326f}
+.mbr-v{font-size:30px;font-weight:700;color:#1b1b1b;margin:4px 0 0!important;line-height:1.1}
+.mbr-v small{display:block;font-size:13px;font-weight:400;color:#555;margin-top:2px}
+.mbr-ref{font-size:13px;color:#555;margin-top:6px!important;line-height:1.4}
+.mbr-t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#555;margin-top:12px!important}
+.mbr-l{list-style:none;margin:4px 0 0;padding:0}
+.mbr-l li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #e6e6e6;font-size:14px}
+.mbr-l li a{font-weight:600;text-decoration:none}
+.mbr-res .card-meta{margin-top:12px!important}
+@media(max-width:900px){.mbr-par{grid-template-columns:1fr}}
