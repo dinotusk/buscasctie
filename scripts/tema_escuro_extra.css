@@ -58,7 +58,7 @@
 :root[data-theme="dark"] .site-footer #rodape-base{color:#cccccc}
 :root[data-theme="dark"] .sub-abas.sub2{background:#1c1d1f}
 /* dica dos botões: superfície clara e texto escuro no tema escuro */
-:root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
+:root[data-theme="dark"] button[data-dica]:hover::after,:root[data-theme="dark"] button[data-dica]:focus-visible::after,:root[data-theme="dark"] a[data-dica]:hover::after,:root[data-theme="dark"] a[data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
 :root[data-theme="dark"] .rel-ico.no-rel{color:#70e17b}
 :root[data-theme="dark"] .b1:hover,:root[data-theme="dark"] .primary-button:hover,:root[data-theme="dark"] .search-submit:hover,:root[data-theme="dark"] .search-button:hover{background:#adcdff!important;color:#000000!important}
 :root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}

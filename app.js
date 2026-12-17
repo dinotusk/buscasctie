@@ -1832,7 +1832,7 @@
       } catch (e) {
         r = null;
       }
-      if (!r || !r.serie) return;
+      if (!r || !r.serie || SERIE_REAL[i.id]) return;
       const pts = r.serie.filter((x) => !nulo(x[1]) && typeof x[1] === "number" && /^\d{4}\*?$/.test(String(x[0])));
       const comp = pts.filter((x) => !String(x[0]).includes("*"));
       if (comp.length < 3 || +comp[comp.length - 1][0] < 2024 || comp.every((x) => x[1] === comp[0][1])) return;
@@ -1902,7 +1902,7 @@ ${comoLer}${sumario}
   })()}</section>
       <h2 class="leitura-tit" id="p-tend" style="margin-top:26px">Tendência anual de todos os indicadores com série</h2>
       <p class="sub" style="margin-top:-6px">${TEND.length} indicadores têm pelo menos 3 anos completos de histórico no Painel. Para cada um, uma linha reta sobre os anos completos projeta 2026 (quando o ano ainda está aberto) e 2027, com a faixa de 80%. Com tão poucos anos, use como ordem de grandeza.</p>
-      <section class="grid2">${cardWrap(`<div class="kind"><span>RESUMO DAS ${TEND.length} PROJEÇÕES</span><span class="badge b-p">estimativa</span></div>${resumoT}<p class="e">Confiança média: 4 anos ou mais e faixa estreita. Nos demais casos, baixa. Indicadores sem série anual (só tabela ou só o ano atual) não entram.</p>`, "span2")}</section>
+      <section class="grid2">${cardWrap(`<div class="kind"><span>RESUMO DAS ${TEND.length} PROJEÇÕES</span><span class="badge b-p">estimativa</span></div>${resumoT}<p class="e">Confiança média: 4 anos ou mais e faixa estreita. Nos demais casos, baixa. Indicadores sem série anual (só tabela ou só o ano atual) não entram. O SCTIE-118 (PDP) fica fora até o DECIS validar a lista de produtos em fase III.</p>`, "span2")}</section>
       ${deps.map((dp) => `<div class="sec-kicker" style="margin:22px 0 10px">${esc(dp)} - ${TEND.filter((x) => x.i.dep === dp).length} INDICADORES</div><section class="grid2">${TEND.filter((x) => x.i.dep === dp).map(cardT).join("")}</section>`).join("")}
       <h2 class="leitura-tit" id="p-decit" style="margin-top:26px">Metas do DECIT</h2>
       <section class="grid2">${proj.map(decitCard).join("")}</section>

@@ -239,19 +239,19 @@ ${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)
 <div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela de usuários (role para os lados se precisar)"><table class="adm-t" id="u-tabela"><caption class="sr-only">Usuários do Painel</caption>
 <thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Área</th><th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Último acesso</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
 ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.area}`.toLowerCase())}">
-<td>${esc(u.nome)}${u.usuario === eu.usuario ? " <small>(você)</small>" : ""}</td><td>${esc(u.usuario)}</td><td>${esc(u.area || "—")}</td>
+<td>${esc(u.nome)}${u.usuario === eu.usuario ? " <small>(você)</small>" : ""}</td><td>${esc(u.usuario)}</td><td><label class="sr-only" for="a-${esc(u.usuario)}">Área de ${esc(u.nome)}</label><input id="a-${esc(u.usuario)}" class="adm-area" data-area="${esc(u.usuario)}" value="${esc(u.area || "")}" maxlength="60" placeholder="Informar área" list="areas-lista" autocomplete="off"></td>
 <td><label class="sr-only" for="p-${esc(u.usuario)}">Perfil de ${esc(u.nome)}</label><select id="p-${esc(u.usuario)}" data-perfil="${esc(u.usuario)}">${opcoes(u.perfil)}</select></td>
 <td>${u.ativo ? "<span class=\"adm-ok\">Ativo</span>" : "<span class=\"adm-bloq\">Bloqueado</span>"}${u.trocarSenha ? "<br><small>senha temporária</small>" : ""}</td>
 <td>${dataHora(u.ultimoAcesso)}</td>
 <td class="adm-linha-acoes"><button type="button" class="adm-bt adm-ter" data-ativo="${esc(u.usuario)}" data-valor="${u.ativo ? "0" : "1"}">${u.ativo ? "Bloquear" : "Desbloquear"}</button><button type="button" class="adm-bt adm-ter" data-redefinir="${esc(u.usuario)}">Redefinir senha</button></td></tr>`).join("")}
-</tbody></table></div></div>
+</tbody></table><datalist id="areas-lista">${[...new Set(["COMAV/SCTIE", "Gabinete/SCTIE", "DAF", "DECIT", "DECIS", "DGITS", ...dados.usuarios.map((u) => u.area).filter(Boolean)])].map((a) => `<option value="${esc(a)}">`).join("")}</datalist></div></div>
 <div class="adm-grid2">
 <section class="adm-caixa" id="novo-usuario" aria-labelledby="t-novo"><h2 class="adm-h2" id="t-novo">Adicionar usuário</h2>
 <form id="f-novo" class="adm-form">
 <label for="n-usuario">Usuário</label><input id="n-usuario" required pattern="[a-z0-9][a-z0-9._\\-]{2,39}" placeholder="ex.: maria.silva" autocapitalize="none" spellcheck="false" aria-describedby="n-regra">
 <p class="adm-dica" id="n-regra">Letras minúsculas, números, ponto ou hífen. Use o mesmo usuário da rede do Ministério, para facilitar a mudança para o DATASUS.</p>
 <label for="n-nome">Nome</label><input id="n-nome" required maxlength="80">
-<label for="n-area">Área</label><input id="n-area" maxlength="60" placeholder="ex.: DAF, DECIT, Gabinete">
+<label for="n-area">Área</label><input id="n-area" maxlength="60" placeholder="ex.: DAF, DECIT, Gabinete" list="areas-lista" autocomplete="off">
 <label for="n-perfil">Perfil</label><select id="n-perfil">${opcoes("consulta")}</select>
 <div class="adm-acoes"><button class="adm-bt adm-pri" type="submit">Salvar</button></div></form></section>
 <section class="adm-caixa" aria-labelledby="t-perfis"><h2 class="adm-h2" id="t-perfis">O que cada perfil pode fazer</h2>
@@ -287,6 +287,12 @@ ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.a
     });
     // onchange/onclick (e não addEventListener): a lista é redesenhada a cada ação e não pode acumular ouvintes
     corpo.onchange = (ev) => {
+      const ua = ev.target.dataset.area;
+      if (ua) {
+        const v = ev.target.value.trim();
+        executa({acao: "alterar", area: v, usuario: ua}, v ? `Área de ${esc(ua)} alterada para ${esc(v)}.` : `Área de ${esc(ua)} apagada.`);
+        return;
+      }
       const usuario = ev.target.dataset.perfil;
       if (usuario) {
         executa({acao: "alterar", perfil: ev.target.value, usuario}, `Perfil de ${esc(usuario)} alterado para ${esc(PERFIL_NOME[ev.target.value])}.`);

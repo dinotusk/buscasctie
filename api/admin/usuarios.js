@@ -62,7 +62,7 @@ function alterar(lista, alvo, c) {
   if ("area" in c) {
     alvo.area = texto(c.area, 60);
   }
-  return {alvo, detalhe: `perfil ${alvo.perfil}, ${alvo.ativo ? "ativo" : "bloqueado"}`, temporaria: ""};
+  return {alvo, detalhe: `perfil ${alvo.perfil}, ${alvo.ativo ? "ativo" : "bloqueado"}${"area" in c ? `, área ${alvo.area || "vazia"}` : ""}`, temporaria: ""};
 }
 
 async function executa(lista, c, eu) {

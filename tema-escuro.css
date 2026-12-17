@@ -373,8 +373,8 @@
 :root[data-theme="dark"] .adm-ter{background:transparent;border-color:transparent;color:var(--gov-azul)}
 :root[data-theme="dark"] .adm-ter:hover{background:rgba(19,81,180,.08)}
 :root[data-theme="dark"] .adm-caixa{background:#2d2e2f;border:1px solid #4a4a4a;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
-:root[data-theme="dark"] .adm-campo input,:root[data-theme="dark"] .adm-campo select,:root[data-theme="dark"] .adm-form input,:root[data-theme="dark"] .adm-form select,:root[data-theme="dark"] .adm-t select{border:1px solid #757575;border-radius:4px;background:#2d2e2f;color:#fcfcfc}
-:root[data-theme="dark"] .adm-campo input:focus,:root[data-theme="dark"] .adm-form input:focus,:root[data-theme="dark"] .adm-campo select:focus,:root[data-theme="dark"] .adm-form select:focus,:root[data-theme="dark"] .adm-t select:focus{border-color:var(--gov-azul);box-shadow:0 0 0 1px var(--gov-azul);outline:none}
+:root[data-theme="dark"] .adm-campo input,:root[data-theme="dark"] .adm-campo select,:root[data-theme="dark"] .adm-form input,:root[data-theme="dark"] .adm-form select,:root[data-theme="dark"] .adm-t select,:root[data-theme="dark"] .adm-t .adm-area{border:1px solid #757575;border-radius:4px;background:#2d2e2f;color:#fcfcfc}
+:root[data-theme="dark"] .adm-campo input:focus,:root[data-theme="dark"] .adm-form input:focus,:root[data-theme="dark"] .adm-campo select:focus,:root[data-theme="dark"] .adm-form select:focus,:root[data-theme="dark"] .adm-t select:focus,:root[data-theme="dark"] .adm-t .adm-area:focus{border-color:var(--gov-azul);box-shadow:0 0 0 1px var(--gov-azul);outline:none}
 :root[data-theme="dark"] .adm-dica{color:#cccccc}
 :root[data-theme="dark"] .adm-t{border-collapse:collapse}
 :root[data-theme="dark"] .adm-t th{background:#1c1d1f;border-bottom:1px solid #4a4a4a}
@@ -542,7 +542,7 @@
 :root[data-theme="dark"] .tema-lista button::before{border:2px solid #757575;border-radius:50%}
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]{color:#81aefc}
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]::before{border:5px solid #81aefc}
-:root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+:root[data-theme="dark"] button[data-dica]:hover::after,:root[data-theme="dark"] button[data-dica]:focus-visible::after,:root[data-theme="dark"] a[data-dica]:hover::after,:root[data-theme="dark"] a[data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 :root[data-theme="dark"] .cond-grupo{color:#fcfcfc}
 :root[data-theme="dark"] .kpi-h:hover,:root[data-theme="dark"] .kpi-h:focus-within{border-color:#adcdff}
 :root[data-theme="dark"] .kh-top{color:#81aefc}
@@ -615,6 +615,7 @@
 :root[data-theme="dark"] .gb-col i b{background:#2d2e2f;border-radius:2px}
 :root[data-theme="dark"] .aviso-sobre{border-left:0}
 :root[data-theme="dark"] .doc .rel-num,:root[data-theme="dark"] .doc .leit-doc{border-left:0}
+:root[data-theme="dark"] .adm-t .adm-area::placeholder{color:#cccccc}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -675,7 +676,7 @@
 :root[data-theme="dark"] .site-footer #rodape-base{color:#cccccc}
 :root[data-theme="dark"] .sub-abas.sub2{background:#1c1d1f}
 /* dica dos botões: superfície clara e texto escuro no tema escuro */
-:root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
+:root[data-theme="dark"] button[data-dica]:hover::after,:root[data-theme="dark"] button[data-dica]:focus-visible::after,:root[data-theme="dark"] a[data-dica]:hover::after,:root[data-theme="dark"] a[data-dica]:focus-visible::after{background:#fcfcfc;color:#1b1b1b}
 :root[data-theme="dark"] .rel-ico.no-rel{color:#70e17b}
 :root[data-theme="dark"] .b1:hover,:root[data-theme="dark"] .primary-button:hover,:root[data-theme="dark"] .search-submit:hover,:root[data-theme="dark"] .search-button:hover{background:#adcdff!important;color:#000000!important}
 :root[data-theme="dark"] .abas a:hover{background:rgba(212,229,255,.08)}
