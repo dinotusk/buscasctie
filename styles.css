@@ -1041,7 +1041,7 @@ a.kd-v{display:flex;align-items:baseline;gap:8px;margin-top:10px;color:#071d41}
 a.ach-t{font-size:17px;font-weight:500;color:#071d41;line-height:1.4;margin-top:12px}
 a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .ach-barras{display:flex;flex-direction:column;gap:8px;margin-top:16px}
-.ab{display:grid;grid-template-columns:82px minmax(0,1fr) 56px;align-items:center;gap:10px;font-size:13px;color:#555}
+.ab{display:grid;grid-template-columns:82px minmax(0,1fr) 56px;align-items:center;gap:10px;font-size:14px;color:#333}
 .ab-r{min-width:64px}
 .ab-trilho{position:relative;height:8px;border-radius:4px;background:#e8ecf2}
 .ab-trilho i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#1351b4}
@@ -1128,7 +1128,7 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .ach-var .ab-r{min-width:0;overflow-wrap:anywhere;line-height:1.25}
 .ach-var .ab-r a{color:inherit}
 .kpi-barras .ach-barras{margin:12px 0 4px;gap:6px}
-.kpi-barras .ab{font-size:12.5px}
+.kpi-barras .ab{font-size:13.5px}
 /* rótulos de valor das colunas: sem itálico e sem a linha de grade passando por cima */
 .gb-col i{font-style:normal}
 .gb-col i b{background:#fff;padding:0 3px;border-radius:2px;z-index:1}

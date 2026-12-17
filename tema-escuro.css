@@ -576,7 +576,7 @@
 :root[data-theme="dark"] .kpi-d.on{border-color:#81aefc;box-shadow:inset 0 0 0 1px #81aefc}
 :root[data-theme="dark"] a.ach-t{color:#fcfcfc}
 :root[data-theme="dark"] a.ach-t em{color:#81aefc}
-:root[data-theme="dark"] .ab{color:#cccccc}
+:root[data-theme="dark"] .ab{color:#fcfcfc}
 :root[data-theme="dark"] .ab-trilho{border-radius:4px;background:#2d2e2f}
 :root[data-theme="dark"] .ab-trilho i{border-radius:4px;background:#81aefc;color:#000000}
 :root[data-theme="dark"] .ab-claro .ab-trilho i{background:#7fa6e0}

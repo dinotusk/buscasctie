@@ -418,7 +418,7 @@
   function barrasAch(b, meta, max) {
     if (!b || b.length < 2 && !meta && !max) return "";
     const mx = meta ? Math.max(110, ...b.map((x) => x.v)) : max || Math.max(...b.map((x) => x.v), 0) || 1;
-    const lr = Math.min(170, Math.max(56, Math.max(...b.map((x) => String(x.r).length)) * 7.2 + 6));
+    const lr = Math.min(170, Math.max(56, Math.max(...b.map((x) => String(x.r).length)) * 7.8 + 6));
     const lv = Math.max(44, Math.max(...b.map((x) => String(x.t).replace(/<[^>]*>/g, "").length)) * 7.6 + 4);
     return `<div class="ach-barras ach-var" style="--abr:${Math.round(lr)}px;--abv:${Math.round(lv)}px">${b.map((x) => `<div class="ab${x.cls ? ` ab-${x.cls}` : ""}"><span class="ab-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><span class="ab-trilho" aria-hidden="true"><i style="width:${Math.max(0, x.v) / mx * 100}%"></i>${meta ? `<b class="ab-100" style="left:${100 / mx * 100}%"></b>` : ""}</span><b class="ab-v">${x.t}</b></div>`).join("")}</div>`;
   }
