@@ -270,7 +270,7 @@ ${dados.ajustes.map((a) => `<tr><td>${dataHora(a.quando)}</td><td>${esc(a.autor)
     const opcoes = (sel) => dados.perfis.map((p) => `<option value="${p}"${p === sel ? " selected" : ""}>${PERFIL_NOME[p]}</option>`).join("");
     corpo.innerHTML = `<div id="adm-aviso">${mensagem}</div>
 <div class="adm-ferr"><div class="adm-campo adm-campo-larga"><label for="u-busca">Buscar usuário</label><input id="u-busca" type="search" placeholder="Nome, usuário ou área"></div>
-<span class="adm-esp"></span><a class="adm-bt adm-pri" href="#novo-usuario">+ Adicionar usuário</a></div>
+<span class="adm-esp"></span><button type="button" class="adm-bt adm-pri" id="u-novo-ir" aria-controls="novo-usuario">+ Adicionar usuário</button></div>
 <div class="adm-caixa adm-sem-borda"><div class="tabela-wrap" tabindex="0" role="region" aria-label="Tabela de usuários (role para os lados se precisar)"><table class="adm-t" id="u-tabela"><caption class="sr-only">Usuários do Painel</caption>
 <thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Área</th><th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Último acesso</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
 ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.area}`.toLowerCase())}">
@@ -309,6 +309,11 @@ ${dados.usuarios.map((u) => `<tr data-busca="${esc(`${u.nome} ${u.usuario} ${u.a
     };
 
     const uBusca = document.getElementById("u-busca"); if (!uBusca) return;
+    // Desce até o formulário sem mudar o endereço (o # é usado pelas páginas do painel)
+    document.getElementById("u-novo-ir").addEventListener("click", () => {
+      document.getElementById("novo-usuario").scrollIntoView({behavior: "smooth", block: "start"});
+      document.getElementById("n-usuario").focus({preventScroll: true});
+    });
     uBusca.addEventListener("input", (ev) => {
       const t = ev.target.value.trim().toLowerCase();
       corpo.querySelectorAll("#u-tabela tbody tr").forEach((tr) => {
