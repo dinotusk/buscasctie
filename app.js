@@ -745,7 +745,7 @@
     // nome do lugar na primeira coluna com o marcador de mapa
     [...corpo.rows].forEach((tr) => { const a = tr.cells[0] && tr.cells[0].querySelector(':scope > a[href^="#/uf/"], :scope > a[href^="#/municipio/"]'); if (a && !a.querySelector("svg")) { a.classList.add("tb-lugar"); a.insertAdjacentHTML("afterbegin", TB_ICO.pino); } });
     const card = wrap.closest(".card, .seg-box") || wrap.parentElement;
-    const busca = corpo.rows.length > PG_MIN && !card.querySelector('input[type="search"]:not(.tb-q), input[type="text"]:not(.tb-q)');
+    const busca = corpo.rows.length > PG_MIN && !(wrap.closest(".li-box") || card).querySelector('input[type="search"]:not(.tb-q), input[type="text"]:not(.tb-q)');
     const cols = colunasBarras(t); if (cols.length) t.dataset.colsB = cols.join(",");
     if (!busca && !cols.length) return;
     const ent = entidadeTab(t); const rot = ent.s ? `Buscar ${ent.s}` : "Buscar na tabela";
@@ -1276,25 +1276,43 @@
   // tema dos indicadores da aba Outros do DAF, pelo assunto do nome
   const temaOutros = (i) => { const t = norm(i.nome); return /pendencia|distribu|entrega/.test(t) ? "Distribuição e entrega" : /qualifar|bnafar|entes federativos|oficinas/.test(t) ? "Gestão e qualificação" : /cuidado farmaceutico|pesquisas/.test(t) ? "Cuidado farmacêutico e pesquisa" : /adquiridos|aquisi/.test(t) ? "Aquisição" : /absorvente|menstrual/.test(t) ? "Saúde menstrual" : "Outros temas"; };
   function listaIndicadores(inds, temas) {
-    const com = inds.filter((i) => i.situacao === "com_dados"), resto = inds.filter((i) => i.situacao !== "com_dados").sort((a, b) => (temas ? temaOutros(a).localeCompare(temaOutros(b)) : 0));
-    const filtro = inds.length > 3 ? `<div class="filtro-mun li-filtros"><input type="search" class="li-busca" placeholder="Buscar por código ou nome" aria-label="Buscar indicador por código ou nome"><label>Situação<select class="li-sit"><option value="">Todas (${inds.length})</option><option value="com_dados">Com dados (${com.length})</option><option value="parcial">Parciais (${inds.filter((i) => i.situacao === "parcial").length})</option><option value="sem_dados">Sem dados (${inds.filter((i) => i.situacao === "sem_dados").length})</option></select></label><span class="e li-conta" aria-live="polite"></span></div>` : "";
-    const cartoes = com.map((i) => {
-      const x = serieInd(i); if (!x) return "";
-      return `<a class="ind-card" href="#/indicador/${i.id}"><div class="dep-k">${i.id}</div><h3>${esc(i.nome)}</h3>${!nulo(x.valor) ? `<div class="v">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div><div class="s">${esc(x.ref || "")}</div>` : `<p class="s" style="font-size:13px;line-height:1.5">${esc(x.nota || "Detalhamento em tabela.")}</p><span class="dep-mais lk" style="margin-top:auto">Ver detalhamento</span>`}${x.serie ? miniBarras(x.serie) : ""}</a>`;
-    }).join("");
-    return `<div class="li-box">${filtro}${com.length ? `<div class="sec-kicker li-com" style="margin-top:4px">INDICADORES COM DADOS (${com.length})</div><section class="ind-grid">${cartoes}</section>` : ""}
-      ${resto.length ? cardWrap(`<div class="kind"><span>PARCIAIS E SEM DADOS (${resto.length})</span></div>${tabela(["ID", "Indicador", ...(temas ? ["Tema"] : []), "Situação", "Observação"], resto.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, `<a href="#/indicador/${i.id}">${esc(i.nome)}</a>`, ...(temas ? [esc(temaOutros(i))] : []), statusInd(i), `<small>${esc(i.obs)}</small>`]))}${temas ? '<p class="e">Tema atribuído pelo assunto do nome de cada indicador, para facilitar a leitura.</p>' : ""}`) : ""}</div>`;
+    const por = (s2) => inds.filter((i) => i.situacao === s2);
+    const com = por("com_dados"), par = por("parcial"), sem = por("sem_dados").sort((a, b) => (temas ? temaOutros(a).localeCompare(temaOutros(b)) : 0)); const tot = inds.length;
+    // situação: três grupos que não se repetem; conjunto curto ganha uma linha só
+    const grupos = [["com_dados", "Com dados completos", com.length, "d-ok"], ["parcial", "Com dados parciais", par.length, "d-p"], ["sem_dados", "Aguardando dados", sem.length, "d-no"]];
+    const resumo = tot <= 4 ? `<p class="li-resumo">${grupos.filter((g) => g[2]).map((g) => `<span>${icoSit(g[0])}<b>${n(g[2])}</b> de ${n(tot)} ${g[1].toLowerCase()}</span>`).join("")}</p>`
+      : `<section class="kpis kpis-4 kpis-disp li-disp" aria-label="Situação dos indicadores desta frente"><div class="kpi kpi-h kpi-d d-tot"><div class="kh-top">${ico("clipboard-list")}<span class="kh-prog">Indicadores</span></div><button type="button" class="kh-t kd-v li-sit-bt" data-sit=""><span class="v">${n(tot)}</span> <span class="kd-s">no catálogo</span></button><div class="kd-barra" aria-hidden="true"><i style="width:100%"></i></div></div>${grupos.map(([k, t, v, cls]) => `<div class="kpi kpi-h kpi-d ${cls}"><div class="kh-top">${icoSit(k)}<span class="kh-prog">${t}</span></div><button type="button" class="kh-t kd-v li-sit-bt" data-sit="${k}"><span class="v">${n(v)}</span> <span class="kd-s">de ${n(tot)}</span><span class="sr-only">. Mostrar só estes</span></button><div class="kd-barra" aria-hidden="true"><i style="width:${tot ? v / tot * 100 : 0}%"></i></div></div>`).join("")}</section>`;
+    const filtro = tot > 3 ? `<div class="filtro-mun li-filtros"><input type="search" class="li-busca" placeholder="Buscar por código ou nome" aria-label="Buscar indicador por código ou nome"><label>Situação<select class="li-sit"><option value="">Todas (${tot})</option>${grupos.map(([k, t, v]) => `<option value="${k}">${t} (${v})</option>`).join("")}</select></label><span class="e li-conta" aria-live="polite"></span></div>` : "";
+    const cartao = (i, refComum) => {
+      const x = serieInd(i); const temValor = x && !nulo(x.valor);
+      const un = x && x.unid !== "%" && i.meta && i.meta.unidade && !/^(n[uú]mero|percentual|quantidade)\b/i.test(i.meta.unidade) ? i.meta.unidade : "";
+      const corpo = temValor ? `<div class="v">${n(x.valor, x.unid === "%" ? 2 : 0)}${x.unid || ""}</div>${un ? `<div class="s li-un">${esc(un)}</div>` : ""}${refComum ? "" : `<div class="s">${esc(x.ref || "")}</div>`}` : `<p class="s li-nota">${esc((x && x.nota) || "Resultado em tabela ou mapa na ficha.")}</p>`;
+      const falta = i.situacao === "parcial" && i.obs ? `<p class="li-falta"><b>Pendência:</b> ${esc(i.obs)}</p>` : "";
+      return `<a class="ind-card${x && x.serie ? " com-serie" : ""}" href="#/indicador/${i.id}" data-id="${i.id}"><div class="dep-k">${i.id}</div><h3>${esc(i.nome)}</h3>${i.situacao === "parcial" ? `<div class="li-st">${statusInd(i)}</div>` : ""}${corpo}${falta}${x && x.serie ? miniBarras(x.serie) : ""}<span class="dep-mais lk">Ver ficha</span></a>`;
+    };
+    const grade = (lista) => {
+      const refs = [...new Set(lista.map((i) => { const x = serieInd(i); return x && !nulo(x.valor) ? x.ref || "" : "?"; }))]; const refComum = lista.length > 1 && refs.length === 1 && refs[0] && refs[0] !== "?" ? refs[0] : "";
+      return {refComum, html: `<section class="ind-grid${lista.length <= 2 ? " n2" : ""}">${lista.map((i) => cartao(i, refComum)).join("")}</section>`};
+    };
+    const cab = (k, t, v, extra = "") => `<h2 class="li-grupo" data-grupo="${k}">${icoSit(k)}${t} <span class="li-n">(${n(v)})</span>${extra}</h2>`;
+    const gc = com.length ? grade(com) : null, gp = par.length ? grade(par) : null;
+    const obsComum = sem.length && sem.every((i) => i.obs === sem[0].obs) ? sem[0].obs : "";
+    return `<div class="li-box">${resumo}${filtro}
+      ${gc ? `<div class="li-sec" data-grupo="com_dados">${cab("com_dados", "Com dados completos", com.length, gc.refComum ? `<span class="li-ref">${ico("calendar-alt", "p")}Referência: ${esc(gc.refComum)}</span>` : "")}${gc.html}</div>` : ""}
+      ${gp ? `<div class="li-sec" data-grupo="parcial">${cab("parcial", "Com dados parciais", par.length, gp.refComum ? `<span class="li-ref">${ico("calendar-alt", "p")}Referência: ${esc(gp.refComum)}</span>` : "")}<p class="e li-exp">Há dados no painel, mas falta parte do que a definição oficial pede. A pendência de cada ficha aparece no cartão.</p>${gp.html}</div>` : ""}
+      ${sem.length ? `<div class="li-sec" data-grupo="sem_dados">${cardWrap(`<div class="kind"><span>Aguardando dados (${sem.length})</span></div><p class="e li-exp">${obsComum ? `${esc(obsComum)} ` : ""}Aguardando dados não significa resultado zero nem avalia o desempenho da área.</p>${tabela(["Código", "Indicador", ...(temas ? ["Tema"] : []), ...(obsComum ? [] : ["Observação"]), '<span class="sem-ordem">Detalhes</span>'], sem.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, esc(i.nome), ...(temas ? [esc(temaOutros(i))] : []), ...(obsComum ? [] : [`<small>${esc(i.obs)}</small>`]), `<a class="lk" href="#/indicador/${i.id}">Ver ficha</a>`]))}${temas ? '<p class="e">Tema atribuído pelo assunto do nome de cada indicador, para facilitar a leitura.</p>' : ""}`)}</div>` : ""}</div>`;
   }
   const INDP = Object.fromEntries(B.indicadores.map((i) => [i.id, i]));
   function filtraLI(bx) {
     const q = norm((bx.querySelector(".li-busca") || {}).value || ""), st = (bx.querySelector(".li-sit") || {}).value || ""; let k = 0;
     const ok = (id) => { const i = INDP[id]; return i && (!st || i.situacao === st) && (!q || norm(`${i.id} ${i.nome}`).includes(q)); };
-    bx.querySelectorAll(".ind-card").forEach((c) => { const v = ok((c.querySelector(".dep-k") || {}).textContent); c.hidden = !v; k += v; });
-    bx.querySelectorAll(".tbl tbody tr").forEach((tr) => { const v = ok(tr.cells[0].textContent.trim()); tr.hidden = !v; k += v; });
-    const sc = bx.querySelector(".li-com"); if (sc) sc.hidden = ![...bx.querySelectorAll(".ind-card")].some((c) => !c.hidden);
-    const cd = bx.querySelector(".tbl") && bx.querySelector(".tbl").closest(".card"); if (cd) cd.hidden = ![...bx.querySelectorAll(".tbl tbody tr")].some((t) => !t.hidden);
-    const c = bx.querySelector(".li-conta"); if (c) c.textContent = q || st ? (k ? `${k} ${k === 1 ? "indicador" : "indicadores"}` : "Nenhum indicador com esse filtro") : "";
+    bx.querySelectorAll(".ind-card").forEach((c) => { const v = ok(c.dataset.id); c.hidden = !v; k += v; });
+    bx.querySelectorAll(".li-sec .tbl tbody tr").forEach((tr) => { const v = ok(tr.cells[0].textContent.trim()); tr.hidden = !v; k += v; });
+    bx.querySelectorAll(".li-sec").forEach((sc) => { sc.hidden = ![...sc.querySelectorAll(".ind-card, .tbl tbody tr")].some((x) => !x.hidden); });
+    bx.querySelectorAll(".li-sit-bt").forEach((b) => b.closest(".kpi-d").classList.toggle("on", b.dataset.sit === st && (st !== "" || false)));
+    const c = bx.querySelector(".li-conta"); if (c) c.textContent = q || st ? (k ? `${k} de ${bx.querySelectorAll(".ind-card, .li-sec .tbl tbody tr").length} ${k === 1 ? "indicador" : "indicadores"}` : "Nenhum indicador com esse filtro") : "";
   }
+  document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest(".li-sit-bt"); if (!b) return; const bx = b.closest(".li-box"); const sel = bx.querySelector(".li-sit"); if (sel) { sel.value = b.dataset.sit; filtraLI(bx); } });
   document.addEventListener("input", (ev) => { if (ev.target.classList && ev.target.classList.contains("li-busca")) filtraLI(ev.target.closest(".li-box")); });
   document.addEventListener("change", (ev) => { if (ev.target.classList && ev.target.classList.contains("li-sit")) filtraLI(ev.target.closest(".li-box")); });
   function regiaoPfpb() {
@@ -1584,8 +1602,7 @@
     if (frente === "aquisicoes" && B.aquisicoes) corpo = pgAquisicoes(sub) || corpo;
     if (sub === "indicadores") {
       const com = indsF.filter((i) => i.situacao === "com_dados"), par = indsF.filter((i) => i.situacao === "parcial"), sem = indsF.filter((i) => i.situacao === "sem_dados");
-      corpo = leitura([{f: null, q: "Indicadores com dados", a: `<b>${com.length + par.length} de ${indsF.length}</b>${indsF.length ? ` (${n((com.length + par.length) / indsF.length * 100, 0)}%)` : ""}.`, e: `${sem.length} sem dados disponíveis.`},
-        ...(sem.length ? [{q: "Dados pendentes", a: `<b>${sem.length}</b> indicador${sem.length > 1 ? "es" : ""} sem dados disponíveis.`, e: sem.slice(0, 3).map((i) => `${i.id}: ${esc(i.nome)}`).join("; ") + (sem.length > 3 ? "; …" : ".")}] : [])]) + listaIndicadores(indsF, frente === "outros");
+      corpo = listaIndicadores(indsF, frente === "outros");
     }
     main.innerHTML = `<div class="trilha"><a href="#/">Visão estratégica</a> › DAF</div><div class="sec-kicker">DAF</div><h1 class="titulo-pagina">${esc(DEPS.DAF)}</h1>
       ${subAbas(FRENTES_DAF, frente, "#/dep/DAF")}${subAbas(SUBS[frente], sub, base).replace('class="sub-abas"', 'class="sub-abas sub2"')}<div class="daf-corpo">${corpo}</div>`;

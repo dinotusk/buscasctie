@@ -161,3 +161,6 @@
 :root[data-theme="dark"] .lab-tit{color:#fcfcfc}
 :root[data-theme="dark"] .lab-tit .ico{background:#1c2b45;color:#82b5ff}
 :root[data-theme="dark"] .lab-per{color:#c8c8c8}
+:root[data-theme="dark"] .li-resumo,:root[data-theme="dark"] .li-ref,:root[data-theme="dark"] .li-falta{color:#e6e6e6}
+:root[data-theme="dark"] .li-grupo{color:#fcfcfc}
+:root[data-theme="dark"] .li-n{color:#c8c8c8}
