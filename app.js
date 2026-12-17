@@ -534,7 +534,6 @@
       baixarCSV(nome, [[...t.tHead.rows[0].cells].map((c) => c.textContent.replace(/\s+/g, " ").trim()), ...[...t.tBodies[0].rows].map((tr) => [...tr.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())), [], ...notas.map((x) => ["Nota", x]), ...(fonteTxt0 ? [["Fonte", fonteTxt0]] : []), ["Versão do painel", B.gerado_em]]);
     };
   }
-  const TB_ICO = {tabela: '<svg class="tb-ico" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false"><path d="M464 32H48C21.49 32 0 53.49 0 80v352c0 26.51 21.49 48 48 48h416c26.51 0 48-21.49 48-48V80c0-26.51-21.49-48-48-48zM224 416H64v-96h160v96zm0-160H64v-96h160v96zm224 160H288v-96h160v96zm0-160H288v-96h160v96z"/></svg>', barras: '<svg class="tb-ico" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false"><path d="M332.8 320h38.4c6.4 0 12.8-6.4 12.8-12.8V172.8c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v134.4c0 6.4 6.4 12.8 12.8 12.8zm96 0h38.4c6.4 0 12.8-6.4 12.8-12.8V76.8c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v230.4c0 6.4 6.4 12.8 12.8 12.8zm-288 0h38.4c6.4 0 12.8-6.4 12.8-12.8v-70.4c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v70.4c0 6.4 6.4 12.8 12.8 12.8zm96 0h38.4c6.4 0 12.8-6.4 12.8-12.8V108.8c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v198.4c0 6.4 6.4 12.8 12.8 12.8zM496 384H64V80c0-8.84-7.16-16-16-16H16C7.16 64 0 71.16 0 80v336c0 17.67 14.33 32 32 32h464c8.84 0 16-7.16 16-16v-32c0-8.84-7.16-16-16-16z"/></svg>'};
   const txtCel = (c) => (c ? c.textContent.replace(/\s+/g, " ").trim() : "");
   // colunas que aceitam barra: números não negativos, sem sinal, mesma unidade e mesmo número de casas decimais
   function colunasBarras(t) {
@@ -556,11 +555,9 @@
     });
     return res.length <= 4 ? res : [];
   }
-  const modoTab = () => { try { return localStorage.getItem("tab-modo") === "barras" ? "barras" : "tabela"; } catch (e) { return "tabela"; } };
   function aplicaModo(t, modo) {
     const cols = (t.dataset.colsB || "").split(",").filter(Boolean).map(Number); const wrap = t.closest(".tabela-wrap"); if (!cols.length || !wrap) return;
-    wrap.dataset.modo = modo; const pilha = t.tHead.rows[0].cells.length >= 4; wrap.dataset.barra = pilha ? "pilha" : "lado"; const fe = wrap.previousElementSibling;
-    if (fe && fe.classList.contains("tb-ferr")) fe.querySelectorAll(".tb-modo button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modo)));
+    wrap.dataset.modo = modo; const pilha = t.tHead.rows[0].cells.length >= 4; wrap.dataset.barra = pilha ? "pilha" : "lado"; 
     if (modo !== "barras") return;
     cols.forEach((i, k) => {
       const th = t.tHead.rows[0].cells[i]; if (th) th.classList.add(`tb-c${k}`);
@@ -574,25 +571,17 @@
       });
     });
   }
-  // alternância Tabela / Com barras nas tabelas com colunas comparáveis
+  // barras dentro das células nas tabelas com colunas comparáveis
   function kitBarras(t) {
     if (t.dataset.kit || t.closest(".doc, .sr-only, .adm-caixa, details, .tab-cat, .sem-kit")) return;
     const corpo = t.tBodies[0]; const wrap = t.closest(".tabela-wrap"); if (!corpo || !wrap) return;
     t.dataset.kit = "1";
     const cols = colunasBarras(t); if (!cols.length) return;
     t.dataset.colsB = cols.join(",");
-    wrap.insertAdjacentHTML("beforebegin", `<div class="tb-ferr nao-imprime"><div class="tb-modo" role="group" aria-label="Exibição da tabela"><button type="button" data-modo="tabela" aria-pressed="false">${TB_ICO.tabela}Tabela</button><button type="button" data-modo="barras" aria-pressed="false">${TB_ICO.barras}Com barras</button></div></div>`);
-    aplicaModo(t, modoTab());
+    aplicaModo(t, "barras");
     // linhas reordenadas ou refeitas por outro filtro: refaz as barras
-    new MutationObserver(() => aplicaModo(t, wrap.dataset.modo || "tabela")).observe(corpo, {childList: true});
+    new MutationObserver(() => aplicaModo(t, "barras")).observe(corpo, {childList: true});
   }
-  document.addEventListener("click", (ev) => {
-    const b = ev.target.closest && ev.target.closest(".tb-modo button"); if (!b) return;
-    const fe = b.closest(".tb-ferr"); if (!fe) return;
-    const t = fe.nextElementSibling && fe.nextElementSibling.querySelector("table"); if (!t) return;
-    try { localStorage.setItem("tab-modo", b.dataset.modo); } catch (e) { /* preferência só nesta visita */ }
-    aplicaModo(t, b.dataset.modo);
-  });
   function ajustaTabelas(raiz) {
     raiz.querySelectorAll("table.tbl:not([data-ds])").forEach((t, i) => {
       t.dataset.ds = "1";
@@ -944,7 +933,7 @@
       nota: `Em ${an[an.length - 1]}, foram ${n(br.pessoas[i1] / 1e6, 2)} milhões de pessoas.`, info: `Variação de ${an[0]} a ${an[an.length - 1]}, só anos completos. Repasse é o valor pago às farmácias; pessoas atendidas conta cada pessoa uma vez no ano.`});
     const rMax = ro[0], rMin = ro[ro.length - 1];
     A.push({ic: ico("clinic-medical"), k: "Rede de farmácias", f: "lista", fTxt: `${fonteTxt("lista")} e IBGE`, ref: B.lista.data, href: "#/dep/DAF/pfpb/rede",
-      h: `A taxa de farmácias no ${esc(rMax)} é ${hl(`${n(rt[rMax] / rt[rMin], 0)} vezes`)} a do ${esc(rMin)}.`,
+      h: `A taxa de farmácias no ${esc(rMax)} é ${hl(`${n(rt[rMax] / rt[rMin], 0)} vezes maior`)} que a do ${esc(rMin)}.`,
       barras: [{r: rMax, v: rt[rMax], t: n(rt[rMax], 1)}, {r: rMin, v: rt[rMin], t: n(rt[rMin], 1), cls: "claro"}],
       nota: "Farmácias participantes por 100 mil habitantes (população IBGE 2026).", info: `Farmácias da lista de ${B.lista.data} divididas pela população de cada região. Mostra a região com a maior e a com a menor taxa.`});
     const ac = ["2023", "2024", "2025"].filter((a) => B.ceaf_brasil[a]); const c0 = B.ceaf_brasil[ac[0]].total, c1 = B.ceaf_brasil[ac[ac.length - 1]].total;

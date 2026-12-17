@@ -593,11 +593,6 @@
 :root[data-theme="dark"] .barras-uf .ab{color:#fcfcfc}
 :root[data-theme="dark"] .ab-br .ab-trilho i{background:#5c6f8a}
 :root[data-theme="dark"] .kpis-sit .kh-per{color:#cccccc}
-:root[data-theme="dark"] .tb-modo{border:1px solid #4a4a4a;background:#2d2e2f;border-radius:7px}
-:root[data-theme="dark"] .tb-modo button{border:0;border-radius:5px;background:none;color:#cccccc}
-:root[data-theme="dark"] .tb-modo button:hover{background:#2d2e2f;color:#fcfcfc}
-:root[data-theme="dark"] .tb-modo button[aria-pressed=true]{background:#81aefc;box-shadow:0 1px 3px rgba(120,144,172,.22);color:#000000}
-:root[data-theme="dark"] .tb-modo button:focus-visible{outline:3px solid #ff8c00;outline-offset:2px}
 :root[data-theme="dark"] .tb-trk{border-radius:3px;background:#2d2e2f}
 :root[data-theme="dark"] .tb-trk>i{border-radius:3px;background:#81aefc;color:#000000}
 :root[data-theme="dark"] .tb-c1 .tb-trk>i{background:#247d80}

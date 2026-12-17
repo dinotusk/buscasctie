@@ -1068,14 +1068,6 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .kpis-sit .kh-per{font-size:14px;color:#555}
 .kpi-h .v .v-txt{display:block;font-size:20px;line-height:1.25}
 /* Tabela / Com barras */
-.tb-ferr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
-.tb-modo{display:flex;align-items:center;border:1px solid #ccd8e8;background:#f4f7fb;padding:3px;border-radius:7px;margin-left:auto}
-.tb-modo button{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:0;border-radius:5px;background:none;font:inherit;font-size:13px;font-weight:600;color:#3c5473;cursor:pointer;line-height:1.25}
-.tb-modo button .tb-ico{width:13px;height:13px}
-.tb-modo button:hover{background:#dbe8fb;color:#0c326f}
-.tb-modo button[aria-pressed=true]{background:#1351b4;color:#fff;box-shadow:0 1px 3px rgba(120,144,172,.22)}
-.tb-modo button:focus-visible{outline:3px solid #c2850c;outline-offset:2px}
-@media(max-width:480px){.tb-modo{flex:1;margin-left:0}.tb-modo button{flex:1;justify-content:center}}
 .tb-trk{display:none;vertical-align:middle;width:clamp(40px,7vw,90px);height:7px;margin-right:9px;border-radius:3px;background:#e7eef7;overflow:hidden}
 .tabela-wrap[data-modo=barras] .tb-trk{display:inline-block}
 .tb-trk>i{display:block;height:100%;border-radius:3px;background:#1351b4}
@@ -1084,7 +1076,7 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .tb-c3 .tb-trk>i{background:#c2850c}
 .tabela-wrap[data-modo=barras] th.tb-c0{color:#144e9f}
 .tabela-wrap[data-modo=barras] th.tb-c1{color:#0b666a}
-@media print{.tb-ferr,.tb-vazio{display:none!important}}
+@media print{.tb-vazio{display:none!important}}
 .tabela-wrap[data-modo=barras][data-barra=pilha] .tb-trk{display:block;width:100%;max-width:90px;height:4px;margin:5px 0 0 auto}
 /* Mapa do Brasil com o resumo do recorte ao lado */
 .mbr-par{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:20px;align-items:start}
