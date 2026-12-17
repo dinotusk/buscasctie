@@ -597,6 +597,31 @@
 :root[data-theme="dark"] .tag-var.pos{background:#1c1d1f;color:#cccccc}
 :root[data-theme="dark"] .tag-var.neg{background:#1c1d1f;color:#cccccc}
 :root[data-theme="dark"] .tag-aviso{background:#fff5c2;color:#000000}
+:root[data-theme="dark"] .cab-versao{color:#cccccc}
+:root[data-theme="dark"] .cab-versao .ico{color:#81aefc}
+:root[data-theme="dark"] .d-ok .kh-top>.ico{color:#70e17b}
+:root[data-theme="dark"] .d-p .kh-top>.ico{color:#b38600}
+:root[data-theme="dark"] .d-no .kh-top>.ico{color:#636d7e}
+:root[data-theme="dark"] a.kd-v{color:#fcfcfc}
+:root[data-theme="dark"] .kd-s{color:#cccccc}
+:root[data-theme="dark"] .kd-barra{border-radius:3px;background:#2d2e2f}
+:root[data-theme="dark"] .kd-barra i{border-radius:3px;background:#81aefc;color:#000000}
+:root[data-theme="dark"] .d-ok .kd-barra i{background:#168821}
+:root[data-theme="dark"] .d-p .kd-barra i{background:#ffcd07}
+:root[data-theme="dark"] .d-no .kd-barra i{background:#8293ab}
+:root[data-theme="dark"] .kpi-d.on{border-color:#81aefc;box-shadow:inset 0 0 0 1px #81aefc}
+:root[data-theme="dark"] a.ach-t{color:#fcfcfc}
+:root[data-theme="dark"] a.ach-t em{color:#81aefc}
+:root[data-theme="dark"] .ab{color:#cccccc}
+:root[data-theme="dark"] .ab-trilho{border-radius:4px;background:#2d2e2f}
+:root[data-theme="dark"] .ab-trilho i{border-radius:4px;background:#81aefc;color:#000000}
+:root[data-theme="dark"] .ab-claro .ab-trilho i{background:#7fa6e0}
+:root[data-theme="dark"] .ab-ok .ab-trilho i{background:#168821}
+:root[data-theme="dark"] .ab-atencao .ab-trilho i{background:#e0a100}
+:root[data-theme="dark"] .ab-100{background:#1c1d1f;border-radius:1px}
+:root[data-theme="dark"] .ab-v{color:#fcfcfc}
+:root[data-theme="dark"] .ach-nota{color:#cccccc}
+:root[data-theme="dark"] .ach-per{color:#cccccc}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -676,5 +701,18 @@
 :root[data-theme="dark"] .tag-var.neg{background:#4a1209;color:#ffb3a6}
 :root[data-theme="dark"] .tag-aviso{background:#4a3c00;color:#ffe680}
 :root[data-theme="dark"] .kpi-h:hover,:root[data-theme="dark"] .kpi-h:focus-within{border-color:#4d78b8}
+:root[data-theme="dark"] .cab-versao,:root[data-theme="dark"] .kd-s,:root[data-theme="dark"] .ab,:root[data-theme="dark"] .ach-nota,:root[data-theme="dark"] .ach-per{color:#c5c5c5}
+:root[data-theme="dark"] .cab-versao .ico{color:#82b5ff}
+:root[data-theme="dark"] a.kd-v,:root[data-theme="dark"] a.ach-t,:root[data-theme="dark"] .ab-v{color:#f0f0f0}
+:root[data-theme="dark"] a.ach-t em{color:#82b5ff}
+:root[data-theme="dark"] .kd-barra,:root[data-theme="dark"] .ab-trilho{background:#2f3a48}
+:root[data-theme="dark"] .kd-barra i,:root[data-theme="dark"] .ab-trilho i{background:#5992ed}
+:root[data-theme="dark"] .ab-claro .ab-trilho i{background:#3d5f94}
+:root[data-theme="dark"] .d-ok .kd-barra i,:root[data-theme="dark"] .ab-ok .ab-trilho i{background:#36a148}
+:root[data-theme="dark"] .d-p .kd-barra i,:root[data-theme="dark"] .ab-atencao .ab-trilho i{background:#e6b700}
+:root[data-theme="dark"] .d-no .kd-barra i{background:#7d8899}
+:root[data-theme="dark"] .ab-100{background:#f0f0f0}
+:root[data-theme="dark"] .d-ok .kh-top>.ico{color:#5fc46e}:root[data-theme="dark"] .d-p .kh-top>.ico{color:#ffd84d}:root[data-theme="dark"] .d-no .kh-top>.ico{color:#aab4c3}
+:root[data-theme="dark"] .kpi-d.on{border-color:#82b5ff;box-shadow:inset 0 0 0 1px #82b5ff}
 
 }
