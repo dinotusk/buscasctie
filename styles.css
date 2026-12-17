@@ -1275,3 +1275,13 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .pag-tab .pg-np{padding:0 4px;color:#1d3453;font-weight:600;font-size:14px}
 @media print{.tb-ferr,.tb-vazio{display:none!important}.tbl tbody tr[data-busca="fora"]{display:table-row!important}.tbl tfoot[hidden]{display:table-footer-group!important}}
 .tabela-wrap[data-modo=barras][data-barra=pilha] .tb-trk{display:block;width:100%;max-width:90px;height:4px;margin:5px 0 0 auto}
+.kpis-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lab-per{display:flex;align-items:center;gap:6px;margin:4px 0 10px;font-size:14px;color:#333}
+.lab-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.lab-quadro{background:#fff;border:1px solid #dbe3ee;border-radius:8px;padding:16px}
+.lab-quadro .kpis{margin:10px 0 0}.lab-quadro .kpi{box-shadow:none;border:1px solid #e6e6e6}
+.lab-tit{display:flex;align-items:center;gap:10px;margin:0;font-size:18px;color:#122948}
+.lab-tit .ico{box-sizing:content-box;width:20px;height:20px;padding:9px;border-radius:50%;background:#eaf2ff;color:#1351b4}
+.lab-quadro .e{margin:10px 0 0}
+@media(max-width:900px){.lab-par{grid-template-columns:1fr}}
+@media(max-width:520px){.kpis-2{grid-template-columns:1fr}}
