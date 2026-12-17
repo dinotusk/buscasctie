@@ -1449,3 +1449,6 @@ td .acesso+small{display:block;color:#555}
 .mbr-l li a{font-weight:600;text-decoration:none}
 .mbr-res .card-meta{margin-top:12px!important}
 @media(max-width:900px){.mbr-par{grid-template-columns:1fr}}
+#conteudo .grid2>*,#conteudo .grid-mapa>*{min-width:0}.tabela-wrap{position:relative}
+@media(max-width:620px){.br-header .header-links a[data-gestao]{display:none!important}.br-header .usuario-topo .adm-quem{display:none}.br-header .usuario-topo{padding:4px!important}}
+@media(max-width:400px){.br-header .header-links a:not(.usuario-topo){font-size:0;padding:8px}.br-header .header-links a svg{width:18px;height:18px;margin:0}.br-header .header-links .contador{font-size:11px}}
