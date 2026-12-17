@@ -99,3 +99,10 @@
 :root[data-theme="dark"] .tab-cat tr.aberta td{background:#1c2633}
 :root[data-theme="dark"] .cat-det{background:#13181f;border-color:#2f3a48}
 :root[data-theme="dark"] .cat-abre:hover{background:#1c2b45}
+:root[data-theme="dark"] .aviso-curto{background:#3a3000;border-color:#6b5a00;color:#f0f0f0}
+:root[data-theme="dark"] .aviso-curto .ico{color:#ffd84d}
+:root[data-theme="dark"] .abas-pag{background:#1b1b1b;border-color:#444}
+:root[data-theme="dark"] .abas-pag a{color:#e6e6e6}
+:root[data-theme="dark"] .abas-pag a.on{color:#82b5ff;border-bottom-color:#82b5ff}
+:root[data-theme="dark"] .abas-pag a:hover{background:#1c2b45;color:#fff}
+:root[data-theme="dark"] .ver-tabela summary,:root[data-theme="dark"] .tend-dep summary{color:#82b5ff}

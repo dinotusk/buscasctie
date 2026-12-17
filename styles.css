@@ -1162,3 +1162,22 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .tab-cat .tbl td:nth-child(5){text-align:right}
 .cat-campo{min-width:0;flex:1 1 100%}
 }
+.cat-falta{margin:4px 0 0;font-size:13px;color:#555;line-height:1.45}.cat-falta b{color:#333}.cat-falta .e{font-size:12px}
+/* análise preditiva em abas */
+.aviso-curto{display:flex;align-items:flex-start;gap:10px;margin:8px 0 16px;padding:12px 16px;border:1px solid #e8c35a;border-radius:6px;background:#fff5c2;color:#333;font-size:15px;line-height:1.5}
+.aviso-curto .ico{flex:none;width:18px;height:18px;margin-top:2px;color:#8a6500}
+.abas-pag{display:flex;flex-wrap:wrap;gap:0 4px;margin:0 0 18px;border-bottom:1px solid #ccc;background:#fff;border-radius:6px 6px 0 0;padding:0 8px}
+.abas-pag a{padding:12px 14px;font-size:15px;font-weight:500;color:#333;text-decoration:none;border-bottom:4px solid transparent;margin-bottom:-1px}
+.abas-pag a:hover{background:#dbe8fb;color:#0c326f}
+.abas-pag a.on{color:#1351b4;font-weight:700;border-bottom-color:#1351b4}
+.abas-pag a:focus-visible{outline:2px solid #c2850c;outline-offset:-2px}
+.aba-corpo:focus{outline:none}
+.aba-corpo>.leitura-tit:first-child{margin-top:0!important}
+.kpis-prev{margin-bottom:16px}
+.kpi-p .v{font-size:28px;margin:10px 0 4px}
+.ver-tabela{margin:10px 0}
+.ver-tabela summary{cursor:pointer;font-weight:600;color:#1351b4}
+.tend-dep{margin-top:14px}
+.tend-dep summary{cursor:pointer;font-weight:600;color:#1351b4;padding:8px 0}
+.tend-dep[open] summary{margin-bottom:8px}
+@media(max-width:700px){.abas-pag{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.abas-pag a{white-space:nowrap}}

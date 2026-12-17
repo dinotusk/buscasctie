@@ -1886,7 +1886,7 @@
   }, true);
   // Gráfico principal: histórico registrado, linha prevista e faixas de 80% e 95%.
   function graficoPrevisao(P) {
-    const W = 860, H = 300, pl = 56, pr = 16, pt = 16, pb = 34; const hist = P.y, rh = P.rot; const tot = hist.length + P.prev.length; const it = hist.length - P.bt.length;
+    const W = 860, H = 320, pl = 56, pr = 16, pt = 46, pb = 34; const hist = P.y, rh = P.rot; const tot = hist.length + P.prev.length; const it = hist.length - P.bt.length;
     const lo0 = Math.min(...hist, ...P.bt, ...P.prev.map((x) => x.b95[0])), hi0 = Math.max(...hist, ...P.bt, ...P.prev.map((x) => x.b95[1]));
     const [, passo] = escala(hi0 - lo0, 4); const lo = Math.floor(lo0 / passo) * passo, top = Math.ceil(hi0 / passo) * passo;
     const X = (i) => pl + i * (W - pl - pr) / (tot - 1), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (top - lo)); const i0 = hist.length - 1;
@@ -1904,8 +1904,8 @@
         <path d="${linH}" fill="none" stroke="#071d41" stroke-width="2.5" stroke-linejoin="round"/><path d="${linT}" fill="none" stroke="#5c5c5c" stroke-width="1.8" stroke-dasharray="2 3"/>${P.bt.map((v, j) => `<circle cx="${X(it + j)}" cy="${Y(v)}" r="2.5" fill="#5c5c5c"/>`).join("")}<path d="${linP}" fill="none" stroke="#c2850c" stroke-width="2.5" stroke-dasharray="6 4"/>
         ${P.prev.map((x, j) => `<circle cx="${X(i0 + 1 + j)}" cy="${Y(x.v)}" r="3.5" fill="#fff" stroke="#c2850c" stroke-width="2"/>`).join("")}
         <circle cx="${X(i0)}" cy="${Y(hist[i0])}" r="5" fill="#071d41" stroke="#fff" stroke-width="2"/>
-        <text x="${X(i0) - 8}" y="${Y(hist[i0]) - 10}" class="rotulo" text-anchor="end">${mesTxt(P.rot[P.rot.length - 1])}: ${mi(hist[i0], 2)}</text>
-        <text x="${X(tot - 1)}" y="${Y(ult.b95[1]) - 6}" class="rotulo" text-anchor="end" style="fill:#7a5600">${mesTxt(P.rotF[P.rotF.length - 1])}: ${mi(ult.v, 2)}</text>
+        <text x="${X(i0) - 8}" y="32" class="rotulo" text-anchor="end">${mesTxt(P.rot[P.rot.length - 1])}: ${mi(hist[i0], 2)}</text>
+        <text x="${X(tot - 1)}" y="14" class="rotulo" text-anchor="end" style="fill:#7a5600">${mesTxt(P.rotF[P.rotF.length - 1])}: ${mi(ult.v, 2)}</text>
         <line x1="${X(i0)}" x2="${X(i0)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/><text x="${X(i0) + 6}" y="${H - pb - 6}" class="eixo" style="text-anchor:start;font-weight:700;fill:#7a5600">PREVISÃO</text><line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/>
       </svg><div class="dica-box" hidden></div>${legendaLinhas([{nome: "Registrado", cor: "#071d41"}, {nome: "Teste: previsto 1 mês antes", cor: "#5c5c5c", traco: "2 3"}, {nome: "Previsão", cor: "#c2850c", traco: "6 4"}])}<p class="legenda-faixa"><i></i>Faixa provável: a mais escura acerta 8 em cada 10 vezes; a mais clara, 19 em cada 20.</p></div>`;
   }
@@ -1992,12 +1992,14 @@
     return `<div class="seg" data-seg="mapaprev"><button type="button" class="${k === "taxa" ? "on" : ""}" data-k="taxa">Usuários por 100 mil hab. em 2027</button><button type="button" class="${k === "cres" ? "on" : ""}" data-k="cres">Crescimento previsto de 2025 a 2027</button></div>
       ${mapa(vals, fmt, null, k === "taxa" ? "CEAF: usuários previstos em 2027 por 100 mil habitantes" : "CEAF: crescimento previsto de 2025 a 2027", det)}<p class="e">Previsão, não dado oficial. Cor mais escura = valor maior. Toque no estado para abrir a página dele.</p>`;
   }
-  function pgPrevisoes() {
+  function pgPrevisoes(secao) {
     filtros(null, "");
     const P = calculaPrevisao(); const M = MODELOS[P.melhor]; const ult = P.rot[P.rot.length - 1]; const fim = P.rotF[P.rotF.length - 1]; const pf = P.prev[P.prev.length - 1];
     const d = B.decit; const proj = ["4.02", "4.03"].map((kk) => {
       const x = d[kk]["2026"]; const pj = x.realizado / 10 * 12; return {kk, nome: DECNOME[kk] || d[kk].indicador, meta: x.previsto, real: x.realizado, pj};
     });
+    const em1 = (() => { const k = P.y.length - 1; const e = P.bt.map((v, j) => Math.abs(v - P.y[k - P.bt.length + 1 + j]) / P.y[k - P.bt.length + 1 + j] * 100); return e.reduce((a, b) => a + b, 0) / e.length; })();
+    const kpH = (o) => `<div class="kpi kpi-h kpi-p"><div class="kh-top">${o.ic}<span class="kh-prog">${o.prog}</span><button type="button" class="kh-info" aria-label="Sobre este número: ${esc(o.info)}" data-dica="${esc(o.info)}">${ICO_INFO}</button></div><div class="v">${o.v}</div><div class="kh-per">${o.per}</div></div>`;
     const kp = (k, v, s, f, ref) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div>${rodape(f, ref)}</div>`;
     const banner = `<section class="aviso-prev" role="note" aria-labelledby="t-aviso"><h2 id="t-aviso">Estimativas, não são dados oficiais</h2>
       <p>Os números desta página foram calculados por modelos estatísticos e de aprendizado de máquina a partir do histórico. Servem para planejamento.</p>
@@ -2050,26 +2052,35 @@
     </div></section>`;
     const SECOES = [["p-mensal", "Farmácia Popular mês a mês"], ["p-modelos", "Qualidade dos modelos"], ["p-mapa", "Mapa por estado"], ["p-tend", `Tendência de ${TEND.length} indicadores`], ["p-decit", "Metas do DECIT"], ["p-metodo", "Método e glossário"]];
     const sumario = `<nav class="sumario-prev" aria-label="Seções desta página"><span>Ir para:</span>${SECOES.map(([id, t]) => `<button type="button" class="b2" data-ir="${id}">${esc(t)}</button>`).join("")}</nav>`;
-    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › Análise preditiva</div><div class="sec-kicker">ANÁLISE PREDITIVA - MODELOS ESTATÍSTICOS E DE APRENDIZADO DE MÁQUINA</div><h1 class="titulo-pagina">Análise preditiva</h1>
-      <p class="sub">O que os dados indicam para os próximos meses e anos, com a margem de erro de cada estimativa.</p>${banner}
-${comoLer}${sumario}
-      <section class="kpis" style="margin-bottom:18px">
-        ${kp(`Farmácia Popular em ${mesTxt(P.rotF[0])}`, n(P.prev[0].v), `pessoas (previsão), faixa de ${compacto(P.prev[0].b80[0])} a ${compacto(P.prev[0].b80[1])}`, "oracle", `previsão para ${mesTxt(P.rotF[0])}`)}
-        ${kp(`Farmácia Popular em ${mesTxt(fim)}`, n(pf.v), `pessoas (previsão), faixa de ${compacto(pf.b80[0])} a ${compacto(pf.b80[1])}`, "oracle", `previsão para ${mesTxt(fim)}`)}
-        ${kp("Erro médio do modelo", `${n(P.mape[P.melhor], 1)}%`, P.ganho ? `nos últimos 12 meses, contra ${n(P.mape.sn, 1)}% da referência` : "sem ganho sobre a referência: a previsão usa o mesmo mês do ano anterior", "oracle", `${mesTxt(P.rot[P.rot.length - 12])} a ${mesTxt(ult)}`)}
-        ${kp(`DECIT ${proj[1].kk} em dez/2026`, n(proj[1].pj, 0), `projeção, para uma meta de ${n(proj[1].meta)}`, "siplam", "projeção para dez/2026")}
+    const ABAS = [["farmacia-popular", "Farmácia Popular"], ["qualidade", "Qualidade dos modelos"], ["ceaf-uf", "CEAF por UF"], ["tendencias", "Tendências anuais"], ["metas-decit", "Metas do DECIT"], ["metodo", "Método e glossário"]];
+    const aba = ABAS.some(([k]) => k === secao) ? secao : "farmacia-popular";
+    const SEG = {
+      "farmacia-popular": `<section class="kpis kpis-4 kpis-prev">
+        ${kpH({ic: ico("users"), prog: `Registrado - ${mesTxt(ult)}`, v: n(P.y[P.y.length - 1]), per: "Pessoas atendidas no mês", f: "oracle", info: "Valor registrado na base no último mês com dados."})}
+        ${kpH({ic: ico("chart-line"), prog: `Previsão - ${mesTxt(P.rotF[0])}`, v: n(P.prev[0].v), per: `Pessoas estimadas para o mês, faixa de 80%: ${compacto(P.prev[0].b80[0])} a ${compacto(P.prev[0].b80[1])}`, f: "oracle", info: "Estimativa do modelo para o próximo mês. A faixa de 80% mostra onde o valor real deve cair em 8 de cada 10 vezes."})}
+        ${kpH({ic: ico("calendar-alt"), prog: "Histórico mensal", v: `${P.y.length} meses`, per: `${cap(mesLongo(P.rot[0]).toLowerCase())} a ${mesLongo(ult).toLowerCase()}`, f: "oracle", info: "Quantidade de meses da série usada para treinar e testar os modelos."})}
+        ${kpH({ic: ico("clipboard-check"), prog: "Erro a um mês", v: `${n(em1, 1)}%`, per: "Média de 12 testes com o passado, prevendo o mês seguinte", f: "oracle", info: "Para cada um dos últimos 12 meses, o modelo previu o mês usando só os meses anteriores. O número é a média da diferença percentual. Não é a chance de acerto."})}
       </section>
       <h2 class="leitura-tit" id="p-mensal" style="margin-top:26px">Farmácia Popular: previsão mês a mês</h2>
       <section class="grid2">
-        ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR - PESSOAS ATENDIDAS POR MÊS - REGISTRADO E PREVISTO</span><span class="d">${fonteTxt("oracle")}</span></div>${(() => { const k = P.y.length - 1, e = P.bt[P.bt.length - 1], d = e - P.y[k]; const em = P.bt.map((v, j) => Math.abs(v - P.y[k - P.bt.length + 1 + j]) / P.y[k - P.bt.length + 1 + j] * 100);
-    return `<div class="prev-teste"><div><span>Registrado em ${mesTxt(P.rot[k])}</span><b>${n(P.y[k])}</b></div><div><span>Estimado 1 mês antes</span><b>${n(e, 0)}</b></div><div><span>Diferença</span><b>${d > 0 ? "+" : ""}${n(d, 0)} (${n(Math.abs(d) / P.y[k] * 100, 1)}%)</b></div><div><span>Erro médio nos 12 testes</span><b>${n(em.reduce((a, b) => a + b, 0) / em.length, 1)}%</b></div></div>`; })()}${graficoPrevisao(P)}
+        ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR - PESSOAS ATENDIDAS POR MÊS - REGISTRADO E PREVISTO</span><span class="d">${fonteTxt("oracle")}</span></div>${graficoPrevisao(P)}
+          <details class="ver-tabela"><summary>Ver previsões em tabela</summary>${tabela(["Mês", "Previsto", "Faixa provável 80%", "Faixa ampla 95%", "Mesmo mês do ano anterior (registrado)"], P.rotF.map((r, j) => {
+    const ant = P.rot.indexOf(`${+r.slice(0, 4) - 1}${r.slice(4)}`); return [`${mesTxt(r)} <span class="badge b-p">previsão</span>`, `<b>${n(P.prev[j].v)}</b>`, `${n(P.prev[j].b80[0])} a ${n(P.prev[j].b80[1])}`, `${n(P.prev[j].b95[0])} a ${n(P.prev[j].b95[1])}`, ant >= 0 ? n(P.y[ant]) : "—"];
+  }), [1, 4])}<p class="e">A faixa de 80% quer dizer: em 8 de cada 10 vezes, o valor real deve cair dentro dela. Quanto mais distante o mês, maior a faixa.</p></details>
           <p class="e">Série de ${mesTxt(P.rot[0])} a ${mesTxt(ult)} (${P.y.length} meses). A linha cinza é o teste com o passado: o que o modelo previu 1 mês antes, nos últimos 12 meses. Previsão até ${mesTxt(fim)} com o modelo ${esc(M.nome)}.</p>`, "span2")}
         ${cardWrap(`<div class="kind"><span>FARMÁCIA POPULAR - MESES MAIS FORTES E MAIS FRACOS DO ANO</span><span class="d">${fonteTxt("oracle")}</span></div>${desvioMeses(P.sazonal)}
           <p class="e">Diferença de cada mês para a média do próprio ano, em ${P.anosSaz.join(", ")}. É esse padrão que os modelos repetem nos próximos meses.</p>`, "span2")}
       </section>
-      <h2 class="leitura-tit" id="p-modelos" style="margin-top:26px">Qualidade dos modelos</h2>
+
+      <section class="grid2">
+        ${cardWrap(`<div class="kind"><span>COMO A PREVISÃO FOI FEITA</span></div><p>O modelo ${esc(M.nome)} considera o nível da série, a tendência e os padrões que se repetem a cada ano. Nos testes, usa apenas os meses anteriores ao mês previsto.</p><p><a href="#/analise-preditiva/metodo">Ver método e limites</a></p>`)}
+        ${cardWrap(`<div class="kind"><span>ERRO MÉDIO DOS MODELOS</span></div>${barrasH(Object.keys(MODELOS).sort((a, b) => P.mape[a] - P.mape[b]).map((m) => [MODELOS[m].nome, P.mape[m], m === P.melhor ? (P.ganho ? "escolhido" : "usada") : m === "sn" ? "referência" : ""]), (v) => `${n(v, 1)}%`)}<p class="e">Previsões de 1 a 6 meses à frente nos últimos 12 meses. Quanto menor, melhor. <a href="#/analise-preditiva/qualidade">Ver a qualidade dos modelos</a></p>`)}
+      </section>`,
+      qualidade: `      <h2 class="leitura-tit" id="p-modelos" style="margin-top:26px">Qualidade dos modelos</h2>
       <p class="sub" style="margin-top:-6px">Antes de confiar numa previsão, vale ver se o modelo acertou no passado. Os gráficos e a tabela abaixo mostram isso.</p>
       <section class="grid2">
+        ${cardWrap(`<div class="kind"><span>DOIS ERROS MÉDIOS, DUAS PERGUNTAS</span></div>${(() => { const k = P.y.length - 1, e = P.bt[P.bt.length - 1], d = e - P.y[k]; const em = P.bt.map((v, j) => Math.abs(v - P.y[k - P.bt.length + 1 + j]) / P.y[k - P.bt.length + 1 + j] * 100);
+    return `<div class="prev-teste"><div><span>Registrado em ${mesTxt(P.rot[k])}</span><b>${n(P.y[k])}</b></div><div><span>Estimado 1 mês antes</span><b>${n(e, 0)}</b></div><div><span>Diferença</span><b>${d > 0 ? "+" : ""}${n(d, 0)} (${n(Math.abs(d) / P.y[k] * 100, 1)}%)</b></div><div><span>Erro médio nos 12 testes</span><b>${n(em.reduce((a, b) => a + b, 0) / em.length, 1)}%</b></div></div>`; })()}<p class="e">O <b>erro a um mês</b> (${n(em1, 1)}%) mede quanto o modelo escolhido errou ao prever só o mês seguinte, nos últimos 12 meses. O <b>erro médio do modelo</b> (${n(P.mape[P.melhor], 1)}%) junta previsões de 1 a 6 meses à frente no mesmo período e serve para comparar os modelos. São horizontes diferentes, por isso os números não são iguais. Erro médio não é a chance de acerto.</p>`, "span2")}
         ${cardWrap(`<div class="kind"><span>OS TRÊS MODELOS LADO A LADO - PRÓXIMOS 6 MESES</span></div>${linhasZoom(comp, [{nome: "Registrado", cor: "#071d41", vals: [...P.y.slice(-12), ...Array(P.rotF.length).fill(null)]}, ...Object.keys(MODELOS).map((m) => ({nome: MODELOS[m].nome.replace(/ \(.*/, ""), cor: CORES[m][0], traco: CORES[m][1], vals: ligado(P.todas[m])}))], {rotX: (r) => mesTxt(r).replace("/20", "/"), marca: nh - 1})}
           <p class="e">Quando as linhas ficam próximas, a previsão é mais segura. Quando se afastam, o futuro é mais incerto.</p>`)}
         ${cardWrap(`<div class="kind"><span>TESTE COM O PASSADO - PREVISÃO FEITA 1 MÊS ANTES</span></div>${linhasZoom(rotT, [{nome: "Registrado", cor: "#071d41", vals: P.y.slice(-12), pontos: true}, {nome: "O que o modelo previu", cor: "#c2850c", traco: "6 4", vals: P.bt, pontos: true}], {rotX: (r) => mesTxt(r).replace("/20", "/")})}
@@ -2085,7 +2096,8 @@ ${comoLer}${sumario}
           <p class="e">Erro médio de ${n(media, 1)}% prevendo 1 mês à frente. O maior erro foi em ${mesTxt(rotT[pior])} (${n(em[pior], 1)}%). Diferença positiva: o modelo previu mais do que foi registrado.</p>`, "span2");
   })()}
       </section>
-      <h2 class="leitura-tit" id="p-mapa" style="margin-top:26px">Previsão por estado: CEAF em 2027</h2>
+`,
+      "ceaf-uf": `      <h2 class="leitura-tit" id="p-mapa" style="margin-top:26px">Previsão por estado: CEAF em 2027</h2>
       <p class="sub" style="margin-top:-6px">Para cada estado, uma linha reta sobre os usuários do CEAF de 2023 a 2025 projeta 2027. Com 3 anos completos, a confiança é baixa: compare os estados entre si, não leia o número exato.</p>
       <section class="grid2">${cardWrap(`<div class="kind"><span>MAPA - CEAF - PREVISÃO PARA 2027</span><span class="badge b-no">confiança baixa</span></div><div class="seg-box">${blocoMapaPrev()}</div>${rodape("dbdmbnafar", "2023 a 2025 (anos completos), previsão para 2027")}`)}
         ${(() => {
@@ -2093,21 +2105,30 @@ ${comoLer}${sumario}
     return cardWrap(`<div class="kind"><span>ESTADOS POR CRESCIMENTO PREVISTO - CEAF</span><span class="badge b-p">estimativa</span></div>${tabela(["Estado", "Usuários 2025", "Previsão 2027", "Faixa provável 80%", "Crescimento"], l.map((u) => [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>${Q[u].conf.length ? ` <span class="badge b-p" title="${esc(Q[u].conf.join(" e "))} com valores conflitantes na origem">A conferir</span>` : ""}`, n(Q[u].v25), `<b>${n(Q[u].p.v, 0)}</b>`, `${n(Q[u].p.lo, 0)} a ${n(Q[u].p.hi, 0)}`, sinal(Q[u].cres, 1)]), [1, 2, 3, 4])}
       <p class="e">Ordenado do maior para o menor crescimento previsto entre 2025 e 2027. O ano de 2026 (janeiro a setembro) não entra na conta. "A conferir" marca estados com algum ano de 2023 a 2025 em que a origem trouxe mais de um registro: a previsão deles depende de um valor ainda não validado.</p>`);
   })()}</section>
-      <h2 class="leitura-tit" id="p-tend" style="margin-top:26px">Tendência anual de todos os indicadores com série</h2>
+`,
+      tendencias: `      <h2 class="leitura-tit" id="p-tend" style="margin-top:26px">Tendência anual de todos os indicadores com série</h2>
       <p class="sub" style="margin-top:-6px">${TEND.length} indicadores têm pelo menos 3 anos completos de histórico no Painel. Para cada um, uma linha reta sobre os anos completos projeta 2026 (quando o ano ainda está aberto) e 2027, com a faixa de 80%. Com tão poucos anos, use como ordem de grandeza.</p>
-      <section class="grid2">${cardWrap(`<div class="kind"><span>RESUMO DAS ${TEND.length} PROJEÇÕES</span><span class="badge b-p">estimativa</span></div>${resumoT}<p class="e">Confiança média: 4 anos ou mais e faixa estreita. Nos demais casos, baixa. Indicadores sem série anual (só tabela ou só o ano atual) não entram.</p>`, "span2")}</section>
-      ${deps.map((dp) => `<div class="sec-kicker" style="margin:22px 0 10px">${esc(dp)} - ${TEND.filter((x) => x.i.dep === dp).length} INDICADORES</div><section class="grid2">${TEND.filter((x) => x.i.dep === dp).map(cardT).join("")}</section>`).join("")}
-      <h2 class="leitura-tit" id="p-decit" style="margin-top:26px">Metas do DECIT</h2>
+      <section class="grid2">${cardWrap(`<div class="kind"><span>RESUMO DAS ${TEND.length} PROJEÇÕES</span><span class="badge b-p">estimativa</span></div><div class="cat-filtros"><div class="cat-campo cat-q"><label for="tend-q">Buscar indicador</label><input id="tend-q" type="search" placeholder="Código ou parte do nome" autocomplete="off"></div><span id="tend-conta" class="cat-conta" role="status" aria-live="polite">${pl(TEND.length, "indicador", "indicadores")}</span></div><div class="tend-tab">${resumoT}</div><p class="e">Confiança média: 4 anos ou mais e faixa estreita. Nos demais casos, baixa. Indicadores sem série anual (só tabela ou só o ano atual) não entram.</p>`, "span2")}</section>
+      ${deps.map((dp) => `<details class="tend-dep"><summary>Ver os gráficos do ${esc(dp)} (${TEND.filter((x) => x.i.dep === dp).length} indicadores)</summary><section class="grid2">${TEND.filter((x) => x.i.dep === dp).map(cardT).join("")}</section></details>`).join("")}
+`,
+      "metas-decit": `      <h2 class="leitura-tit" id="p-decit" style="margin-top:26px">Metas do DECIT</h2>
       <section class="grid2">${proj.map(decitCard).join("")}</section>
-      <h2 class="leitura-tit" id="p-metodo" style="margin-top:26px">Tabela mês a mês, método e glossário</h2>
+`,
+      metodo: `      <h2 class="leitura-tit" id="p-metodo" style="margin-top:26px">Tabela mês a mês, método e glossário</h2>
+      ${comoLer}
       <section class="grid2">
-        ${cardWrap(`<div class="kind"><span>PREVISÃO MÊS A MÊS - FARMÁCIA POPULAR</span><span class="badge b-p">estimativa</span></div>${tabela(["Mês", "Previsto", "Faixa provável 80%", "Faixa ampla 95%", "Mesmo mês do ano anterior (registrado)"], P.rotF.map((r, j) => {
-    const ant = P.rot.indexOf(`${+r.slice(0, 4) - 1}${r.slice(4)}`); return [`${mesTxt(r)} <span class="badge b-p">previsão</span>`, `<b>${n(P.prev[j].v)}</b>`, `${n(P.prev[j].b80[0])} a ${n(P.prev[j].b80[1])}`, `${n(P.prev[j].b95[0])} a ${n(P.prev[j].b95[1])}`, ant >= 0 ? n(P.y[ant]) : "—"];
-  }), [1, 4])}<p class="e">A faixa de 80% quer dizer: em 8 de cada 10 vezes, o valor real deve cair dentro dela. Quanto mais distante o mês, maior a faixa.</p>`, "span2")}
         ${cardWrap(`<div class="kind"><span>COMO FOI CALCULADO</span></div>${tabela(["Modelo", "Como funciona", "Erro médio no teste"], Object.entries(MODELOS).map(([m, x]) => [`${esc(x.nome)}${m === P.melhor ? ' <span class="badge b-ok">escolhido</span>' : ""}`, `<small>${esc(x.txt)}</small>`, `${n(P.mape[m], 1)}%`]), [2])}
           <p class="e">Histórico mensal: ${mesTxt(P.rot[0])} a ${mesTxt(ult)} (${P.y.length} meses). Tendências anuais: regressão linear sobre os anos completos, com intervalo de previsão de 80% (distribuição t). Previsão mostra probabilidade, não certeza.</p>`, "span2")}
         ${cardWrap(`<div class="kind"><span>GLOSSÁRIO - TERMOS USADOS NESTA PÁGINA</span></div><dl class="glossario">${GLOSSARIO.map(([t, d2]) => `<dt>${esc(t)}</dt><dd>${esc(d2)}</dd>`).join("")}</dl>`, "span2")}
-      </section>`;
+      </section>`};
+    main.innerHTML = `<div class="trilha"><a href="#/">Início</a> › <a href="#/analise-preditiva">Análise preditiva</a></div><div class="cab-pag"><h1 class="titulo-pagina">Análise preditiva</h1><p class="cab-versao">${ico("calendar-alt")}Histórico até ${mesLongo(ult).toLowerCase()}</p></div>
+      <p class="aviso-curto" role="note">${ico("info-circle")}<span><b>Estimativas para planejamento.</b> Os resultados podem mudar com novas cargas. Não são dados oficiais nem metas e não preveem mudanças de política, regras ou orçamento.</span></p>
+      <nav class="abas-pag" aria-label="Seções da análise preditiva">${ABAS.map(([k, t]) => `<a href="#/analise-preditiva/${k}"${k === aba ? ' aria-current="page" class="on"' : ""}>${esc(t)}</a>`).join("")}</nav>
+      <div class="aba-corpo" id="aba-corpo" tabindex="-1">${SEG[aba]}</div>`;
+    if (window.__abaFoco) { window.__abaFoco = false; setTimeout(() => { const a = main.querySelector(".abas-pag a.on"); if (a) a.focus({preventScroll: true}); }, 60); }
+    main.querySelectorAll(".abas-pag a").forEach((a) => a.addEventListener("click", () => { window.__abaFoco = true; }));
+    const tq = document.getElementById("tend-q"); if (tq) tq.oninput = () => { const t = norm(tq.value); let k = 0; main.querySelectorAll(".tend-tab tbody tr").forEach((tr) => { const ok = !t || norm(tr.cells[0].textContent).includes(t); tr.hidden = !ok; if (ok) k++; }); document.getElementById("tend-conta").textContent = t ? `${pl(k, "indicador encontrado", "indicadores encontrados")} de ${TEND.length}` : pl(TEND.length, "indicador", "indicadores"); };
+
   }
   // ---------- Brasil: a mesma leitura da página do estado, para o país inteiro ----------
   const NOME_CURTO = {pfpb: "Farmácia Popular", ceaf: "CEAF", farm: "Farmácias", mun: "Municípios", abs: "Absorventes"};
@@ -2962,7 +2983,7 @@ ${comoLer}${sumario}
       const per = i.meta.periodo || ""; const falta = i.meta.falta || ""; const obs = i.obs && i.obs !== falta && i.obs !== per ? i.obs : "";
       return `<div class="cat-det" id="det-${i.id}" hidden><dl><div><dt>Fonte</dt><dd>${fonteInd(i)}</dd></div><div><dt>Acesso</dt><dd>${acessoInd(i) ? esc(acessoInd(i)) : "Não informado"}</dd></div>${per ? `<div><dt>Período</dt><dd>${esc(per)}</dd></div>` : ""}${i.situacao !== "com_dados" && falta ? `<div class="cd-largo"><dt>O que falta</dt><dd>${esc(falta)}</dd></div>` : ""}${obs ? `<div class="cd-largo"><dt>Observações</dt><dd>${esc(obs)}</dd></div>` : ""}</dl><p><a href="#/indicador/${i.id}">Abrir a página do indicador</a></p></div>`;
     };
-    const linhas = lista.map((i) => [`<a href="#/indicador/${i.id}" class="cat-id">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}" class="cat-nome">${esc(i.nome)}</a>${det(i)}`, stDisp(i), `<button type="button" class="cat-abre" aria-expanded="false" aria-controls="det-${i.id}"><span>Detalhes</span><span class="sr-only"> de ${i.id}</span>${SETA_PG}</button>`]);
+    const linhas = lista.map((i) => [`<a href="#/indicador/${i.id}" class="cat-id">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}" class="cat-nome">${esc(i.nome)}</a>${(sit === "parcial" || sit === "sem_dados") && i.meta.falta ? `<p class="cat-falta"><b>Falta:</b> ${esc((i.meta.falta.match(/^.+?[.;:](\s|$)/) || [i.meta.falta])[0].trim())} <span class="e">(texto completo em Detalhes)</span></p>` : ""}${det(i)}`, stDisp(i), `<button type="button" class="cat-abre" aria-expanded="false" aria-controls="det-${i.id}"><span>Detalhes</span><span class="sr-only"> de ${i.id}</span>${SETA_PG}</button>`]);
     const filtroAtivo = sit || dep;
     main.innerHTML = `<div class="cab-pag"><h1 class="titulo-pagina">Catálogo de indicadores</h1><p class="cab-versao">${ico("calendar-alt")}Uso interno - versão de ${esc(B.gerado_em)}</p></div>
       ${cartoesDisp(dep, sit)}
@@ -3357,7 +3378,7 @@ ${comoLer}${sumario}
     } else if (parts[0] === "medicamentos") pgListaMeds();
     else if (parts[0] === "municipio") pgMunicipio(parts[1]);
     else if (parts[0] === "compra") pgCompra(parts[1]);
-    else if (parts[0] === "analise-preditiva" || parts[0] === "previsoes") pgPrevisoes();
+    else if (parts[0] === "analise-preditiva" || parts[0] === "previsoes") pgPrevisoes(parts[1]);
     else if (parts[0] === "dep") {
       if ((parts[1] || "").toUpperCase() === "DAF") pgDAF(parts[2], parts[3]); else pgDep((parts[1] || "").toUpperCase());
     } else if (parts[0] === "pcdt") {
