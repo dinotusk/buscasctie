@@ -90,3 +90,12 @@
 :root[data-theme="dark"] .ab-100{background:#f0f0f0}
 :root[data-theme="dark"] .d-ok .kh-top>.ico{color:#5fc46e}:root[data-theme="dark"] .d-p .kh-top>.ico{color:#ffd84d}:root[data-theme="dark"] .d-no .kh-top>.ico{color:#aab4c3}
 :root[data-theme="dark"] .kpi-d.on{border-color:#82b5ff;box-shadow:inset 0 0 0 1px #82b5ff}
+:root[data-theme="dark"] .cat-tit,:root[data-theme="dark"] .tab-cat .tbl td:nth-child(1) a,:root[data-theme="dark"] .cat-det dt{color:#f0f0f0}
+:root[data-theme="dark"] .cat-tit .ico,:root[data-theme="dark"] .cat-limpa,:root[data-theme="dark"] .cat-abre,:root[data-theme="dark"] .cat-deps summary{color:#82b5ff}
+:root[data-theme="dark"] .cat-campo label,:root[data-theme="dark"] .tab-cat .tbl td:nth-child(3) .cat-nome,:root[data-theme="dark"] .cat-det{color:#e6e6e6}
+:root[data-theme="dark"] .cat-conta,:root[data-theme="dark"] .cat-ativos,:root[data-theme="dark"] .fonte-pag{color:#c5c5c5}
+:root[data-theme="dark"] .cat-campo input,:root[data-theme="dark"] .cat-campo select{background:#1b1b1b;color:#f0f0f0;border-color:#888}
+:root[data-theme="dark"] .chip{background:#1c2b45;color:#c5d4eb}
+:root[data-theme="dark"] .tab-cat tr.aberta td{background:#1c2633}
+:root[data-theme="dark"] .cat-det{background:#13181f;border-color:#2f3a48}
+:root[data-theme="dark"] .cat-abre:hover{background:#1c2b45}

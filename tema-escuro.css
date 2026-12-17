@@ -622,6 +622,27 @@
 :root[data-theme="dark"] .ab-v{color:#fcfcfc}
 :root[data-theme="dark"] .ach-nota{color:#cccccc}
 :root[data-theme="dark"] .ach-per{color:#cccccc}
+:root[data-theme="dark"] .cat-tit{color:#fcfcfc}
+:root[data-theme="dark"] .cat-tit .ico{color:#81aefc}
+:root[data-theme="dark"] .cat-conta{color:#cccccc}
+:root[data-theme="dark"] .cat-campo label{color:#fcfcfc}
+:root[data-theme="dark"] .cat-campo input,:root[data-theme="dark"] .cat-campo select{border:1px solid #757575;border-radius:4px;background:#2d2e2f;color:#fcfcfc}
+:root[data-theme="dark"] .cat-limpa{color:#81aefc}
+:root[data-theme="dark"] .cat-ativos{color:#cccccc}
+:root[data-theme="dark"] .chip{border-radius:12px;background:#2d2e2f;color:#fcfcfc}
+:root[data-theme="dark"] .tab-cat .tbl td:nth-child(1) a{color:#fcfcfc}
+:root[data-theme="dark"] .tab-cat .tbl td:nth-child(3) .cat-nome{color:#fcfcfc}
+:root[data-theme="dark"] .tab-cat .tbl td:nth-child(3) .cat-nome:hover{color:#81aefc}
+:root[data-theme="dark"] .cat-abre{border:0;background:none;color:#81aefc;border-radius:4px}
+:root[data-theme="dark"] .cat-abre:hover{background:#2d2e2f}
+:root[data-theme="dark"] .tab-cat tr.aberta td{background:#2d2e2f!important}
+:root[data-theme="dark"] .cat-det{border-radius:4px;background:#2d2e2f;border:1px solid #4a4a4a;color:#fcfcfc}
+:root[data-theme="dark"] .cat-det dt{color:#fcfcfc}
+:root[data-theme="dark"] .cat-deps summary{color:#81aefc}
+:root[data-theme="dark"] .fonte-pag{color:#cccccc}
+@media (max-width:700px){:root[data-theme="dark"] .tab-cat .tbl tr{border-bottom:1px solid #4a4a4a}}
+@media (max-width:700px){:root[data-theme="dark"] .tab-cat .tbl td{border:0;background:none!important}}
+@media (max-width:700px){:root[data-theme="dark"] .tab-cat .tbl td:nth-child(2){color:#cccccc}}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -714,5 +735,14 @@
 :root[data-theme="dark"] .ab-100{background:#f0f0f0}
 :root[data-theme="dark"] .d-ok .kh-top>.ico{color:#5fc46e}:root[data-theme="dark"] .d-p .kh-top>.ico{color:#ffd84d}:root[data-theme="dark"] .d-no .kh-top>.ico{color:#aab4c3}
 :root[data-theme="dark"] .kpi-d.on{border-color:#82b5ff;box-shadow:inset 0 0 0 1px #82b5ff}
+:root[data-theme="dark"] .cat-tit,:root[data-theme="dark"] .tab-cat .tbl td:nth-child(1) a,:root[data-theme="dark"] .cat-det dt{color:#f0f0f0}
+:root[data-theme="dark"] .cat-tit .ico,:root[data-theme="dark"] .cat-limpa,:root[data-theme="dark"] .cat-abre,:root[data-theme="dark"] .cat-deps summary{color:#82b5ff}
+:root[data-theme="dark"] .cat-campo label,:root[data-theme="dark"] .tab-cat .tbl td:nth-child(3) .cat-nome,:root[data-theme="dark"] .cat-det{color:#e6e6e6}
+:root[data-theme="dark"] .cat-conta,:root[data-theme="dark"] .cat-ativos,:root[data-theme="dark"] .fonte-pag{color:#c5c5c5}
+:root[data-theme="dark"] .cat-campo input,:root[data-theme="dark"] .cat-campo select{background:#1b1b1b;color:#f0f0f0;border-color:#888}
+:root[data-theme="dark"] .chip{background:#1c2b45;color:#c5d4eb}
+:root[data-theme="dark"] .tab-cat tr.aberta td{background:#1c2633}
+:root[data-theme="dark"] .cat-det{background:#13181f;border-color:#2f3a48}
+:root[data-theme="dark"] .cat-abre:hover{background:#1c2b45}
 
 }

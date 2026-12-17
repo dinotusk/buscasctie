@@ -360,6 +360,7 @@
     sem_dados: null};
   const icoSit = (s2) => ICO_SIT[s2] || ico("clock");
   const SIT_NOME = {com_dados: "Dados completos", parcial: "Dados parciais", sem_dados: "Aguardando dados"};
+  const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
   const SETA_VAR = (sobe) => `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${sobe ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"}"/></svg>`;
   const mesTxt = (ym) => `${MES[+ym.slice(5, 7) - 1]}/${ym.slice(0, 4)}`;
   const mi = (v, d = 1) => `${n(v / 1e6, d)} mi`;
@@ -464,7 +465,7 @@
     }).join("")}</section>`;
   }
   // status central: disponibilidade dos dados no Painel (meta.disp)
-  const DISP = {completo: ["b-ok", "Dados completos"], parcial: ["b-p", "Dados parciais"], "sem_dados": ["b-no", "Dados ainda não disponíveis"]};
+  const DISP = {completo: ["b-ok", "Dados completos"], parcial: ["b-p", "Dados parciais"], "sem_dados": ["b-no", "Aguardando dados"]};
   const divergencia = '<span class="badge b-p" title="A origem traz mais de uma linha para o mesmo estado e ano">Dado em validação</span>';
   const dispTxt = (i) => DISP[i.meta.disp][1];
   // o que cada selo quer dizer, o que já existe e o que falta, numa linha só
@@ -475,7 +476,7 @@
     if (m.falta) p.push(`<span><b>Falta:</b> ${esc(m.falta)}</span>`);
     return `<div class="disp-linha disp-${m.disp}">${p.join("")}</div>`;
   };
-  const stDisp = (i) => `<span class="badge ${DISP[i.meta.disp][0]}">${DISP[i.meta.disp][1]}</span>`;
+  const stDisp = (i) => `<span class="badge badge-sit ${DISP[i.meta.disp][0]}">${icoSit({completo: "com_dados"}[i.meta.disp] || i.meta.disp)}${DISP[i.meta.disp][1]}</span>`;
   const statusInd = (i) => stDisp(i);
   const indDe = (dado) => B.indicadores.find((i) => i.dado === dado);
   // Tira o "Sim." / "Não:" do começo do texto: os destaques têm título, não pergunta
@@ -582,6 +583,7 @@
     });
     if (!corpo || corpo.rows.length < 3 || t.closest(".doc")) return;
     t.querySelectorAll("thead th").forEach((th) => {
+      if (th.querySelector(".sem-ordem")) return; // coluna de ações: não se ordena
       const rotulo = th.innerHTML; th.setAttribute("aria-sort", "none");
       th.innerHTML = `<button type="button" class="tbl-ord" title="Ordenar">${rotulo}${icoOrd("none")}</button>`;
       th.querySelector("button").onclick = () => ordena(th);
@@ -2952,23 +2954,51 @@ ${comoLer}${sumario}
     const lista = B.indicadores.filter((i) => naSit(i, sit) && (!dep || i.dep === dep));
     const deps = ["DAF", "DECIS", "DECIT", "DGITS"]; const cnt = (d, s2) => B.indicadores.filter((i) => (!d || i.dep === d) && naSit(i, s2)).length;
     const link = (s2, d) => `#/catalogo?sit=${s2}&dep=${d}`;
-    const resumo = (d) => `${pl(cnt(d, ""), "indicador", "indicadores")}: ${n(cnt(d, "com"))} com dados completos, ${n(cnt(d, "parcial"))} com dados parciais e ${n(cnt(d, "sem_dados"))} aguardando dados`;
-    main.innerHTML = `<div class="sec-kicker">CATÁLOGO OFICIAL</div><h1 class="titulo-pagina">Os ${B.indicadores.length} indicadores da SCTIE</h1>
-      <section class="kpis">${deps.map((d) => `<a class="kpi" href="${link("", d)}"><div class="k">${d}</div><div class="v">${cnt(d, "")} <small>indicadores</small></div><div class="s">${n(cnt(d, "com"))} completos, ${pl(cnt(d, "parcial"), "parcial", "parciais")} e ${n(cnt(d, "sem_dados"))} aguardando dados</div></a>`).join("")}</section>
-      ${leitura([{f: null, q: "Indicadores com dados no Painel", a: `<b>${cnt("", "com")} com dados completos</b>, ${n(cnt("", "parcial"))} com dados parciais e ${n(cnt("", "sem_dados"))} aguardando dados, de ${B.indicadores.length}.`},
-    {q: "Indicadores por departamento", a: deps.map((d) => `<b>${d}</b>: ${resumo(d)}`).join("<br>"), e: "Aguardando dados significa que o dado ainda não chegou ao Painel. A disponibilidade não é avaliação de desempenho dos departamentos."}])}
-      <div class="filter-pills claro">${[["", "Todos"], ["com", "Dados completos"], ["parcial", "Dados parciais"], ["sem_dados", "Aguardando dados"]].map(([s2, t]) => `<a class="pill ${s2 === sit ? "on" : ""}"${s2 === sit ? ' aria-current="true"' : ""} href="${link(s2, dep)}">${t} (${cnt(dep, s2)})</a>`).join("")}
-        ${["", ...deps].map((d) => `<a class="pill ${d === dep ? "on" : ""}"${d === dep ? ' aria-current="true"' : ""} href="${link(sit, d)}">${d || "Todos os departamentos"}</a>`).join("")}</div>
-      ${lista.length ? cardWrap(`<div class="cat-busca"><label for="cat-q">Buscar nesta lista</label><input id="cat-q" type="search" placeholder="Código ou parte do nome, ex.: 102 ou PCDT" autocomplete="off"><span id="cat-conta" class="e" role="status" aria-live="polite">${pl(lista.length, "indicador", "indicadores")}</span></div><p class="e so-celular">Em telas pequenas aparecem só código, nome e situação. Toque no indicador para ver fonte e período.</p><div class="tab-cat">${tabela(["ID", "Departamento", "Indicador oficial", "Situação", "Fonte dos dados", "Acesso", "Período ou o que falta"], lista.map((i) => [`<a href="#/indicador/${i.id}">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}">${esc(i.nome)}</a>`, stDisp(i), `<small>${fonteInd(i)}</small>`, seloAcesso(acessoInd(i)), `<small>${esc(i.meta.falta || i.meta.periodo || i.obs)}</small>`]))}</div><div class="acts"><button type="button" class="b1" id="baixar-catalogo">Baixar esta lista (CSV)</button></div>`) : cardWrap(`<div class="vazio-cat" role="status"><p><b>Nenhum indicador encontrado</b></p><p class="e">${dep ? `O ${dep} não possui indicadores ${{com: "com dados completos", parcial: "com dados parciais", sem_dados: "aguardando dados"}[sit] || "nessa situação"}.` : "Nenhum indicador nessa situação."} Altere a seleção ou limpe os filtros.</p><p><a class="b1" href="#/catalogo">Limpar filtros</a></p></div>`)}`;
-    if (!dep && !sit) main.insertAdjacentHTML("beforeend", cardWrap(`<div class="kind"><span>SITUAÇÃO DAS FRENTES E PRÓXIMOS DADOS</span></div>${tabela(["Frente", "O que já pode ser acompanhado", "Próxima informação necessária"], FRENTES.map((f) => f.map(esc)))}`));
-    const cq = document.getElementById("cat-q");
-    if (cq) cq.oninput = () => {
-      const t = norm(cq.value); let k = 0;
-      main.querySelectorAll(".tab-cat tbody tr").forEach((tr) => { const c = tr.cells; const ok = !t || norm(c[0].textContent + " " + c[2].textContent).includes(t); tr.hidden = !ok; if (ok) k++; });
-      document.getElementById("cat-conta").textContent = t ? `${pl(k, "indicador encontrado", "indicadores encontrados")} de ${n(lista.length)}` : pl(lista.length, "indicador", "indicadores");
+    const NSIT = {com: "Dados completos", parcial: "Dados parciais", sem_dados: "Aguardando dados"};
+    let guardado = {}; try { guardado = JSON.parse(sessionStorage.getItem("cat-estado") || "{}"); } catch (e) { guardado = {}; }
+    const qIni = guardado.sit === sit && guardado.dep === dep ? guardado.q || "" : "";
+    // detalhe da linha: fonte, acesso, período, o que falta e observações, aberto pelo botão Detalhes
+    const det = (i) => {
+      const per = i.meta.periodo || ""; const falta = i.meta.falta || ""; const obs = i.obs && i.obs !== falta && i.obs !== per ? i.obs : "";
+      return `<div class="cat-det" id="det-${i.id}" hidden><dl><div><dt>Fonte</dt><dd>${fonteInd(i)}</dd></div><div><dt>Acesso</dt><dd>${acessoInd(i) ? esc(acessoInd(i)) : "Não informado"}</dd></div>${per ? `<div><dt>Período</dt><dd>${esc(per)}</dd></div>` : ""}${i.situacao !== "com_dados" && falta ? `<div class="cd-largo"><dt>O que falta</dt><dd>${esc(falta)}</dd></div>` : ""}${obs ? `<div class="cd-largo"><dt>Observações</dt><dd>${esc(obs)}</dd></div>` : ""}</dl><p><a href="#/indicador/${i.id}">Abrir a página do indicador</a></p></div>`;
     };
+    const linhas = lista.map((i) => [`<a href="#/indicador/${i.id}" class="cat-id">${i.id}</a>`, i.dep, `<a href="#/indicador/${i.id}" class="cat-nome">${esc(i.nome)}</a>${det(i)}`, stDisp(i), `<button type="button" class="cat-abre" aria-expanded="false" aria-controls="det-${i.id}"><span>Detalhes</span><span class="sr-only"> de ${i.id}</span>${SETA_PG}</button>`]);
+    const filtroAtivo = sit || dep;
+    main.innerHTML = `<div class="cab-pag"><h1 class="titulo-pagina">Catálogo de indicadores</h1><p class="cab-versao">${ico("calendar-alt")}Uso interno - versão de ${esc(B.gerado_em)}</p></div>
+      ${cartoesDisp(dep, sit)}
+      ${cardWrap(`<div class="cat-cab"><h2 class="cat-tit">${ico("clipboard-list")}Consultar indicadores</h2><span id="cat-conta" class="cat-conta" role="status" aria-live="polite"></span></div>
+        <div class="cat-filtros"><div class="cat-campo cat-q"><label for="cat-q">Buscar por código ou nome</label><input id="cat-q" type="search" placeholder="Por exemplo: 102 ou PCDT" autocomplete="off" value="${esc(qIni)}"></div>
+          <div class="cat-campo"><label for="cat-dep">Departamento</label><select id="cat-dep">${["", ...deps].map((d) => `<option value="${d}"${d === dep ? " selected" : ""}>${d ? `${d} (${cnt(d, sit)})` : `Todos os departamentos (${cnt("", sit)})`}</option>`).join("")}</select></div>
+          <a class="cat-limpa" id="cat-limpa" href="#/catalogo"${filtroAtivo || qIni ? "" : " hidden"}>Limpar filtros ${ICO_X}</a></div>
+        ${filtroAtivo ? `<p class="cat-ativos">Filtros ativos: ${sit ? `<span class="chip">${NSIT[sit]}</span>` : ""}${dep ? `<span class="chip">${dep}</span>` : ""}</p>` : ""}
+        ${lista.length ? `<div class="tab-cat">${tabela(["Código", "Área", "Indicador oficial", "Situação", `<span class="sr-only sem-ordem">Detalhes</span>`], linhas)}</div>
+        <p class="vazio-cat" id="cat-vazio" role="status" hidden><b>Nenhum indicador encontrado.</b> Confira a grafia ou <a href="#/catalogo">limpe os filtros</a>.</p>
+        <div class="acts cat-acts"><button type="button" class="b2" id="baixar-catalogo">${icoGer("baixar", "p")}<span>Baixar CSV</span></button></div>` : `<div class="vazio-cat" role="status"><p><b>Nenhum indicador encontrado</b></p><p class="e">${dep ? `O ${dep} não possui indicadores ${{com: "com dados completos", parcial: "com dados parciais", sem_dados: "aguardando dados"}[sit] || "nessa situação"}.` : "Nenhum indicador nessa situação."} Altere a seleção ou limpe os filtros.</p><p><a class="b1" href="#/catalogo">Limpar filtros</a></p></div>`}`)}
+      <details class="cat-deps"><summary>${ico("chart-bar", "p")}Consultar distribuição por departamento</summary>${tabela(["Departamento", "Total", "Dados completos", "Dados parciais", "Aguardando dados"], deps.map((d) => [`<a href="${link("", d)}">${d}</a>`, n(cnt(d, "")), `<a href="${link("com", d)}">${n(cnt(d, "com"))}</a>`, `<a href="${link("parcial", d)}">${n(cnt(d, "parcial"))}</a>`, `<a href="${link("sem_dados", d)}">${n(cnt(d, "sem_dados"))}</a>`]).concat([["<b>SCTIE</b>", `<b>${n(cnt("", ""))}</b>`, `<b>${n(cnt("", "com"))}</b>`, `<b>${n(cnt("", "parcial"))}</b>`, `<b>${n(cnt("", "sem_dados"))}</b>`]]), [1, 2, 3, 4])}<p class="e">“Com dados” reúne completos e parciais. Aguardando dados significa que o dado ainda não chegou ao painel; não é resultado zero nem avaliação de desempenho dos departamentos.</p></details>
+      <p class="fonte-pag"><span><b>Fonte:</b> Catálogo de indicadores da SCTIE</span><a href="#/fontes">Fontes e metodologia</a></p>`;
+    if (!dep && !sit) main.insertAdjacentHTML("beforeend", cardWrap(`<div class="kind"><span>SITUAÇÃO DAS FRENTES E PRÓXIMOS DADOS</span></div>${tabela(["Frente", "O que já pode ser acompanhado", "Próxima informação necessária"], FRENTES.map((f) => f.map(esc)))}`));
+    const cd = document.getElementById("cat-dep"); if (cd) cd.onchange = () => { location.hash = link(sit, cd.value); };
+    const cq = document.getElementById("cat-q"); const conta = document.getElementById("cat-conta");
+    const bate = (id, nome, t) => !t || norm(`${id} ${id.replace("SCTIE-", "")} ${nome}`).includes(t);
+    const visiveis = () => { const t = norm(cq ? cq.value : ""); return lista.filter((i) => bate(i.id, i.nome, t)); };
+    const aplica = () => {
+      const t = norm(cq ? cq.value : ""); let k = 0;
+      main.querySelectorAll(".tab-cat tbody tr").forEach((tr) => { const ok = bate(tr.querySelector(".cat-id").textContent, tr.querySelector(".cat-nome").textContent, t); tr.hidden = !ok; if (ok) k++; });
+      const tot = t ? k : lista.length;
+      if (conta) conta.textContent = t || filtroAtivo ? `${pl(tot, "indicador", "indicadores")} de ${n(B.indicadores.length)}` : pl(tot, "indicador", "indicadores");
+      const v = document.getElementById("cat-vazio"); if (v) v.hidden = !(t && !k);
+      const lp = document.getElementById("cat-limpa"); if (lp) lp.hidden = !(t || filtroAtivo);
+      const bc = document.getElementById("baixar-catalogo"); if (bc) { bc.querySelector("span").textContent = `Baixar CSV (${n(tot)})`; bc.disabled = !tot; }
+      try { sessionStorage.setItem("cat-estado", JSON.stringify({sit, dep, q: cq ? cq.value : ""})); } catch (e) { /* sem armazenamento */ }
+    };
+    if (cq) cq.oninput = aplica; aplica();
+    const lp = document.getElementById("cat-limpa"); if (lp) lp.onclick = () => { try { sessionStorage.removeItem("cat-estado"); } catch (e) { /* sem armazenamento */ } if (cq) cq.value = ""; };
+    main.querySelectorAll(".cat-abre").forEach((b) => (b.onclick = () => {
+      const d2 = document.getElementById(b.getAttribute("aria-controls")); const ab = b.getAttribute("aria-expanded") !== "true";
+      d2.hidden = !ab; b.setAttribute("aria-expanded", String(ab)); b.querySelector("span").textContent = ab ? "Recolher" : "Detalhes"; b.closest("tr").classList.toggle("aberta", ab);
+    }));
     const bc = document.getElementById("baixar-catalogo"); if (bc) bc.onclick = () => baixarCSV("catalogo_sctie.csv", [["ID", "Departamento", "Indicador", "Disponibilidade", "Fonte dos dados (Painel)", "Acesso à fonte", "Período de referência", "O que falta", "Unidade", "Cobertura", "Fonte indicada (COMAV)", "Área responsável"],
-      ...lista.map((i) => {
+      ...visiveis().map((i) => {
         const c = i.meta.comav || {}; return [i.id, i.dep, i.nome, dispTxt(i), fonteInd(i, false), acessoInd(i) || "—", i.meta.periodo, i.meta.falta, i.meta.unidade, i.meta.cobertura, c.origem || c.onde || "", c.coord || ""];
       })]);
   }
