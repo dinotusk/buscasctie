@@ -628,7 +628,8 @@
     const nome = `${titulo.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 60) || "tabela"}.csv`;
     const extra = kind.querySelector(":scope > span.d");
     const barra = document.createElement("div"); barra.className = "tbl-barra";
-    barra.innerHTML = `<span class="tbl-titulo">${esc(titulo)}</span>${temCSV ? "" : `<span class="tbl-acoes nao-imprime"><button type="button" class="tbl-acao" id="tbl-csv-${i}" aria-label="Baixar a tabela “${esc(titulo)}” em CSV" data-dica="Baixar em CSV">${ICO_CSV}</button></span>`}`;
+    const icoK = kind.querySelector(":scope > span:first-child > svg.ico");
+    barra.innerHTML = `<span class="tbl-titulo${icoK ? " com-ico" : ""}">${icoK ? icoK.outerHTML : ""}${esc(titulo)}</span>${temCSV ? "" : `<span class="tbl-acoes nao-imprime"><button type="button" class="tbl-acao" id="tbl-csv-${i}" aria-label="Baixar a tabela “${esc(titulo)}” em CSV" data-dica="Baixar em CSV">${ICO_CSV}</button></span>`}`;
     const acs = kind.querySelector(":scope > .kind-acoes"); // ícone de relatório já posto no cabeçalho
     if (acs) { let ac = barra.querySelector(".tbl-acoes"); if (!ac) { ac = document.createElement("span"); ac.className = "tbl-acoes nao-imprime"; barra.appendChild(ac); } [...acs.children].forEach((x) => ac.appendChild(x)); }
     kind.replaceWith(barra);
@@ -644,9 +645,123 @@
         notas.push(q.textContent.replace(/\s+/g, " ").trim()); q = q.nextElementSibling;
       }
       const cardT = t.closest(".card"); if (cardT) cardT.querySelectorAll(".aviso-sobre, p.w").forEach((a) => notas.unshift(a.textContent.replace(/\s+/g, " ").trim()));
-      baixarCSV(nome, [[...t.tHead.rows[0].cells].map((c) => c.textContent.replace(/\s+/g, " ").trim()), ...[...t.tBodies[0].rows].map((tr) => [...tr.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())), [], ...notas.map((x) => ["Nota", x]), ...(fonteTxt0 ? [["Fonte", fonteTxt0]] : []), ["Versão do painel", B.gerado_em]]);
+      baixarCSV(nome, [[...t.tHead.rows[0].cells].map((c) => c.textContent.replace(/\s+/g, " ").trim()), ...[...t.tBodies[0].rows, ...(t.tFoot ? t.tFoot.rows : [])].map((tr) => [...tr.cells].map((c) => c.textContent.replace(/\s+/g, " ").trim())), [], ...notas.map((x) => ["Nota", x]), ...(fonteTxt0 ? [["Fonte", fonteTxt0]] : []), ["Versão do painel", B.gerado_em]]);
     };
   }
+  // ---------- modelo de tabela: busca, Tabela/Com barras, total no rodapé e títulos em caixa de frase ----------
+  const TB_ICO = {busca: '<svg class="tb-ico" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false"><path d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"/></svg>', tabela: '<svg class="tb-ico" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false"><path d="M464 32H48C21.49 32 0 53.49 0 80v352c0 26.51 21.49 48 48 48h416c26.51 0 48-21.49 48-48V80c0-26.51-21.49-48-48-48zM224 416H64v-96h160v96zm0-160H64v-96h160v96zm224 160H288v-96h160v96zm0-160H288v-96h160v96z"/></svg>', barras: '<svg class="tb-ico" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false"><path d="M332.8 320h38.4c6.4 0 12.8-6.4 12.8-12.8V172.8c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v134.4c0 6.4 6.4 12.8 12.8 12.8zm96 0h38.4c6.4 0 12.8-6.4 12.8-12.8V76.8c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v230.4c0 6.4 6.4 12.8 12.8 12.8zm-288 0h38.4c6.4 0 12.8-6.4 12.8-12.8v-70.4c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v70.4c0 6.4 6.4 12.8 12.8 12.8zm96 0h38.4c6.4 0 12.8-6.4 12.8-12.8V108.8c0-6.4-6.4-12.8-12.8-12.8h-38.4c-6.4 0-12.8 6.4-12.8 12.8v198.4c0 6.4 6.4 12.8 12.8 12.8zM496 384H64V80c0-8.84-7.16-16-16-16H16C7.16 64 0 71.16 0 80v336c0 17.67 14.33 32 32 32h464c8.84 0 16-7.16 16-16v-32c0-8.84-7.16-16-16-16z"/></svg>', pino: '<svg class="tb-ico" viewBox="0 0 384 512" fill="currentColor" aria-hidden="true" focusable="false"><path d="M172.268 501.67C26.97 291.031 0 269.413 0 192 0 85.961 85.961 0 192 0s192 85.961 192 192c0 77.413-26.97 99.031-172.268 309.67-9.535 13.774-29.93 13.773-39.464 0zM192 272c44.183 0 80-35.817 80-80s-35.817-80-80-80-80 35.817-80 80 35.817 80 80 80z"/></svg>'};
+  const SIGLAS_T = Object.fromEntries(["SCTIE", "CEAF", "CESAF", "DAF", "DECIT", "DECIS", "DGITS", "PDP", "PCDT", "PCDTs", "UF", "UFs", "DF", "RA", "RAs", "IBGE", "SUS", "SQL", "IVS", "SIPLAM", "CATMAT", "CNES", "PFPB", "HIV", "DPOC", "TDAH", "DBDMBNAFAR", "DBDMPOPFARMA", "1A", "1B", "BR", "CSV", "PDF", "CID"].map((x) => [x.toLowerCase(), x]));
+  let NOMES_RE = null;
+  const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Títulos escritos em maiúsculas passam para caixa de frase, mantendo siglas e nomes próprios
+  function fraseCaso(txt, extra = []) {
+    const letras = txt.replace(/[^\p{L}]/gu, ""); const mai = letras.replace(/[^\p{Lu}]/gu, "").length;
+    if (!letras || mai / letras.length < 0.7) return txt;
+    if (!NOMES_RE) NOMES_RE = ["Farmácia Popular", "Mais Médicos", "Bolsa Família", "Distrito Federal", "Brasil", "Conitec", "ComprasGov", "Centro-Oeste", "Nordeste", "Norte", "Sudeste", "Sul", ...UFS.map((u) => B.uf[u].nome)].sort((a, b) => b.length - a.length);
+    let s = txt.toLowerCase().replace(/[\p{L}\p{N}]+/gu, (w) => SIGLAS_T[w] || w);
+    [...extra, ...NOMES_RE].forEach((nm) => { s = s.replace(new RegExp(`(?<![\\p{L}])${escRe(nm)}(?![\\p{L}])`, "giu"), nm); });
+    return s.replace(/^(\s*)(\p{Ll})/u, (m, a, c) => a + c.toUpperCase());
+  }
+  function titulosFrase(raiz = main) {
+    const mun = (location.hash.match(/^#\/municipio\/(\d+)/) || [])[1]; const m = mun && MUN.find((x) => x.ibge === mun); const extra = m ? [m.nome] : [];
+    raiz.querySelectorAll(".kind > span:first-child:not([data-fc]), .tbl-titulo:not([data-fc])").forEach((el) => {
+      if (el.closest(".doc")) return; el.dataset.fc = "1";
+      const nos = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) nos.push(w.currentNode);
+      const tudo = nos.map((x) => x.nodeValue).join(""); const novo = fraseCaso(tudo, extra); if (novo === tudo) return;
+      let i = 0; nos.forEach((x) => { const t = novo.slice(i, i + x.nodeValue.length); i += x.nodeValue.length; x.nodeValue = t; });
+    });
+  }
+  const PLURAL_T = {"mês": "meses", "país": "países", UF: "UFs", RA: "RAs"};
+  function entidadeTab(t) {
+    const th = t.tHead && t.tHead.rows[0] && t.tHead.rows[0].cells[0]; const w = (th ? th.textContent : "").replace(/\s+/g, " ").trim().split(/[\s(/]/)[0] || "";
+    if (!/^\p{L}{2,}$/u.test(w)) return {s: "", p: "itens"};
+    const s = SIGLAS_T[w.toLowerCase()] || w.toLowerCase();
+    const p = PLURAL_T[s] || (/^[A-Z]+$/.test(s) ? `${s}s` : /s$/.test(s) ? s : /ão$/.test(s) ? `${s.slice(0, -2)}ões` : /[rz]$/.test(s) ? `${s}es` : /m$/.test(s) ? `${s.slice(0, -1)}ns` : /l$/.test(s) ? `${s.slice(0, -1)}is` : `${s}s`);
+    return {s, p};
+  }
+  const txtCel = (c) => (c ? c.textContent.replace(/\s+/g, " ").trim() : "");
+  // total da tabela fica no rodapé, fora da ordenação e da paginação
+  function arrumaTotal(t) {
+    const corpo = t.tBodies[0]; if (!corpo || corpo.rows.length < 3) return;
+    const eh = (tr) => tr && tr.cells[0] && /^total\b/i.test(txtCel(tr.cells[0]));
+    const cand = [corpo.rows[0], corpo.rows[corpo.rows.length - 1]].filter((tr, k, a) => eh(tr) && a.indexOf(tr) === k); if (!cand.length) return;
+    const tf = t.tFoot || t.createTFoot(); tf.innerHTML = ""; cand.forEach((tr) => tf.appendChild(tr));
+  }
+  // colunas que aceitam barra: números não negativos, sem sinal, mesma unidade e mesmo número de casas decimais
+  function colunasBarras(t) {
+    const cab = t.tHead && t.tHead.rows[0]; const corpo = t.tBodies[0]; if (!cab || !corpo || corpo.rows.length < 3) return [];
+    if (/^(medida|indicador|contagem|item|campo|m[eé]trica|per[ií]odo|nº)/i.test(txtCel(cab.cells[0]))) return [];
+    const res = [];
+    [...cab.cells].forEach((th, i) => {
+      if (!i || !th.classList.contains("n") || /varia|diferen|posi[cç]|ordem|c[oó]digo|da meta/i.test(txtCel(th))) return;
+      let ok = true, pc = null, rs = null, dec = null; const vals = [];
+      [...corpo.rows].forEach((tr) => {
+        const c = tr.cells[i]; const x = txtCel(c); if (!ok || !x || /^(sem dado|n\/d|[—–-])$/i.test(x)) return;
+        if (c.querySelector("input, select, button, .meta-barra, svg:not(.ico)") || /^[+−-]/.test(x)) { ok = false; return; }
+        const v = numeroCelula(x); if (v == null || v < 0) { ok = false; return; }
+        const p = x.includes("%"), r = x.includes("R$"), d = ((x.match(/,(\d+)/) || [])[1] || "").length;
+        if (pc === null) { pc = p; rs = r; dec = d; } else if (pc !== p || rs !== r || dec !== d) ok = false;
+        vals.push(v);
+      });
+      if (ok && vals.length >= 3 && Math.max(...vals) > 0 && !vals.every((v) => Number.isInteger(v) && v >= 1990 && v <= 2100)) res.push(i);
+    });
+    return res.length <= 4 ? res : [];
+  }
+  const modoTab = () => { try { return localStorage.getItem("tab-modo") === "barras" ? "barras" : "tabela"; } catch (e) { return "tabela"; } };
+  function aplicaModo(t, modo) {
+    const cols = (t.dataset.colsB || "").split(",").filter(Boolean).map(Number); const wrap = t.closest(".tabela-wrap"); if (!cols.length || !wrap) return;
+    wrap.dataset.modo = modo; const pilha = t.tHead.rows[0].cells.length >= 4; wrap.dataset.barra = pilha ? "pilha" : "lado"; const fe = wrap.previousElementSibling;
+    if (fe && fe.classList.contains("tb-ferr")) fe.querySelectorAll(".tb-modo button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modo)));
+    if (modo !== "barras") return;
+    cols.forEach((i, k) => {
+      const th = t.tHead.rows[0].cells[i]; if (th) th.classList.add(`tb-c${k}`);
+      const cel = [...t.tBodies[0].rows].map((tr) => tr.cells[i]).filter(Boolean);
+      const mx = Math.max(...cel.map((c) => numeroCelula(txtCel(c)) || 0)) || 1;
+      cel.forEach((c) => {
+        const v = numeroCelula(txtCel(c)); let tk = c.querySelector(":scope > .tb-trk");
+        if (v == null) { if (tk) tk.remove(); return; }
+        if (!tk) { c.insertAdjacentHTML(pilha ? "beforeend" : "afterbegin", '<span class="tb-trk" aria-hidden="true"><i></i></span>'); tk = pilha ? c.lastElementChild : c.firstElementChild; }
+        c.classList.add(`tb-c${k}`); tk.firstElementChild.style.width = `${Math.max(0, v) / mx * 100}%`;
+      });
+    });
+  }
+  function buscaTab(t) {
+    const fe = t.closest(".tabela-wrap").previousElementSibling; const inp = fe && fe.querySelector(".tb-q"); if (!inp) return;
+    const q = norm(inp.value.trim()); let vis = 0;
+    [...t.tBodies[0].rows].forEach((tr) => { const ok = !q || norm(tr.textContent).includes(q); if (ok) { tr.removeAttribute("data-busca"); if (!tr.hidden) vis++; } else tr.dataset.busca = "fora"; });
+    if (t.tFoot) t.tFoot.hidden = !!q;
+    const wrap = t.closest(".tabela-wrap"); let vz = wrap.parentElement.querySelector(`.tb-vazio[data-de="${t.dataset.kit}"]`);
+    if (q && !vis) {
+      if (!vz) { wrap.insertAdjacentHTML("afterend", `<p class="tb-vazio" role="status" data-de="${t.dataset.kit}"></p>`); vz = wrap.nextElementSibling; }
+      vz.innerHTML = `Nenhum resultado para “${esc(inp.value.trim())}”. <button type="button" class="tb-limpa">Limpar busca</button>`;
+    } else if (vz) vz.remove();
+    t.dataset.pg = "1"; pgAplica(t);
+  }
+  let TB_N = 0;
+  function kitTabela(t) {
+    if (t.dataset.kit || t.closest(".doc, .sr-only, .adm-caixa, details, .tab-cat")) return;
+    const corpo = t.tBodies[0]; const wrap = t.closest(".tabela-wrap"); if (!corpo || !wrap) return;
+    t.dataset.kit = String(++TB_N); arrumaTotal(t);
+    // nome do lugar na primeira coluna com o marcador de mapa
+    [...corpo.rows].forEach((tr) => { const a = tr.cells[0] && tr.cells[0].querySelector(':scope > a[href^="#/uf/"], :scope > a[href^="#/municipio/"]'); if (a && !a.querySelector("svg")) { a.classList.add("tb-lugar"); a.insertAdjacentHTML("afterbegin", TB_ICO.pino); } });
+    const card = wrap.closest(".card, .seg-box") || wrap.parentElement;
+    const busca = corpo.rows.length > PG_MIN && !card.querySelector('input[type="search"]:not(.tb-q), input[type="text"]:not(.tb-q)');
+    const cols = colunasBarras(t); if (cols.length) t.dataset.colsB = cols.join(",");
+    if (!busca && !cols.length) return;
+    const ent = entidadeTab(t); const rot = ent.s ? `Buscar ${ent.s}` : "Buscar na tabela";
+    wrap.insertAdjacentHTML("beforebegin", `<div class="tb-ferr nao-imprime">${busca ? `<label class="tb-busca">${TB_ICO.busca}<input type="search" class="tb-q" placeholder="${esc(rot)}" aria-label="${esc(rot)}" autocomplete="off"></label>` : ""}${cols.length ? `<div class="tb-modo" role="group" aria-label="Exibição da tabela"><button type="button" data-modo="tabela" aria-pressed="false">${TB_ICO.tabela}Tabela</button><button type="button" data-modo="barras" aria-pressed="false">${TB_ICO.barras}Com barras</button></div>` : ""}</div>`);
+    if (cols.length) aplicaModo(t, modoTab());
+    // linhas refeitas por outro filtro: refaz total, busca e barras
+    new MutationObserver(() => { arrumaTotal(t); if (t.dataset.colsB) aplicaModo(t, wrap.dataset.modo || "tabela"); if (busca) buscaTab(t); }).observe(corpo, {childList: true});
+  }
+  document.addEventListener("input", (ev) => { if (!ev.target.classList || !ev.target.classList.contains("tb-q")) return; const t = ev.target.closest(".tb-ferr").nextElementSibling.querySelector("table"); if (t) buscaTab(t); });
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest(".tb-modo button, .tb-limpa"); if (!b) return;
+    if (b.classList.contains("tb-limpa")) { const t = document.querySelector(`table[data-kit="${b.parentElement.dataset.de}"]`); const inp = t && t.closest(".tabela-wrap").previousElementSibling.querySelector(".tb-q"); if (inp) { inp.value = ""; buscaTab(t); inp.focus(); } return; }
+    const t = b.closest(".tb-ferr").nextElementSibling.querySelector("table"); if (!t) return;
+    try { localStorage.setItem("tab-modo", b.dataset.modo); } catch (e) { /* preferência só nesta visita */ }
+    aplicaModo(t, b.dataset.modo);
+  });
   function ajustaTabelas(raiz) {
     raiz.querySelectorAll("table.tbl:not([data-ds])").forEach((t, i) => {
       t.dataset.ds = "1";
@@ -657,6 +772,7 @@
       if (titulo && !t.caption) t.createCaption().outerHTML = `<caption class="sr-only">${esc(titulo)}</caption>`;
       cabecalhoOrdenavel(t);
       if (kind && titulo && !t.closest("details")) barraDeTitulo(t, kind, titulo, i);
+      kitTabela(t);
     });
   }
   // Paginação das tabelas longas no padrão do DS gov.br (rodapé com Exibir, "1 a 10 de N itens", página e setas),
@@ -671,27 +787,25 @@
       t.dataset.pgOk = "1"; t.dataset.pp = t.dataset.pp || "10"; t.dataset.pg = t.dataset.pg || "1";
       const wrap = t.parentElement; wrap.style.maxHeight = "none"; wrap.style.overflowY = "visible";
       const id = ++PG_N; const nome = t.caption ? t.caption.textContent.trim() : "tabela";
-      wrap.insertAdjacentHTML("afterend", `<nav class="pag-tab nao-imprime" aria-label="Paginação: ${esc(nome)}">
-        <label class="pg-campo">Exibir <select class="pg-pp" aria-label="Itens por página">${[10, 20, 50].map((k) => `<option value="${k}"${String(k) === t.dataset.pp ? " selected" : ""}>${k}</option>`).join("")}<option value="todos"${t.dataset.pp === "todos" ? " selected" : ""}>Todos</option></select></label>
-        <span class="pg-div" aria-hidden="true"></span><span class="pg-info" role="status" aria-live="polite"></span>
-        <label class="pg-campo pg-ir">Página <select class="pg-pag" id="pg-pag-${id}"></select> <span class="pg-np"></span></label>
-        <span class="pg-div" aria-hidden="true"></span><span class="pg-setas"><button type="button" class="pg-ant" aria-label="Página anterior">${SETA_PG}</button><button type="button" class="pg-prox" aria-label="Próxima página">${SETA_PG}</button></span></nav>`);
+      wrap.insertAdjacentHTML("afterend", `<nav class="pag-tab nao-imprime" aria-label="Paginação: ${esc(nome)}"><span class="pg-info" role="status" aria-live="polite"></span><span class="pg-setas"><button type="button" class="pg-ant" aria-label="Página anterior">${SETA_PG}</button><b class="pg-np"></b><button type="button" class="pg-prox" aria-label="Próxima página">${SETA_PG}</button></span></nav>`);
       // ordenar ou filtrar volta para a primeira página
-      new MutationObserver(() => { t.dataset.pg = "1"; pgAplica(t); }).observe(corpo, {childList: true, attributes: true, attributeFilter: ["hidden"], subtree: true});
+      new MutationObserver((ms) => { if (!ms.some((m) => m.target === corpo || m.type === "attributes")) return; t.dataset.pg = "1"; pgAplica(t); }).observe(corpo, {childList: true, attributes: true, attributeFilter: ["hidden"], subtree: true});
       pgAplica(t);
     });
   }
   function pgAplica(t) {
     const nav = t.parentElement.nextElementSibling; if (!nav || !nav.classList.contains("pag-tab")) return;
-    const todas = [...t.tBodies[0].rows]; const rows = todas.filter((r) => !r.hidden);
+    const todas = [...t.tBodies[0].rows]; const rows = todas.filter((r) => !r.hidden && r.dataset.busca !== "fora");
     const pp = t.dataset.pp === "todos" ? Math.max(rows.length, 1) : +t.dataset.pp || 10; const np = Math.max(1, Math.ceil(rows.length / pp));
     const pg = Math.min(Math.max(1, +t.dataset.pg || 1), np); t.dataset.pg = pg;
     const ini = (pg - 1) * pp, fim = Math.min(ini + pp, rows.length);
     todas.forEach((r) => r.removeAttribute("data-pg")); rows.forEach((r, i) => { if (i < ini || i >= fim) r.dataset.pg = "fora"; });
-    nav.hidden = rows.length <= PG_MIN;
-    nav.querySelector(".pg-info").textContent = rows.length ? `${n(ini + 1)} a ${n(fim)} de ${n(rows.length)} ${rows.length === 1 ? "item" : "itens"}` : "Nenhum item";
-    const sel = nav.querySelector(".pg-pag"); if (sel.options.length !== np) sel.innerHTML = Array.from({length: np}, (_, k) => `<option value="${k + 1}">${k + 1}</option>`).join(""); sel.value = String(pg);
-    nav.querySelector(".pg-np").textContent = `de ${n(np)}`; nav.querySelector(".pg-ant").disabled = pg <= 1; nav.querySelector(".pg-prox").disabled = pg >= np;
+    const buscando = todas.some((r) => r.dataset.busca === "fora");
+    nav.hidden = rows.length <= PG_MIN && !buscando || !rows.length;
+    const ent = entidadeTab(t);
+    nav.querySelector(".pg-info").textContent = rows.length ? `${n(ini + 1)}–${n(fim)} de ${n(rows.length)} ${rows.length === 1 ? (ent.s || "item") : ent.p}` : "";
+    nav.querySelector(".pg-setas").hidden = np <= 1;
+    nav.querySelector(".pg-np").textContent = `${n(pg)} de ${n(np)}`; nav.querySelector(".pg-ant").disabled = pg <= 1; nav.querySelector(".pg-prox").disabled = pg >= np;
   }
   // mostra a página onde está uma linha (ex.: RA escolhida no mapa)
   function pgMostraLinha(tr) {
@@ -710,7 +824,7 @@
     const card = nav.closest(".card"); if (card && card.getBoundingClientRect().top < 70) card.scrollIntoView({block: "start"});
   });
   function ajustaGraficos(raiz) {
-    ajustaTabelas(raiz); paginaTabelas(raiz);
+    ajustaTabelas(raiz); paginaTabelas(raiz); titulosFrase(raiz);
     raiz.querySelectorAll(".gb:not(.gb-mini):not([data-eixos])").forEach((g) => {
       g.dataset.eixos = "1"; const card = g.closest(".card, .rel-bloco, .seg-box") || g.parentElement;
       let kind = null; for (const k of card.querySelectorAll(".kind")) {
@@ -1383,9 +1497,9 @@
         ${leitura([3, 7].map((k) => leituraPfpb()[k]).filter(Boolean), {f: "lista"})}
         <section class="colunas2"><div class="col-a">${cardWrap(`<div class="kind"><span>FARMÁCIAS PARTICIPANTES POR REGIÃO E UF</span><span class="d">${fonteTxt("lista")} - ${fonteTxt("ibge")}</span></div>${(() => {
     const ordR = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]; const us = UFS.slice().sort((a, b) => ordR.indexOf(B.uf[a].regiao) - ordR.indexOf(B.uf[b].regiao) || B.uf[a].nome.localeCompare(B.uf[b].nome));
-    const linhas = us.map((u) => [esc(B.uf[u].regiao), `<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, coberturaTxt(u), n(B.uf[u].farmacias), n(B.uf[u].farmacias / pop(u) * 1e5, 1)]);
+    const linhas = us.map((u) => [`<a href="#/uf/${u}">${esc(B.uf[u].nome)}</a>`, esc(B.uf[u].regiao), coberturaTxt(u), n(B.uf[u].farmacias), n(B.uf[u].farmacias / pop(u) * 1e5, 1)]);
     const tf = UFS.reduce((s2, u) => s2 + B.uf[u].farmacias, 0), tm = UFS.reduce((s2, u) => s2 + B.uf[u].mun_com_farmacia, 0), tt = UFS.reduce((s2, u) => s2 + B.uf[u].mun_total, 0), tp = UFS.reduce((s2, u) => s2 + pop(u), 0);
-    return tabela(["Região", "UF", "Municípios com farmácia", "Farmácias", "Por 100 mil hab."], [...linhas, ["<b>Total</b>", "<b>Brasil</b>", `<b>${n(tm)} de ${n(tt)}</b>`, `<b>${n(tf)}</b>`, `<b>${n(tf / tp * 1e5, 1)}</b>`]], [3, 4]) + `<p class="e">Taxa por 100 mil habitantes com a população IBGE 2026.</p>`;
+    return tabela(["UF", "Região", "Municípios com farmácia", "Farmácias", "Por 100 mil hab."], [...linhas, ["<b>Total Brasil</b>", "", `<b>${n(tm)} de ${n(tt)}</b>`, `<b>${n(tf)}</b>`, `<b>${n(tf / tp * 1e5, 1)}</b>`]], [3, 4]) + `<p class="e">Taxa por 100 mil habitantes com a população IBGE 2026.</p>`;
   })()}`)}</div><div class="col-b">${cardWrap(`<div class="kind"><span>100 MIL+ HAB. COM MENOS FARMÁCIAS - POR 100 MIL HAB.</span><span class="d">${fonteTxt("lista")}</span></div>${tabela(["Município", "UF", "Por 100 mil hab."], B.municipios_menor_taxa.slice().sort((a, b) => a.taxa - b.taxa).map((m) => {
     const x = MUN.find((y) => y.nome === m.municipio && y.uf === m.uf); return [x ? `<a href="#/municipio/${x.ibge}">${esc(m.municipio)}</a>` : esc(m.municipio), m.uf, n(m.taxa, 2)];
   }), [2])}`)}</div></section>`;
