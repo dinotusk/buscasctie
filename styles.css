@@ -1208,3 +1208,4 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .meta-barra b{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#071d41}
 .meta-barra span{position:absolute;top:18px;transform:translateX(-50%);font-size:12px;color:#333}
 @media(max-width:700px){.meta-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.aviso-uf{margin:10px 0 0;font-size:13px;color:#333;line-height:1.5}.aviso-uf .tag-aviso{margin-right:4px}
