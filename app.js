@@ -3492,6 +3492,13 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     if (uf && B.uf[uf] && !itens.some((c) => c.k === `uf|${uf}`)) itens = [{k: `uf|${uf}`, rot: `Lugar - ${B.uf[uf].nome}`}, ...itens];
     const linhas = itens.flatMap((c) => linhaRelatorio(c.k).map((r) => (r.length > 4 ? r : [...r, "", ""]))); const leit = "";
     const titulo = uf && B.uf[uf] ? `${B.uf[uf].nome} - assistência farmacêutica` : "Relatório Painel SCTIE";
+    if (!itens.length) {
+      // sem itens: uma ação clara, sem mostrar um documento oficial vazio
+      main.innerHTML = `<div class="trilha nao-imprime"><a href="#/">Início</a> › Relatório</div><h1 class="titulo-pagina">Relatório do painel</h1>
+        <section class="rel-vazio-pag">${ico("file-alt")}<h2>Nenhum item no relatório</h2><p>Escolha indicadores no catálogo ou use o botão “Adicionar ao relatório” em qualquer página. O documento para imprimir ou salvar em PDF aparece aqui quando houver itens.</p>
+        <p class="rel-vazio-acoes"><a class="b1" href="#/catalogo">Escolher indicadores</a><a class="b2" href="#/">Voltar à visão estratégica</a></p></section>`;
+      return;
+    }
     main.innerHTML = `<div class="trilha nao-imprime"><a href="#/">Início</a> › Relatório</div><div class="rel-grid">
       <aside class="card nao-imprime"><div class="kind"><span>ITENS DO RELATÓRIO</span></div>${itens.length ? `<ul class="itens">${itens.map((c) => `<li>${esc(c.rot)} <button type="button" class="link" data-rem="${esc(c.k)}">remover</button></li>`).join("")}</ul>` : `<p class="e">Selecione indicadores para montar o relatório: use o botão “+ Relatório” nas páginas.</p><p><a class="b2" href="#/catalogo">Abrir o catálogo</a></p>`}
         <div class="acts"><button class="b1" type="button" data-acao="imprimir">Imprimir ou salvar em PDF</button><button type="button" class="b2" id="rel-csv">Baixar dados em CSV</button>${itens.length ? '<button type="button" class="b2" id="rel-limpar">Limpar</button>' : ""}</div></aside>
@@ -3623,11 +3630,22 @@ const ICO_X = `<svg class="ico" aria-hidden="true" focusable="false" viewBox="0 
     const USO = {ibge: "Taxas por habitante e mapas", geoportal: "Mapa das regiões administrativas do DF", malha: "Mapas dos estados e municípios", rotas: "Distâncias por estrada entre municípios"};
     const usaInd = (id) => { const l = porFonte[id] || []; return l.length ? l.map((k) => `<a href="#/indicador/${k}">${k.replace("SCTIE-", "")}</a>`).join(", ") : `<small>${esc(USO[id] || "Apoio a mapas e análises")}</small>`; };
     main.innerHTML = `<div class="sec-kicker">TRANSPARÊNCIA</div><h1 class="titulo-pagina">Fontes e metodologia</h1>
-      ${cardWrap(`<div class="kind"><span>TRÊS DATAS DIFERENTES</span></div><ul class="cuidados">
-        <li><b>Geração do site:</b> ${esc(B.gerado_em)}. É quando os arquivos foram reunidos; não é a data dos dados.</li>
-        <li><b>Extração:</b> data em que cada base foi retirada do sistema de origem (coluna “Extração ou posição”).</li>
-        <li><b>Período de referência:</b> intervalo a que os números se referem (coluna “Período de referência”). Cada indicador mostra o seu no topo da página dele.</li></ul>`)}
-      ${cardWrap(`${tabela(["Fonte", "Indicadores que usam (código SCTIE)", "Período coberto", "Extração", "Arquivo ou publicação", "Atualização no Painel", "Acesso"], B.fontes.map((f) => { const x = FONTE_EXTRA[f.id] || {}; const pend = /não informada|data do arquivo/i.test(f.extracao || ""); return [esc(f.nome), usaInd(f.id), esc(x.periodo || f.periodo || "não informado"), pend ? '<span class="pend">pendente: não informada pela origem</span>' : esc(String(f.extracao || f.data).replace(/\s*\(data da consulta\)/, " (consulta)")), esc(x.pub || "base interna, sem publicação"), esc(x.freq || "a cada nova extração"), `${esc(f.acesso || "")}${f.link ? `<br><a href="${esc(f.link)}" target="_blank" rel="noopener">Consultar ${esc(x.linkTxt || f.nome)}</a>` : ""}`]; }))}<p class="e">Quando a origem não informa a data da extração, o Painel mostra a pendência e não atribui a data do arquivo ao dado. Responsável pela validação de cada base: a área técnica de origem (DAF, DECIT, DECIS ou DGITS).</p>`)}
+      <section class="datas-3" aria-label="As três datas do painel">
+        <div class="data-def"><b>Versão do painel</b><span>${esc(B.gerado_em)}</span><p>Quando os arquivos foram reunidos. Não é a data dos dados.</p></div>
+        <div class="data-def"><b>Extração ou posição</b><span>uma por base</span><p>Dia em que a base foi retirada do sistema de origem.</p></div>
+        <div class="data-def"><b>Período de referência</b><span>uma por base e indicador</span><p>Intervalo a que os números se referem. Cada ficha mostra o seu no topo.</p></div>
+      </section>
+      ${cardWrap(`<div class="kind"><span>BASES DE DADOS</span></div><p class="meta-res">Procure pelo nome da base ou pelo código do indicador (ex.: SCTIE-102). Abra “Detalhes” para ver indicadores, publicação e atualização.</p>${tabela(["Fonte", "Período coberto", "Extração ou posição", "Acesso", "Detalhes"], B.fontes.map((f) => {
+    const x = FONTE_EXTRA[f.id] || {}; const pend = /não informada|data do arquivo/i.test(f.extracao || ""); const pub = /^pública/i.test(f.acesso || "") || /^IBGE/.test(f.acesso || "");
+    const l = porFonte[f.id] || [];
+    const det = `<details class="fonte-det"><summary>${l.length ? pl(l.length, "indicador", "indicadores") : "Uso no painel"}</summary><dl>
+      <dt>Indicadores</dt><dd>${usaInd(f.id)}${l.length ? `<span class="sr-only"> ${l.join(" ")}</span>` : ""}</dd>
+      <dt>Arquivo ou publicação</dt><dd>${esc(x.pub || "base interna, sem publicação")}</dd>
+      <dt>Atualização no painel</dt><dd>${esc(x.freq || "a cada nova extração")}</dd>
+      ${f.link ? `<dt>Link público</dt><dd><a href="${esc(f.link)}" target="_blank" rel="noopener">Consultar ${esc(x.linkTxt || f.nome)}</a></dd>` : ""}</dl></details>`;
+    return [`<b>${esc(f.nome)}</b>`, esc(x.periodo || f.periodo || "não informado"), pend ? '<span class="pend">pendente: não informada pela origem</span>' : esc(String(f.extracao || f.data).replace(/\s*\(data da consulta\)/, " (consulta)")),
+      `<span class="acesso ${pub ? "ac-pub" : "ac-int"}">${pub ? "Público" : "Interno"}</span><small>${esc(f.acesso || "")}</small>`, det];
+  }))}<p class="e">Quando a origem não informa a data da extração, o Painel mostra a pendência e não atribui a data do arquivo ao dado. Bases de acesso interno não têm link aberto. Responsável pela validação de cada base: a área técnica de origem (DAF, DECIT, DECIS ou DGITS).</p>`)}
       ${cardWrap(`<div class="kind"><span>CUIDADOS DE LEITURA</span></div><ul class="cuidados">
         <li>Pessoas distintas por período: a mesma pessoa pode aparecer em mais de um mês, ano, grupo ou estado. Por isso o total de um intervalo pode ser menor que a soma das partes.</li>
         <li>CEAF por UF: ${ceafDiv.join(", ")} têm mais de uma linha para o mesmo ano na origem. Regra provisória: o Painel usa a maior linha e marca o ano como “Dado em validação”. Quem valida: DAF. Nem a maior linha nem a soma batem com o total Brasil; com qualquer das duas regras, a posição dos estados e as variações 2023–2025 não mudam. Pendente de confirmação do DAF.</li>
