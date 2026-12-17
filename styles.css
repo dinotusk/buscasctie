@@ -1113,3 +1113,29 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .leit>.qa>.ach-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:auto!important;padding-top:10px}
 .leit .w-print{display:none}
 @media print{.leit .w-print{display:block}}
+/* Sem espaço vazio: a grade de cartões de leitura completa sempre a linha */
+.leitura.leit{grid-template-columns:repeat(6,minmax(0,1fr))}
+.leit>.qa{grid-column:span 2}
+.leit>.qa:last-child:nth-child(3n+1){grid-column:span 6}
+.leit>.qa:nth-last-child(2):nth-child(3n+1),.leit>.qa:last-child:nth-child(3n+2){grid-column:span 3}
+.leit>.qa:first-child:nth-last-child(4),.leit>.qa:first-child:nth-last-child(4)~.qa{grid-column:span 3}
+@media(max-width:1100px){.leitura.leit{grid-template-columns:repeat(6,minmax(0,1fr))}.leit>.qa,.leit>.qa:nth-child(n){grid-column:span 3}.leit>.qa:last-child:nth-child(odd){grid-column:span 6}}
+@media(max-width:640px){.leitura.leit{grid-template-columns:1fr}.leitura.leit>.qa{grid-column:1/-1!important}}
+/* cartão sozinho na última linha de uma grade de dois ocupa a largura toda */
+.grid2>.solo{grid-column:1/-1}
+/* barras com rótulo de tamanho variável (cartões de leitura e de números) */
+.ach-var .ab{grid-template-columns:var(--abr,82px) minmax(0,1fr) var(--abv,56px)}
+.ach-var .ab-r{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.ach-var .ab-r a{color:inherit}
+.kpi-barras .ach-barras{margin:12px 0 4px;gap:6px}
+.kpi-barras .ab{font-size:12.5px}
+/* rótulos de valor das colunas: sem itálico e sem a linha de grade passando por cima */
+.gb-col i{font-style:normal}
+.gb-col i b{background:#fff;padding:0 3px;border-radius:2px;z-index:1}
+/* avisos sem faixa colorida na lateral */
+.aviso-sobre{border-left:0}
+.kind.kind-info{align-items:center}
+.kind-info .kh-info{margin:-6px 0 -6px auto}
+.doc .rel-num,.doc .leit-doc{border-left:0}
+.leitura.leit:has(+.leit-txt){margin-bottom:16px}
+.leitura.leit-txt{margin-top:0}
