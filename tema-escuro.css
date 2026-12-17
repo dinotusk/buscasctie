@@ -544,6 +544,74 @@
 :root[data-theme="dark"] .tema-lista button[aria-checked="true"]::before{border:5px solid #81aefc}
 :root[data-theme="dark"] [data-dica]:hover::after,:root[data-theme="dark"] [data-dica]:focus-visible::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
 :root[data-theme="dark"] .cond-grupo{color:#fcfcfc}
+:root[data-theme="dark"] .kpi-h:hover,:root[data-theme="dark"] .kpi-h:focus-within{border-color:#adcdff}
+:root[data-theme="dark"] .kh-top{color:#81aefc}
+:root[data-theme="dark"] .kh-prog{color:#81aefc}
+:root[data-theme="dark"] .kh-info{border:0;border-radius:50%;background:none;color:#81aefc}
+:root[data-theme="dark"] .kh-info:hover{background:#2d2e2f}
+:root[data-theme="dark"] .kh-info:focus-visible{outline:2px solid #ff8c00;outline-offset:1px}
+:root[data-theme="dark"] .kh-info[data-dica]:focus::after{background:#252f3e;color:#fcfcfc;border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+:root[data-theme="dark"] a.kh-t{color:#fcfcfc}
+:root[data-theme="dark"] a.kh-t::after{border-radius:12px}
+:root[data-theme="dark"] .kpi-h:has(a.kh-t:focus-visible){outline:2px solid #ff8c00;outline-offset:2px}
+:root[data-theme="dark"] .kh-per{color:#cccccc}
+:root[data-theme="dark"] .kh-extra{color:#cccccc}
+:root[data-theme="dark"] .kh-extra b{color:#fcfcfc}
+:root[data-theme="dark"] .tag-var,:root[data-theme="dark"] .tag-aviso{border-radius:4px}
+:root[data-theme="dark"] .tag-var.pos{background:#1c1d1f;color:#cccccc}
+:root[data-theme="dark"] .tag-var.neg{background:#1c1d1f;color:#cccccc}
+:root[data-theme="dark"] .tag-aviso{background:#fff5c2;color:#000000}
+:root[data-theme="dark"] .cab-versao{color:#cccccc}
+:root[data-theme="dark"] .cab-versao .ico{color:#81aefc}
+:root[data-theme="dark"] .d-ok .kh-top>.ico{color:#70e17b}
+:root[data-theme="dark"] .d-p .kh-top>.ico{color:#b38600}
+:root[data-theme="dark"] .d-no .kh-top>.ico{color:#636d7e}
+:root[data-theme="dark"] a.kd-v{color:#fcfcfc}
+:root[data-theme="dark"] .kd-s{color:#cccccc}
+:root[data-theme="dark"] .kd-barra{border-radius:3px;background:#2d2e2f}
+:root[data-theme="dark"] .kd-barra i{border-radius:3px;background:#81aefc;color:#000000}
+:root[data-theme="dark"] .d-ok .kd-barra i{background:#168821}
+:root[data-theme="dark"] .d-p .kd-barra i{background:#ffcd07}
+:root[data-theme="dark"] .d-no .kd-barra i{background:#8293ab}
+:root[data-theme="dark"] .kpi-d.on{border-color:#81aefc;box-shadow:inset 0 0 0 1px #81aefc}
+:root[data-theme="dark"] a.ach-t{color:#fcfcfc}
+:root[data-theme="dark"] a.ach-t em{color:#81aefc}
+:root[data-theme="dark"] .ab{color:#cccccc}
+:root[data-theme="dark"] .ab-trilho{border-radius:4px;background:#2d2e2f}
+:root[data-theme="dark"] .ab-trilho i{border-radius:4px;background:#81aefc;color:#000000}
+:root[data-theme="dark"] .ab-claro .ab-trilho i{background:#7fa6e0}
+:root[data-theme="dark"] .ab-ok .ab-trilho i{background:#168821}
+:root[data-theme="dark"] .ab-atencao .ab-trilho i{background:#e0a100}
+:root[data-theme="dark"] .ab-100{background:#1c1d1f;border-radius:1px}
+:root[data-theme="dark"] .ab-v{color:#fcfcfc}
+:root[data-theme="dark"] .ach-nota{color:#cccccc}
+:root[data-theme="dark"] .ach-per{color:#cccccc}
+:root[data-theme="dark"] .kpis-res .kh-prog{color:#81aefc}
+:root[data-theme="dark"] .kpis-res .kh-per{color:#fcfcfc}
+:root[data-theme="dark"] .kpis-res .kh-extra{color:#fcfcfc}
+:root[data-theme="dark"] .barras-mun .ab{color:#fcfcfc}
+:root[data-theme="dark"] .barras-uf .ab{color:#fcfcfc}
+:root[data-theme="dark"] .ab-br .ab-trilho i{background:#5c6f8a}
+:root[data-theme="dark"] .kpis-sit .kh-per{color:#cccccc}
+:root[data-theme="dark"] .tb-modo{border:1px solid #4a4a4a;background:#2d2e2f;border-radius:7px}
+:root[data-theme="dark"] .tb-modo button{border:0;border-radius:5px;background:none;color:#cccccc}
+:root[data-theme="dark"] .tb-modo button:hover{background:#2d2e2f;color:#fcfcfc}
+:root[data-theme="dark"] .tb-modo button[aria-pressed=true]{background:#81aefc;box-shadow:0 1px 3px rgba(120,144,172,.22);color:#000000}
+:root[data-theme="dark"] .tb-modo button:focus-visible{outline:3px solid #ff8c00;outline-offset:2px}
+:root[data-theme="dark"] .tb-trk{border-radius:3px;background:#2d2e2f}
+:root[data-theme="dark"] .tb-trk>i{border-radius:3px;background:#81aefc;color:#000000}
+:root[data-theme="dark"] .tb-c1 .tb-trk>i{background:#247d80}
+:root[data-theme="dark"] .tb-c2 .tb-trk>i{background:#5c6f8a}
+:root[data-theme="dark"] .tb-c3 .tb-trk>i{background:#c2850c}
+:root[data-theme="dark"] .tabela-wrap[data-modo=barras] th.tb-c0{color:#cccccc}
+:root[data-theme="dark"] .tabela-wrap[data-modo=barras] th.tb-c1{color:#cccccc}
+:root[data-theme="dark"] .mbr-res{border:1px solid #4a4a4a;border-radius:8px;background:#2d2e2f}
+:root[data-theme="dark"] .mbr-k{color:#fcfcfc}
+:root[data-theme="dark"] .mbr-v{color:#cccccc}
+:root[data-theme="dark"] .mbr-v small{color:#cccccc}
+:root[data-theme="dark"] .mbr-ref{color:#cccccc}
+:root[data-theme="dark"] .mbr-t{color:#cccccc}
+:root[data-theme="dark"] .mbr-l li{border-bottom:1px solid #4a4a4a}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
