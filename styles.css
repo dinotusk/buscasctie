@@ -977,3 +977,4 @@ td a.com-ico-p svg.ico-p{margin-right:8px;vertical-align:-2px}
 /* condições de saúde: grupos do gráfico */
 .cond-grupo{font-size:13px;font-weight:700;color:#071d41;margin:16px 0 8px}
 .seg-box .cond-grupo:first-of-type{margin-top:8px}
+.tabela-wrap{position:relative}
