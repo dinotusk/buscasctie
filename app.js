@@ -1584,8 +1584,12 @@
   }), progs.map((_, k) => k + 1).concat([progs.length + 1]))}`)}
         ${cardWrap(`<div class="kind"><span>POR MEDICAMENTO</span><span class="d">${CD.med.length} itens</span></div>${tabela(["Programa", "Medicamento", "Tratamentos", "Unidades"], CD.med.map((m) => [esc(titulo(m[0])), `<small>${esc(m[1])}</small>`, n(m[2], m[2] % 1 ? 1 : 0), n(m[3])]), [2, 3])}`, "span2")}`;
       }
-      if (sub === "programas") corpo = `<section class="grid2">${cardWrap(`<div class="kind"><span>UNIDADES DE MEDICAMENTOS ENVIADAS - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].unidades - a[1].unidades).map(([k2, x]) => [titulo(k2), x.unidades]))}`)}
-        ${cardWrap(`<div class="kind"><span>TRATAMENTOS EQUIVALENTES - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos).map(([k2, x]) => [titulo(k2), x.tratamentos, pl(x.medicamentos, "medicamento", "medicamentos")]), (v) => n(v, 0))}`)}${typeof extraCesaf !== "undefined" ? extraCesaf : ""}</section>`;
+      if (sub === "programas") {
+        const ordem = Object.entries(B.cesaf).sort((a, b) => b[1].tratamentos - a[1].tratamentos);
+        corpo = `<div class="aviso-curto aviso-info" role="note">${ico("info-circle")}<div><b>Trimestre disponível: jul–set/2026.</b> Os dois gráficos seguem a mesma ordem de programas, cada um na sua escala. <b>Unidade física</b> é cada comprimido, frasco ou ampola enviado. <b>Tratamento equivalente</b> é a quantidade enviada dividida pela dose de um tratamento completo: não é o número de pacientes tratados.</div></div>
+        <section class="grid2">${cardWrap(`<div class="kind"><span>TRATAMENTOS EQUIVALENTES - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(ordem.map(([k2, x]) => [titulo(k2), x.tratamentos, pl(x.medicamentos, "medicamento", "medicamentos")]), (v) => `${n(v, 0)}`)}<p class="e">Em tratamentos equivalentes.</p>`, "par-fixo")}
+        ${cardWrap(`<div class="kind"><span>UNIDADES FÍSICAS ENVIADAS - JUL–SET/2026</span><span class="d">${fonteTxt("cesaf")}</span></div>${barrasH(ordem.map(([k2, x]) => [titulo(k2), x.unidades, pl(x.medicamentos, "medicamento", "medicamentos")]))}<p class="e">Em unidades físicas (comprimidos, frascos, ampolas).</p>`, "par-fixo")}${typeof extraCesaf !== "undefined" ? extraCesaf : ""}</section>`;
+      }
     }
     const L = {"pfpb/territorial": () => [5].map((k) => leituraPfpb()[k]),
       "pfpb/df": () => {
@@ -1603,7 +1607,7 @@
         const [cr] = o.filter((x) => v(x, "2023") >= 1000).sort((a, b) => v(b, "2025") / v(b, "2023") - v(a, "2025") / v(a, "2023"));
         return [top5Pcdt(o, v, t), {q: "Protocolo que mais cresceu entre 2023 e 2025", a: `<b>${esc(cr.t)}</b>: ${sinal(pct(v(cr, "2025"), v(cr, "2023")), 0)} entre 2023 e 2025.`, e: "Entre protocolos com pelo menos mil usuários em 2023."}];
       },
-      "cesaf/programas": () => leituraCesaf()};
+      "cesaf/programas": () => leituraCesaf().slice(0, 2)};
     if (L[`${frente}/${sub}`] && corpo) corpo = leitura(L[`${frente}/${sub}`]().filter(Boolean), {f: {"pfpb/rede": "lista", "pfpb/df": "cadastro", "ceaf/pcdts": "pcdt"}[`${frente}/${sub}`] || {pfpb: "boletim", ceaf: "dbdmbnafar", cesaf: "cesaf"}[frente] || null}) + corpo;
     if (frente === "aquisicoes" && B.aquisicoes) corpo = pgAquisicoes(sub) || corpo;
     if (sub === "indicadores") {
@@ -3652,7 +3656,7 @@
         let [a, b] = l; if (alt.get(a).height > alt.get(b).height) [a, b] = [b, a];
         const dif = alt.get(b).height - alt.get(a).height; if (dif <= SOBRA_MAX) return;
         // mapas ficam sempre lado a lado, para comparar os dois ao mesmo tempo
-        if ([a, b].some((c) => c.querySelector("figure.mapa, [id^='mapa-'], .leaflet-container"))) return;
+        if ([a, b].some((c) => c.classList.contains("par-fixo") || c.querySelector("figure.mapa, [id^='mapa-'], .leaflet-container"))) return;
         const w = [...b.querySelectorAll(".tabela-wrap")].find((x) => x.scrollHeight > x.clientHeight + 4 && getComputedStyle(x).overflowY !== "visible");
         if (w) {
           const novo = w.getBoundingClientRect().height - dif;
