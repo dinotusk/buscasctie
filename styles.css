@@ -1095,3 +1095,21 @@ a.ach-t em{font-style:normal;font-weight:700;color:#1351b4}
 .faixa-visao.cab-pag{margin-bottom:16px}
 a.kd-v{flex-wrap:wrap;row-gap:2px}
 .kd-s{min-width:0}
+/* Cartões de leitura no formato dos achados: ícone e título, frase, barras, nota e rodapé com a fonte */
+.leitura.leit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.leitura.leit{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.leitura.leit{grid-template-columns:1fr}}
+.leit>.qa{padding:18px 20px 14px;border-radius:8px}
+.leit .kh-top{align-items:flex-start}
+.leit .kh-top>.ico{margin-top:1px}
+.leit .kh-prog.q{font-size:15px;font-weight:600;color:#1351b4;margin:0;line-height:1.35;letter-spacing:0}
+.leit .ach-t.a{font-size:17px;font-weight:500;color:#071d41;line-height:1.4;margin:12px 0 0}
+.leit .ach-t.a b{font-weight:700;color:#1351b4}
+.leit .ach-barras .ab{grid-template-columns:var(--abr,82px) minmax(0,1fr) var(--abv,56px)}
+.leit .ab-r{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.leit .ach-nota.e{font-size:13px;color:#555;margin:12px 0 0;line-height:1.45}
+.leit .w{font-size:13px;line-height:1.45;margin:12px 0 0}
+.leit>.qa>.w{margin-bottom:12px}
+.leit>.qa>.ach-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-top:auto!important;padding-top:10px}
+.leit .w-print{display:none}
+@media print{.leit .w-print{display:block}}

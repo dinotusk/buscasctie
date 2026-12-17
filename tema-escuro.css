@@ -607,6 +607,11 @@
 :root[data-theme="dark"] .mbr-ref{color:#cccccc}
 :root[data-theme="dark"] .mbr-t{color:#cccccc}
 :root[data-theme="dark"] .mbr-l li{border-bottom:1px solid #4a4a4a}
+:root[data-theme="dark"] .leit>.qa{border-radius:8px}
+:root[data-theme="dark"] .leit .kh-prog.q{color:#81aefc}
+:root[data-theme="dark"] .leit .ach-t.a{color:#fcfcfc}
+:root[data-theme="dark"] .leit .ach-t.a b{color:#81aefc}
+:root[data-theme="dark"] .leit .ach-nota.e{color:#cccccc}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
