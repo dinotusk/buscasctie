@@ -164,3 +164,6 @@
 :root[data-theme="dark"] .li-resumo,:root[data-theme="dark"] .li-ref,:root[data-theme="dark"] .li-falta{color:#e6e6e6}
 :root[data-theme="dark"] .li-grupo{color:#fcfcfc}
 :root[data-theme="dark"] .li-n{color:#c8c8c8}
+:root[data-theme="dark"] .atalhos{color:#e6e6e6}
+:root[data-theme="dark"] .atalhos button{background:#232427;border-color:#82b5ff;color:#82b5ff}
+:root[data-theme="dark"] .atalhos button:hover{background:#1c2b45}
