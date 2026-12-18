@@ -632,6 +632,12 @@
 :root[data-theme="dark"] .ach-lin .eixo{fill:#fcfcfc}
 :root[data-theme="dark"] .ach-cols .acg{border-top:1px solid #4a4a4a}
 :root[data-theme="dark"] .ach-cols .acg small{color:#cccccc}
+:root[data-theme="dark"] .ach-cols .acg.acg-meta{border-top:2px dashed #81aefc}
+:root[data-theme="dark"] .ach-cols .acg.acg-meta small{color:#fcfcfc}
+:root[data-theme="dark"] .ach-cols .ac-ok .ac-trilho i{background:#168821}
+:root[data-theme="dark"] .ach-cols .ac-atencao .ac-trilho i{background:#e0a100}
+:root[data-theme="dark"] .ach-cols .ac-vin{color:#fff}
+:root[data-theme="dark"] .ach-cols .ac-atencao .ac-vin{color:#fcfcfc}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}
@@ -703,5 +709,11 @@
 
 :root[data-theme="dark"] .ach-cols .acg{border-top-color:#3a3b3d!important}
 :root[data-theme="dark"] .ach-cols .acg small{color:#cccccc!important}
+
+:root[data-theme="dark"] .ach-cols .acg.acg-meta{border-top-color:#fcfcfc!important}
+:root[data-theme="dark"] .ach-cols .acg.acg-meta small{color:#fcfcfc!important}
+:root[data-theme="dark"] .ach-cols.ac-grade .ac-v{text-shadow:0 0 3px #2d2e2f,0 0 3px #2d2e2f,0 0 2px #2d2e2f!important}
+:root[data-theme="dark"] .ach-cols .ac-vin{color:#fff!important}
+:root[data-theme="dark"] .ach-cols .ac-atencao .ac-vin{color:#071d41!important}
 
 }

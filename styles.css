@@ -1177,3 +1177,11 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .ach-cols .acg small{position:absolute;right:calc(100% + 6px);top:-8px;font-size:11px;line-height:16px;color:#636363;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ach-cols.ac-grade .ac{position:relative;z-index:1}
 .ach-cols.ac-grade .ac-trilho i{width:72%}
+
+.ach-cols .acg.acg-meta{border-top:2px dashed #071d41}
+.ach-cols .acg.acg-meta small{color:#071d41;font-weight:700}
+.ach-cols .ac-ok .ac-trilho i{background:#168821}
+.ach-cols .ac-atencao .ac-trilho i{background:#e0a100}
+.ach-cols.ac-grade .ac-v{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.ach-cols .ac-vin{display:block;padding-top:5px;font-size:13px;font-weight:700;font-style:normal;color:#fff;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ach-cols .ac-atencao .ac-vin{color:#071d41}

@@ -446,16 +446,17 @@
     const d = b.map((x, i) => `${i ? "L" : "M"}${X(i)},${Y(x.v)}`).join(" ");
     return `<svg viewBox="0 0 ${W} ${H}" class="linha${apert ? " al-apert" : ""}" aria-hidden="true"><path d="${d}" fill="none" stroke="#1351b4" stroke-width="2.5" stroke-linejoin="round"/>${b.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="4" fill="${x.cls ? "#fff" : "#1351b4"}" stroke="#1351b4" stroke-width="2"/><text x="${X(i)}" y="${Y(x.v) - 11}" text-anchor="middle" class="rot-ponto">${esc(String(x.t).replace(/<[^>]*>/g, ""))}</text><text x="${X(i)}" y="${H - 19}" class="eixo" style="text-anchor:middle">${esc(x.r)}</text>${dv[i] == null ? "" : `<text x="${X(i)}" y="${H - 3}" text-anchor="middle" class="ac-dl ${dv[i] >= 0 ? "up" : "down"}">${sinal(dv[i], 1)}</text>`}`).join("")}</svg>`;
   }
-  function tempoAch(b, modo) {
-    const vs = b.map((x) => x.v); const mx = Math.max(...vs) || 1;
-    const dv = b.map((x, k) => (k && b[k - 1].v ? pct(x.v, b[k - 1].v) : null));
+  function tempoAch(b, modo, meta) {
+    const vs = b.map((x) => x.v); const mx = Math.max(...vs, meta ? 100 : 0) || 1;
+    const dv = b.map((x, k) => (!meta && k && b[k - 1].v ? pct(x.v, b[k - 1].v) : null));
     if (modo === "col") {
       // linhas finas de referência atrás das colunas, com o valor de cada uma na lateral
       const bruto = mx / 3, mag = Math.pow(10, Math.floor(Math.log10(bruto || 1))), nr = bruto / mag;
       const passo = (nr <= 1 ? 1 : nr <= 2 ? 2 : nr <= 2.5 ? 2.5 : nr <= 5 ? 5 : 10) * mag; const topo = Math.ceil(mx / passo - 1e-9) * passo || 1;
-      const fx = (v) => (topo >= 1e9 ? `${n(v / 1e9, passo < 1e9 ? 1 : 0)} bi` : topo >= 1e6 ? `${n(v / 1e6, passo < 1e6 ? 1 : 0)} mi` : topo >= 1e4 ? `${n(v / 1e3, passo < 1e3 ? 1 : 0)} mil` : n(v, passo < 1 ? 1 : 0));
-      const grade = []; for (let v = 0; v <= topo + 1e-9; v += passo) grade.push(`<span class="acg" style="top:${(108 - v / topo * 84).toFixed(1)}px"><small>${fx(v)}</small></span>`);
-      return `<div class="ach-cols ac-grade" style="--n:${b.length}"><div class="acg-box" aria-hidden="true">${grade.join("")}</div>${b.map((x, k) => `<div class="ac${x.cls ? ` ac-${x.cls}` : ""}"><span class="ac-trilho"><b class="ac-v">${x.t}</b><i aria-hidden="true" style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"></i></span><span class="ac-r">${esc(x.r)}</span>${dv[k] == null ? "<small class=\"ac-d\"></small>" : `<small class="ac-d ${dv[k] >= 0 ? "up" : "down"}">${sinal(dv[k], 1)}</small>`}</div>`).join("")}</div>`;
+      const fx = (v) => (meta ? `${n(v, 0)}%` : topo >= 1e9 ? `${n(v / 1e9, passo < 1e9 ? 1 : 0)} bi` : topo >= 1e6 ? `${n(v / 1e6, passo < 1e6 ? 1 : 0)} mi` : topo >= 1e4 ? `${n(v / 1e3, passo < 1e3 ? 1 : 0)} mil` : n(v, passo < 1 ? 1 : 0));
+      const grade = []; for (let v = 0; v <= topo + 1e-9; v += passo) if (!(meta && Math.abs(v - 100) < 1e-9)) grade.push(`<span class="acg" style="top:${(108 - v / topo * 84).toFixed(1)}px"><small>${fx(v)}</small></span>`);
+      if (meta) grade.push(`<span class="acg acg-meta" style="top:${(108 - 100 / topo * 84).toFixed(1)}px"><small>meta</small></span>`);
+      return `<div class="ach-cols ac-grade" style="--n:${b.length}"><div class="acg-box" aria-hidden="true">${grade.join("")}</div>${b.map((x, k) => `<div class="ac${x.cls ? ` ac-${x.cls}` : ""}"><span class="ac-trilho">${meta ? `<i style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"><b class="ac-vin">${x.t}</b></i>` : `<b class="ac-v">${x.t}</b><i aria-hidden="true" style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"></i>`}</span><span class="ac-r">${esc(x.r)}</span>${dv[k] == null ? "<small class=\"ac-d\"></small>" : `<small class="ac-d ${dv[k] >= 0 ? "up" : "down"}">${sinal(dv[k], 1)}</small>`}</div>`).join("")}</div>`;
     }
     LIN_ACH.push(b); return `<div class="ach-lin" data-lin="${LIN_ACH.length - 1}">${svgLinAch(b, 320)}</div>`;
   }
@@ -470,7 +471,7 @@
   }
   function barrasAch(b, meta, max, o = {}) {
     if (!b || b.length < 2 && !meta && !max) return "";
-    if (!meta && b.length >= 3 && b.every((x) => ehPeriodo(x.r))) return tempoAch(b, o.tempo || "col");
+    if (b.length >= 3 && b.every((x) => ehPeriodo(x.r))) return tempoAch(b, meta ? "col" : o.tempo || "col", meta);
     if (!meta && max && b.length >= 2 && b.every((x) => x.v >= 0) && Math.abs(b.reduce((s2, x) => s2 + x.v, 0) - max) < 0.6) return partesAch(b);
     const mx = meta ? Math.max(110, ...b.map((x) => x.v)) : max || Math.max(...b.map((x) => x.v), 0) || 1;
     const lr = Math.min(170, Math.max(56, Math.max(...b.map((x) => String(x.r).length)) * 7.8 + 6));
@@ -943,7 +944,7 @@
     const mx = o.meta ? Math.max(110, ...o.barras.map((x) => x.v)) : Math.max(...o.barras.map((x) => x.v), 0) || 1;
     const bar = (x) => `<div class="ab${x.cls ? ` ab-${x.cls}` : ""}"><span class="ab-r"${x.dica ? ` title="${esc(x.dica)}"` : ""}>${esc(x.r)}${x.dica ? `<span class="sr-only">: ${esc(x.dica)}</span>` : ""}</span><span class="ab-trilho" aria-hidden="true"><i style="width:${Math.max(0, x.v) / mx * 100}%"></i>${o.meta ? `<b class="ab-100" style="left:${100 / mx * 100}%"></b>` : ""}</span><b class="ab-v">${x.t}</b></div>`;
     return `<article class="kpi kpi-h achado"><div class="kh-top">${o.ic}<span class="kh-prog">${esc(o.k)}</span><button type="button" class="kh-info" aria-label="Sobre este achado: ${esc(o.info)}" data-dica="${esc(o.info)}">${ICO_INFO}</button></div>
-      <a class="kh-t ach-t" href="${o.href}">${o.h}</a><div class="ach-barras">${o.barras.map(bar).join("")}</div>${o.tag ? `<div class="kh-extra">${o.tag}</div>` : ""}${o.nota ? `<p class="ach-nota">${o.nota}</p>` : ""}
+      <a class="kh-t ach-t" href="${o.href}">${o.h}</a>${!o.meta && o.barras.length >= 3 && o.barras.every((x) => ehPeriodo(x.r)) ? tempoAch(o.barras, o.tempo || "col") : `<div class="ach-barras">${o.barras.map(bar).join("")}</div>`}${o.tag ? `<div class="kh-extra">${o.tag}</div>` : ""}${o.nota ? `<p class="ach-nota">${o.nota}</p>` : ""}
       <p class="card-meta ach-meta" title="Atualizado em ${esc(dataAtual(o.f))}"><span><b>Fonte:</b> ${o.fTxt || fonteTxt(o.f)}</span><span class="ach-per">${esc(o.ref)}</span></p></article>`;
   };
   const cardsDep = (itens) => `<section class="dep-cards">${itens.map((c) => `<a class="dep-card" href="${c.href}"><div class="dep-k">${esc(c.k)}</div><h3>${c.h}</h3><p>${c.t}</p>${"f" in c ? rodape(c.f, c.ref) : ""}<span class="dep-mais lk">Ver ${esc(c.k === c.k.toUpperCase() ? c.k : c.k.toLowerCase())}</span></a>`).join("")}</section>`;
@@ -1073,7 +1074,7 @@
       nota: falta.length ? falta.map((x) => `Faltam ${n(x.f)} ${x.f === 1 ? x.u[0] : x.u[1]} para a meta de ${n(x.p)}${x.k2 === "4.01" ? "%" : ""}.`).join(" ") : "Todas as metas do ano já foram atingidas.",
       info: "Percentual de execução da meta anual: realizado acumulado dividido pela meta do ano. A linha marca 100%. O ano ainda está em andamento."});
     const ta = Object.keys(tec).sort(); const t1 = ta[ta.length - 1], t0 = ta[ta.length - 2];
-    A.push({ic: icoDep("DGITS"), k: "DGITS", f: "dgits", ref: `${ta[0]} a ${t1}`, href: "#/dep/DGITS",
+    A.push({ic: icoDep("DGITS"), k: "DGITS", f: "dgits", tempo: "lin", ref: `${ta[0]} a ${t1}`, href: "#/dep/DGITS",
       h: `A Conitec avaliou ${hl(`${n(Math.abs(pct(tec[t1], tec[t0])), 0)}% ${tec[t1] >= tec[t0] ? "mais" : "menos"} tecnologias`)} em ${t1} que em ${t0}.`,
       barras: ta.map((a) => ({r: a, v: tec[a], t: n(tec[a]), cls: a === t1 ? "" : "claro"})),
       tag: `<span class="tag-aviso">${ico("clock", "p")}Série em validação</span>`, info: "Tecnologias avaliadas pela Conitec por ano, conforme o DGITS. Alguns anos diferem das contagens públicas e a área técnica está conferindo a série."});

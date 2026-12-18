@@ -69,3 +69,9 @@
 
 :root[data-theme="dark"] .ach-cols .acg{border-top-color:#3a3b3d!important}
 :root[data-theme="dark"] .ach-cols .acg small{color:#cccccc!important}
+
+:root[data-theme="dark"] .ach-cols .acg.acg-meta{border-top-color:#fcfcfc!important}
+:root[data-theme="dark"] .ach-cols .acg.acg-meta small{color:#fcfcfc!important}
+:root[data-theme="dark"] .ach-cols.ac-grade .ac-v{text-shadow:0 0 3px #2d2e2f,0 0 3px #2d2e2f,0 0 2px #2d2e2f!important}
+:root[data-theme="dark"] .ach-cols .ac-vin{color:#fff!important}
+:root[data-theme="dark"] .ach-cols .ac-atencao .ac-vin{color:#071d41!important}
