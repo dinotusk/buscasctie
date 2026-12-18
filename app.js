@@ -272,6 +272,21 @@
     return `<table class="sr-only"><caption>Valores do gráfico</caption>${pts.map(([a, v]) => `<tr><th scope="row">${esc(String(a).replace("*", " (parcial)"))}</th><td>${nulo(v) ? "sem dado" : n(v)}</td></tr>`).join("")}${varTab}</table><div class="gb${opts.mini ? " gb-mini" : ""}" aria-hidden="true" style="min-height:${h + 40}px"><div class="gb-plot">${grade}<div class="gb-cols">${cols}</div>${conect}</div><div class="gb-x">${xs}</div></div>`;
   }
   // várias séries ao longo do tempo: linhas com rótulo direto, traço e marcador diferentes por série (gov.br/ds)
+  // Rótulos de valor em cima dos pontos de um gráfico de linha, sem sobrepor: tenta em cima, depois embaixo; se não couber, pula.
+  // pts: [{x, y, t, cor, op}]; ocup: caixas já ocupadas [{x0, x1, y0, y1}]
+  const COR_ROT = {"#c2850c": "#7a5600", "#155bcb": "#1351b4", "#e0a100": "#7a5600"};
+  function rotulosPontos(pts, ocup = [], lim = {}) {
+    const cx = (b) => ocup.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0);
+    return pts.slice().sort((a, b) => a.y - b.y).map((p) => {
+      const w = String(p.t).length * 5.6 + 4;
+      for (const dy of [-9, 17]) {
+        const b = {x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y + dy - 10, y1: p.y + dy + 2};
+        if ((lim.top != null && b.y0 < lim.top) || (lim.bot != null && b.y1 > lim.bot) || (lim.dir != null && b.x1 > lim.dir) || cx(b)) continue;
+        ocup.push(b); return `<text x="${p.x}" y="${p.y + dy}" text-anchor="middle" class="rot-ponto"${p.cor ? ` style="fill:${p.cor}"` : ""}${p.op ? ` opacity="${p.op}"` : ""}>${esc(p.t)}</text>`;
+      }
+      return "";
+    }).join("");
+  }
   function linhasMulti(rotulos, series, opts = {}) {
     const W = 560, H = opts.h || 230, pl = 52, pr = 128, pt = 14, pb = 30; const fmt = opts.fmt || compacto;
     const mx = Math.max(...series.flatMap((x) => x.vals.map((v) => v || 0))) || 1; const [top, passo] = escala(mx, 4);
@@ -290,8 +305,8 @@
     const lin = series.map((x, si) => {
       const d = x.vals.slice(0, uc + 1).map((v, i) => `${i ? "L" : "M"}${X(i)},${Y(v)}`).join(" "); const dp = uc < ult ? `M${X(uc)},${Y(x.vals[uc])} ${x.vals.slice(uc + 1).map((v, j) => `L${X(uc + 1 + j)},${Y(v)}`).join(" ")}` : "";
       return `<path d="${d}" fill="none" stroke="${x.cor}" stroke-width="2.5" stroke-dasharray="${TR[si % 3]}" stroke-linejoin="round"/>${dp ? `<path d="${dp}" fill="none" stroke="${x.cor}" stroke-width="2" stroke-dasharray="2 4" opacity=".4"/>` : ""}${x.vals.map((v, i) => `<g${par(i) ? ' opacity=".5"' : ""}>${mark(MK[si % 3], X(i), Y(v), x.cor, par(i))}<title>${esc(x.nome)} - ${esc(String(rotulos[i]).replace("*", " (parcial)"))}: ${fmt(v || 0)}</title></g>`).join("")
-      }<text x="${X(ult) + 10}" y="${lab[si] - 2}" class="rotulo-serie" fill="${x.cor}">${esc(x.nome)}</text><text x="${X(ult) + 10}" y="${lab[si] + 12}" class="rotulo-valor">${fmt(x.vals[uc] || 0)} em ${esc(String(rotulos[uc]))}</text>`;
-    }).join("");
+      }<text x="${X(ult) + 10}" y="${lab[si] + 4}" class="rotulo-serie" fill="${x.cor}">${esc(x.nome)}</text>`;
+    }).join("") + rotulosPontos(series.flatMap((x) => x.vals.map((v, i) => (nulo(v) ? null : {x: X(i), y: Y(v), t: fmt(v), cor: COR_ROT[x.cor] || x.cor, op: par(i) ? 0.6 : 0}))).filter(Boolean), series.flatMap((x) => x.vals.map((v, i) => ({x0: X(i) - 6, x1: X(i) + 6, y0: Y(v) - 6, y1: Y(v) + 6}))), {top: 0, bot: H - pb, dir: W - pr + 6});
     const tab = `<table class="sr-only"><caption>Valores do gráfico</caption><tr><th scope="col">Período</th>${series.map((x) => `<th scope="col">${esc(x.nome)}</th>`).join("")}</tr>${rotulos.map((r, i) => `<tr><th scope="row">${esc(String(r).replace("*", " (parcial)"))}</th>${series.map((x) => `<td>${fmt(x.vals[i] || 0)}</td>`).join("")}</tr>`).join("")}</table>`;
     return `${tab}<div class="gl-multi" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${lin}</svg><div class="gb-ex">Ano</div></div>`;
   }
@@ -328,6 +343,7 @@
         ${imax !== ult ? `<circle cx="${x(imax)}" cy="${y(vmax)}" r="4" fill="#fff" stroke="#155bcb" stroke-width="2"/>` : ""}
         <circle cx="${x(ult)}" cy="${y(vs[ult])}" r="5.5" fill="#c2850c" stroke="#fff" stroke-width="2"/>
         <text x="${x(ult) - 8}" y="${y(vs[ult]) - 10}" class="rotulo" text-anchor="end">${mesTxt(pts[ult][0])}: ${mi(vs[ult], 2)}</text>
+        ${rotulosPontos(pts.map((p, i) => ((ult - i) % 3 === 0 && i !== ult ? {x: x(i), y: y(p[1]), t: n(p[1] / 1e6, 1)} : null)).filter(Boolean), [{x0: x(ult) - 8 - (mesTxt(pts[ult][0]).length + 10) * 6.6, x1: x(ult) + 8, y0: y(vs[ult]) - 24, y1: y(vs[ult]) + 6}], {top: 0, bot: H - pb})}
         <line class="guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/><circle class="ponto" r="5" fill="#071d41" visibility="hidden"/>
       </svg><div class="linha-dica" hidden></div></div>`;
   }
@@ -1728,6 +1744,7 @@
         <circle cx="${X(i0)}" cy="${Y(hist[i0])}" r="5" fill="#071d41" stroke="#fff" stroke-width="2"/>
         <text x="${X(i0) - 8}" y="${Y(hist[i0]) - 10}" class="rotulo" text-anchor="end">${mesTxt(P.rot[P.rot.length - 1])}: ${mi(hist[i0], 2)}</text>
         <text x="${X(tot - 1)}" y="${Y(ult.b95[1]) - 6}" class="rotulo" text-anchor="end" style="fill:#7a5600">${mesTxt(P.rotF[P.rotF.length - 1])}: ${mi(ult.v, 2)}</text>
+        ${rotulosPontos([...hist.map((v, i) => ((i0 - i) % 3 === 0 && i !== i0 ? {x: X(i), y: Y(v), t: n(v / 1e6, 1)} : null)), ...P.prev.map((x, j) => (j < P.prev.length - 1 ? {x: X(i0 + 1 + j), y: Y(x.v), t: n(x.v / 1e6, 1), cor: "#7a5600"} : null))].filter(Boolean), [{x0: X(i0) - 150, x1: X(i0) + 8, y0: Y(hist[i0]) - 24, y1: Y(hist[i0]) + 6}, {x0: X(tot - 1) - 150, x1: X(tot - 1), y0: Y(ult.b95[1]) - 20, y1: Y(ult.b95[1]) - 2}], {top: 0, bot: H - pb})}
         <line x1="${X(i0)}" x2="${X(i0)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/><text x="${X(i0) + 6}" y="${H - pb - 6}" class="eixo" style="text-anchor:start;font-weight:700;fill:#7a5600">PREVISÃO</text><line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/>
       </svg><div class="dica-box" hidden></div>${legendaLinhas([{nome: "Registrado", cor: "#071d41"}, {nome: "Previsto", cor: "#c2850c", traco: "6 4"}])}<p class="legenda-faixa"><i></i>Faixa provável: a mais escura acerta 8 em cada 10 vezes; a mais clara, 19 em cada 20.</p></div>`;
   }
@@ -1749,8 +1766,9 @@
       return `<path d="${d}" fill="none" stroke="${s.cor}" stroke-width="2.5" stroke-dasharray="${s.traco || ""}" stroke-linejoin="round"/>${s.pontos ? s.vals.map((v, i) => (nulo(v) ? "" : `<circle cx="${X(i)}" cy="${Y(v)}" r="3" fill="#fff" stroke="${s.cor}" stroke-width="2"/>`)).join("") : ""}`;
     }).join("");
     const tab = `<table class="sr-only"><caption>Valores do gráfico</caption><tr><th scope="col">Período</th>${series.map((s) => `<th scope="col">${esc(s.nome)}</th>`).join("")}</tr>${rot.map((r, i) => `<tr><th scope="row">${esc(fr(r))}</th>${series.map((s) => `<td>${nulo(s.vals[i]) ? "—" : n(s.vals[i])}</td>`).join("")}</tr>`).join("")}</table>`;
+    const fP = opts.fmtPonto || ((v) => n(v / 1e6, 1)); const rotP = (opts.rotular || []).length ? rotulosPontos((opts.rotular || []).flatMap((si) => series[si].vals.map((v, i) => (nulo(v) || (opts.pular && opts.pular(si, i)) ? null : {x: X(i), y: Y(v), t: fP(v), cor: COR_ROT[series[si].cor] || series[si].cor}))).filter(Boolean), [], {top: 0, bot: H - pb}) : "";
     const dicas = rot.map((r, i) => ({t: fr(r), l: series.filter((s) => !nulo(s.vals[i])).map((s) => [s.nome, n(s.vals[i]), s.cor])}));
-    return `${tab}<div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, rot.length, "lin", dicas)}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${opts.marca ? `<line x1="${X(opts.marca)}" x2="${X(opts.marca)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/>` : ""}${lin}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div>${legendaLinhas(series)}</div>`;
+    return `${tab}<div aria-hidden="true" ${dicaAttrs(W, pl, W - pr, rot.length, "lin", dicas)}><svg viewBox="0 0 ${W} ${H}" class="linha">${g}${xs}${opts.marca ? `<line x1="${X(opts.marca)}" x2="${X(opts.marca)}" y1="${pt}" y2="${H - pb}" stroke="#555" stroke-dasharray="3 3"/>` : ""}${lin}${rotP}<line class="dica-guia" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="dica-box" hidden></div>${legendaLinhas(series)}</div>`;
   }
   // Quanto cada mês do ano fica acima ou abaixo da média do próprio ano.
   function desvioMeses(vals) {
@@ -1891,9 +1909,9 @@ ${comoLer}${sumario}
       <h2 class="leitura-tit" id="p-modelos" style="margin-top:26px">Qualidade dos modelos</h2>
       <p class="sub" style="margin-top:-6px">Antes de confiar numa previsão, vale ver se o modelo acertou no passado. Estes quatro gráficos mostram isso.</p>
       <section class="grid2">
-        ${cardWrap(`<div class="kind"><span>OS TRÊS MODELOS LADO A LADO - PRÓXIMOS 6 MESES</span></div>${linhasZoom(comp, [{nome: "Registrado", cor: "#071d41", vals: [...P.y.slice(-12), ...Array(P.rotF.length).fill(null)]}, ...Object.keys(MODELOS).map((m) => ({nome: MODELOS[m].nome.replace(/ \(.*/, ""), cor: CORES[m][0], traco: CORES[m][1], vals: ligado(P.todas[m])}))], {rotX: (r) => mesTxt(r).replace("/20", "/"), marca: nh - 1})}
+        ${cardWrap(`<div class="kind"><span>OS TRÊS MODELOS LADO A LADO - PRÓXIMOS 6 MESES</span></div>${linhasZoom(comp, [{nome: "Registrado", cor: "#071d41", vals: [...P.y.slice(-12), ...Array(P.rotF.length).fill(null)]}, ...Object.keys(MODELOS).map((m) => ({nome: MODELOS[m].nome.replace(/ \(.*/, ""), cor: CORES[m][0], traco: CORES[m][1], vals: ligado(P.todas[m])}))], {rotX: (r) => mesTxt(r).replace("/20", "/"), marca: nh - 1, rotular: [0, 1 + Object.keys(MODELOS).indexOf(P.melhor)], pular: (si, i) => si > 0 && i < nh})}
           <p class="e">Quando as linhas ficam próximas, a previsão é mais segura. Quando se afastam, o futuro é mais incerto.</p>`)}
-        ${cardWrap(`<div class="kind"><span>TESTE COM O PASSADO - PREVISÃO FEITA 1 MÊS ANTES</span></div>${linhasZoom(rotT, [{nome: "Registrado", cor: "#071d41", vals: P.y.slice(-12), pontos: true}, {nome: "O que o modelo previu", cor: "#c2850c", traco: "6 4", vals: P.bt, pontos: true}], {rotX: (r) => mesTxt(r).replace("/20", "/")})}
+        ${cardWrap(`<div class="kind"><span>TESTE COM O PASSADO - PREVISÃO FEITA 1 MÊS ANTES</span></div>${linhasZoom(rotT, [{nome: "Registrado", cor: "#071d41", vals: P.y.slice(-12), pontos: true}, {nome: "O que o modelo previu", cor: "#c2850c", traco: "6 4", vals: P.bt, pontos: true}], {rotX: (r) => mesTxt(r).replace("/20", "/"), rotular: [0]})}
           <p class="e">Para cada um dos últimos 12 meses, o modelo previu o valor usando só os meses anteriores. Quanto mais as linhas se cruzam, melhor ele acerta.</p>`)}
         ${cardWrap(`<div class="kind"><span>ERRO MÉDIO DE CADA MODELO - QUANTO MENOR, MELHOR</span></div>${barrasH(Object.keys(MODELOS).sort((a, b) => P.mape[a] - P.mape[b]).map((m) => [MODELOS[m].nome, P.mape[m], m === P.melhor ? "escolhido" : m === "sn" ? "referência" : ""]), (v) => `${n(v, 1)}%`)}
           <p class="e">Erro médio em relação ao valor registrado, prevendo de 1 a 6 meses à frente nos últimos 12 meses. Um modelo só é usado se errar menos que a referência.</p>`)}
