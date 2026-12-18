@@ -316,7 +316,8 @@
 :root[data-theme="dark"] .rel-bloco h2.rel-tit{color:#fcfcfc}
 :root[data-theme="dark"] .doc h1.doc-tit{color:#fcfcfc}
 :root[data-theme="dark"] .b-ok{color:#70e17b}
-:root[data-theme="dark"] .var b{color:#70e17b!important}
+:root[data-theme="dark"] .var.up b{color:#70e17b!important}
+:root[data-theme="dark"] .var.down b{color:#ff9b8f!important}
 :root[data-theme="dark"] .mb-var.up{color:#70e17b}
 :root[data-theme="dark"] .mb-var.up small{color:#70e17b}
 :root[data-theme="dark"] .mb-var.down{color:#ff9b8f}
@@ -616,6 +617,8 @@
 :root[data-theme="dark"] .aviso-sobre{border-left:0}
 :root[data-theme="dark"] .doc .rel-num,:root[data-theme="dark"] .doc .leit-doc{border-left:0}
 :root[data-theme="dark"] .adm-t .adm-area::placeholder{color:#cccccc}
+:root[data-theme="dark"] .var.neutro{background:#1c1d1f}
+:root[data-theme="dark"] .var.neutro b{color:#fcfcfc}
 /* ajustes do tema escuro que não saem automaticamente de styles.css
    cores: tema escuro oficial do DS gov.br (@govbr-ds/tokens, theme/dark) */
 :root[data-theme="dark"]{color-scheme:dark;--gov-azul:#81aefc;--gov-azul-escuro:#fcfcfc;--gov-azul-medio:#fcfcfc;--gov-azul-claro:#1c1d1f;--gov-texto:#fcfcfc;--gov-borda:#4a4a4a;--gov-foco:#ff8c00}

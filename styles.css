@@ -506,7 +506,7 @@ h2.sec-kicker{font-family:inherit;line-height:1.3;margin-top:0}
 .rel-bloco h2.rel-tit{font-family:Rawline,Raleway,sans-serif;font-size:18px;color:#071d41;margin:2px 0 10px}
 .doc h1.doc-tit{font-family:Rawline,Raleway,sans-serif;color:#071d41;margin:18px 0 12px;font-size:24px}
 .b-ok{color:#154c21}
-.var b{color:#154c21!important}
+.var.up b{color:#154c21!important}.var.down b{color:#8b0a03!important}
 .mb-var.up{color:#154c21}.mb-var.up small{color:#154c21;opacity:1}
 .mb-var.down{color:#8b0a03}.mb-var.down small{color:#8b0a03;opacity:1}
 .trilha a,.e a,p a,li a,td a{text-decoration:underline;text-underline-offset:2px}
@@ -1141,3 +1141,4 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .leitura.leit-txt{margin-top:0}
 .adm-t .adm-area{width:150px;max-width:100%}
 .adm-t .adm-area::placeholder{color:#888}
+.var.neutro{background:#edf5ff}.var.neutro b{color:#071d41}
