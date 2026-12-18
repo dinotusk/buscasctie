@@ -480,8 +480,8 @@
   function barrasAch(b, meta, max, o = {}) {
     if (!b || b.length < 2 && !meta && !max) return "";
     if (b.length >= 3 && b.every((x) => ehPeriodo(x.r))) return tempoAch(b, meta ? "col" : o.tempo || "col", meta);
-    if (!meta && max && b.length >= 2 && b.every((x) => x.v >= 0) && Math.abs(b.reduce((s2, x) => s2 + x.v, 0) - max) < 0.6) return partesAch(b);
     if (!meta && o.forma === "col") return tempoAch(b, "col", false, true);
+    if (!meta && !o.forma && max && b.length >= 2 && b.every((x) => x.v >= 0) && Math.abs(b.reduce((s2, x) => s2 + x.v, 0) - max) < 0.6) return partesAch(b);
     const mx = meta ? Math.max(110, ...b.map((x) => x.v)) : max || Math.max(...b.map((x) => x.v), 0) || 1;
     const lr = Math.min(170, Math.max(56, Math.max(...b.map((x) => String(x.r).length)) * 7.8 + 6));
     const lv = Math.max(44, Math.max(...b.map((x) => String(x.t).replace(/<[^>]*>/g, "").length)) * 7.6 + 4);
@@ -754,6 +754,7 @@
       const rot = [...g.querySelectorAll(".bh-r")].map((e) => e.textContent.trim()); const ufs = new Set(UFS.map((u) => B.uf[u].nome)); const regs = new Set(["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]); const muns = new Set(MUN.map((m) => m.nome));
       const ex = rot.every((r) => ufs.has(r)) ? "Estado" : rot.every((r) => regs.has(r)) ? "Região" : rot.every((r) => /anos$/.test(r)) ? "Faixa etária" : rot.every((r) => muns.has(r)) ? "Município" : rot.every((r) => B.medicamentos.some((m) => m.nome === r)) ? "Medicamento" : "";
       const tk = kind ? kind.querySelector("span").textContent.split(" - ").map((x) => x.trim()) : []; const per = (x) => /^(\d{4}|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/i.test(x); const ey = tk.length > 1 && !per(tk[tk.length - 1]) ? frase(tk[tk.length - 1]) : "";
+      if (card.querySelectorAll(".barras-h").length > 1) return;
       if (ex || ey) g.insertAdjacentHTML("afterbegin", `<div class="bh bh-cab" aria-hidden="true"><span class="bh-r">${ex}</span><span class="bh-t"></span><b>${esc(ey)}</b></div>`);
     });
     raiz.querySelectorAll(".grafico-linha:not([data-eixos]), .gl-multi:not([data-eixos])").forEach((g) => {
@@ -1251,7 +1252,7 @@
       <section class="kpis kpis-4">${kp("Municípios prioritários", n(P.total), "Mais Médicos e IVS alto ou muito alto")}${kp("Sem farmácia participante", n(S.length), `${n(S.length / P.total * 100, 1)}% dos prioritários`, "kpi-alerta")}${kp("Habitantes", `${n(popS / 1e6, 1)} mi`, `vivem nesses ${n(S.length)} municípios`)}${kp("Distância mediana", `${n(ks[ks.length >> 1])} km`, `por estrada até a farmácia mais próxima; ${n(semE)} sem ligação por estrada`)}</section>
       <div class="grid2" style="margin-top:12px"><div><p class="e"><b>Por região</b> - % dos prioritários sem farmácia</p>${barrasH(reg.map(([r, [t, s2]]) => [r, s2 / t * 100, `${n(s2)} de ${n(t)}`]), (v) => `${n(v, 1)}%`)}</div>
       <div><p class="e"><b>Por faixa de IVS</b> - % dos prioritários sem farmácia</p>${barrasH([["Muito alto", 1], ["Alto", 2]].map(([r, k]) => [r, P.ivs[k][1] / P.ivs[k][0] * 100, `${n(P.ivs[k][1])} de ${n(P.ivs[k][0])}`]), (v) => `${n(v, 1)}%`)}
-      <p class="e" style="margin-top:14px"><b>Distância até a farmácia participante mais próxima</b> - municípios</p>${barrasH([["Até 50 km", "50"], ["De 50 a 100 km", "100"], ["Mais de 100 km", "mais"], ["Sem estrada", "sem"]].map(([r, k]) => { const q = S.filter((o) => fxD(o) === k).length; return [r, q, `${n(q / S.length * 100, 1)}% dos ${n(S.length)}`]; }))}
+      <p class="e" style="margin-top:14px"><b>Distância até a farmácia participante mais próxima</b> - dos ${n(S.length)} municípios sem farmácia</p>${barrasH([["Até 50 km", "50"], ["De 50 a 100 km", "100"], ["Mais de 100 km", "mais"], ["Sem estrada", "sem"]].map(([r, k]) => { const q = S.filter((o) => fxD(o) === k).length; return [r, q, `${n(q / S.length * 100, 1)}%`]; }))}
       <p class="e">${n(medS)} médicos do Mais Médicos atuam nesses municípios.</p></div></div>
       <h3 class="vz-tit">Onde estão os municípios</h3>
       <div class="vz-filtros" role="group" aria-label="Filtros do mapa e da tabela">
@@ -2048,9 +2049,10 @@ ${comoLer}${sumario}
     const ext = (k) => {
       const vs = valores(k); const ord = Object.keys(vs).sort((a, b) => vs[b] - vs[a]); return {hi: ord[0], lo: ord[ord.length - 1], vs};
     };
-    const resumo = ks.map((k) => {
+    const FORMAS = ["col", "pir", "barra", "col", "pir"];
+    const resumo = ks.map((k, ik) => {
       const {hi, lo, vs} = ext(k);
-      return `<div class="kpi kpi-barras"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${esc(METRICAS[k].unid)}</div>${barrasAch([{r: hi, v: vs[hi], t: fmtMet(k, vs[hi]), href: `#/uf/${hi}`}, {r: "Brasil", v: mediaBR[k](), t: fmtMet(k, mediaBR[k]()), cls: "br"}, {r: lo, v: vs[lo], t: fmtMet(k, vs[lo]), cls: "atencao", href: `#/uf/${lo}`}], false, k === "mun" ? 100 : 0)}${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
+      return `<div class="kpi kpi-barras"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${esc(METRICAS[k].unid)}</div>${barrasAch([{r: hi, v: vs[hi], t: fmtMet(k, vs[hi]), href: `#/uf/${hi}`}, {r: "Brasil", v: mediaBR[k](), t: fmtMet(k, mediaBR[k]()), cls: "br"}, {r: lo, v: vs[lo], t: fmtMet(k, vs[lo]), cls: "atencao", href: `#/uf/${lo}`}], false, k === "mun" ? 100 : 0, {forma: FORMAS[ik % FORMAS.length]})}${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
     // leitura: só o que não está nos indicadores do topo nem nos cartões de baixo (maior e menor estado já aparecem no topo)
     const sem = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
@@ -2112,10 +2114,11 @@ ${comoLer}${sumario}
     if (u === "BR") return pgBrasil();
     const U = B.uf[u]; if (!U) return pgNaoEncontrado(); filtros(null, "");
     const ks = ["pfpb", "ceaf", "farm", "mun", "abs"];
-    const resumo = ks.map((k) => {
+    const FORMAS = ["col", "pir", "barra", "col", "pir"];
+    const resumo = ks.map((k, ik) => {
       const v = METRICAS[k].val(u); const p = posicao(k, u); const ruim = p.p > p.de - 5, bom = p.p <= 5;
       const fm = (x) => (k === "mun" ? `${n(x, 0)}%` : n(x, METRICAS[k].d)); const m = mediaBR[k]();
-      return `<div class="kpi kpi-barras"><div class="k">${esc(nomeMet(k, u))}</div><div class="v">${fm(v)}</div><div class="s">${esc(unidMet(k, u))}</div><div class="s">${nulo(v) ? "sem dado" : `<span class="rank ${ruim ? "bad" : bom ? "good" : ""}">${p.p}º de ${p.de}</span>`}</div>${nulo(v) ? "" : barrasAch([{r: u, v, t: fm(v), cls: v < m ? "atencao" : ""}, {r: "Brasil", v: m, t: fm(m), cls: "br"}], false, k === "mun" ? 100 : 0)}${rodape(METRICAS[k].fonte)}</div>`;
+      return `<div class="kpi kpi-barras"><div class="k">${esc(nomeMet(k, u))}</div><div class="v">${fm(v)}</div><div class="s">${esc(unidMet(k, u))}</div><div class="s">${nulo(v) ? "sem dado" : `<span class="rank ${ruim ? "bad" : bom ? "good" : ""}">${p.p}º de ${p.de}</span>`}</div>${nulo(v) ? "" : barrasAch([{r: u, v, t: fm(v), cls: v < m ? "atencao" : ""}, {r: "Brasil", v: m, t: fm(m), cls: "br"}], false, k === "mun" ? 100 : 0, {forma: FORMAS[ik % FORMAS.length]})}${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
     // leitura gerencial do lugar: só o que não aparece nos indicadores do topo (taxa, posição e Brasil já estão lá)
     const itens = []; const nome = esc(U.nome);

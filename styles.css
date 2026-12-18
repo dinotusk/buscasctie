@@ -1205,3 +1205,5 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .gb-col.gb-grupo i b{font-size:11px}
 .ach-cols.ac-comp .ac-r{overflow-wrap:normal;word-break:normal}
 @media(max-width:620px){.ach-cols.ac-grade{gap:4px;padding-left:36px}.ach-cols .acg{left:36px}.ach-cols.ac-comp .ac-r{font-size:11.5px}.ach-cols .ac-v{font-size:12px}}
+.bh b{font-size:14px}
+.bh small{font-size:12.5px;color:#333;font-weight:500}
