@@ -502,8 +502,8 @@
     let ultT = "";
     // comparações curtas (2 ou 3 itens) em colunas, barras deitadas ou pirulito; rankings em barras deitadas ou pirulito
     const outro = (prefs) => prefs.find((t) => t !== ultT) || prefs[0];
-    const modos = (i) => {
-      const b = i.b || []; const o = {};
+    const modos = (i, idx, tot) => {
+      const b = i.b || []; const o = {}; const largo = tot === 1 || (idx === tot - 1 && idx % 3 === 0);
       if (b.length < 2 && !i.meta) return o;
       if (!i.meta && b.length >= 3 && b.every((x) => ehPeriodo(x.r))) {
         let t = /%/.test(String(b[0].t)) || /médi|por pessoa|por consulta|participação|parte/i.test(i.q) ? "lin" : "col";
@@ -515,20 +515,22 @@
         ultT = "barra";
       } else if (b.length <= 3 && b.every((x) => x.v >= 0 && String(x.r).length <= 22)) {
         o.forma = ultT = i.forma || outro(["col", "barra", "pir"]);
+      } else if (largo && b.length <= 8 && b.every((x) => x.v >= 0 && String(x.r).length <= 16)) {
+        o.forma = ultT = i.forma || "col";
       } else {
         o.forma = ultT = i.forma || outro(["barra", "pir"]);
       }
       return o;
     };
-    const um = (i) => {
+    const um = (i, idx, tot) => {
       const f = fid(i); const ic = i.ic || (ICO_FONTE[f] ? ICO_FONTE[f]() : ico("chart-bar"));
       const wTxt = i.w ? String(i.w).replace(/<[^>]*>/g, "") : "";
       return `<article class="kpi kpi-h achado qa"><div class="kh-top">${ic}<h3 class="kh-prog q">${esc(i.q)}</h3>${wTxt ? `<button type="button" class="kh-info" aria-label="Atenção: ${esc(wTxt)}" data-dica="${esc(wTxt)}">${ICO_INFO}</button>` : ""}</div>
-        <p class="ach-t a">${semSimNao(i.a)}</p>${barrasAch(i.b, i.meta, i.bMax, modos(i))}${i.e ? `<p class="ach-nota e">${i.e}</p>` : ""}${wTxt ? `<p class="w w-print">${esc(wTxt)}</p>` : ""}
+        <p class="ach-t a">${semSimNao(i.a)}</p>${barrasAch(i.b, i.meta, i.bMax, modos(i, idx, tot))}${i.e ? `<p class="ach-nota e">${i.e}</p>` : ""}${wTxt ? `<p class="w w-print">${esc(wTxt)}</p>` : ""}
         ${f || per(i) ? `<p class="card-meta ach-meta">${f ? `<span><b>Fonte:</b> ${fonteTxt(f)}</span>` : "<span></span>"}${per(i) ? `<span class="ach-per">${esc(per(i))}</span>` : ""}</p>` : ""}</article>`;
     };
     const comB = itens.filter((i) => i.b && i.b.length), semB = itens.filter((i) => !(i.b && i.b.length));
-    const sec = (l, cls = "") => (l.length ? `<section class="leitura achados leit${cls}" aria-label="Resumo desta página">${l.map(um).join("")}</section>` : "");
+    const sec = (l, cls = "") => (l.length ? `<section class="leitura achados leit${cls}" aria-label="Resumo desta página">${l.map((i, k) => um(i, k, l.length)).join("")}</section>` : "");
     return sec(comB) + sec(semB, comB.length ? " leit-txt" : "");
   }
 
@@ -1180,8 +1182,8 @@
         e: "Farmácias participantes por 100 mil habitantes (população IBGE 2026)."},
       {f: "lista", ref: `lista de ${B.lista.data}`, q: `Municípios com farmácia participante: ${n(mm, 2)}%`, a: `<b>${n(MUN.filter((x) => x.farm).length)} de ${n(MUN.length)}</b> municípios têm farmácia participante, com <b>${n(B.lista.farmacias)}</b> farmácias participantes.`, bMax: 100, b: [{r: "Brasil", v: mm, t: `${n(mm, 0)}%`}, ...ufp.slice(0, 2).map((u) => ({r: B.uf[u].nome, v: coberturaMun(u), t: `${n(coberturaMun(u), 0)}%`, cls: "atencao"}))],
         e: `Menores coberturas: ${ufp.slice(0, 2).map((u) => `${esc(B.uf[u].nome)}, com ${B.uf[u].mun_com_farmacia} de ${B.uf[u].mun_total} municípios`).join(", e ")}.`, w: `Participante não é o mesmo que em funcionamento: o cadastro de ${B.cad_func.data} registra ${n(B.cad_func.farmacias)} farmácias em funcionamento em ${n(B.cad_func.municipios)} municípios. A diferença entre as duas bases não indica perda de atendimento.`},
-      {q: "Região com menos pessoas atendidas pelo Farmácia Popular por 100 habitantes", a: `No ${esc(rg[0])}, <b>${n(tx(rg[0]), 1)} em cada 100</b> habitantes foram atendidos em 2025.`, b: [...rg.slice().reverse().map((g, k) => ({r: g, v: tx(g), t: n(tx(g), 1), cls: k === rg.length - 1 ? "atencao" : "claro"})), {r: "Brasil", v: mediaBR.pfpb(), t: n(mediaBR.pfpb(), 1), cls: "br"}],
-        e: `Pessoas atendidas por 100 habitantes. O ${esc(rg[0])} cresceu ${sinal(pct(R[rg[0]].p25, R[rg[0]].p22), 0)} desde 2022. Numerador de 2025 e população IBGE 2026; confirmar residência ou local de atendimento antes de interpretar cobertura.`},
+      {q: "Região com menos pessoas atendidas pelo Farmácia Popular por 100 habitantes", a: `No ${esc(rg[0])}, <b>${n(tx(rg[0]), 1)}%</b> dos habitantes foram atendidos em 2025.`, b: [...rg.slice().reverse().map((g, k) => ({r: g, v: tx(g), t: `${n(tx(g), 1)}%`, cls: k === rg.length - 1 ? "atencao" : "claro"})), {r: "Brasil", v: mediaBR.pfpb(), t: `${n(mediaBR.pfpb(), 1)}%`, cls: "br"}],
+        e: `Pessoas atendidas em % da população (o mesmo que pessoas por 100 habitantes). O ${esc(rg[0])} cresceu ${sinal(pct(R[rg[0]].p25, R[rg[0]].p22), 0)} desde 2022. Numerador de 2025 e população IBGE 2026; confirmar residência ou local de atendimento antes de interpretar cobertura.`},
       {q: "Cidades grandes sem farmácia", a: `<b>${esc(sg.municipio)} (${sg.uf})</b>, com ${n(sg.pop / 1000, 0)} mil habitantes, é a maior cidade sem farmácia na lista.`, b: B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop).slice(0, 5).map((x, k) => ({r: `${x.municipio} (${x.uf})`, v: x.pop, t: `${n(x.pop / 1000, 0)} mil`, cls: k ? "claro" : ""})),
         e: `As 5 maiores cidades sem farmácia participante, em habitantes. A lista completa está em Rede de farmácias e na página de cada estado.`},
       {q: "Menos farmácias participantes por 100 mil habitantes, entre cidades grandes", a: `Em <b>${esc(mt.municipio)} (${mt.uf})</b>: ${n(mt.taxa, 2)} farmácia por 100 mil habitantes.`, b: [...B.municipios_menor_taxa.slice().sort((a, b) => a.taxa - b.taxa).slice(0, 3).map((x) => ({r: `${x.municipio} (${x.uf})`, v: x.taxa, t: n(x.taxa, 2), cls: "atencao"})), {r: "Brasil", v: mediaBR.farm(), t: n(mediaBR.farm(), 1), cls: "br"}],
@@ -1197,8 +1199,8 @@
         e: `2026: ${n(c["2026"].total / 1e6, 2)} milhões de ${PER_CEAF} (setembro parcial), extração de ${esc(fonte("dbdmbnafar").extracao)}; não é comparável com anos completos.`},
       {q: "Grupo do CEAF com maior crescimento de usuários, 2023 a 2025", a: `O <b>Grupo ${gs[0]}</b>: <b>${sinal(g(gs[0]), 0)}</b> de usuários entre 2023 e 2025.`, b: gs.map((k, j) => ({r: `Grupo ${k}`, v: g(k), t: sinal(g(k), 0), cls: j ? "claro" : ""})),
         e: `Maior grupo em 2025: Grupo 2, com ${n(c["2025"]["2"] / 1e6, 2)} milhões.`, w: "Uma pessoa pode usar medicamentos de mais de um grupo. O Grupo 2 reúne medicamentos sob responsabilidade das Secretarias Estaduais de Saúde e do DF, que financiam, adquirem e dispensam esses medicamentos. É uma classificação dos medicamentos, não um grupo exclusivo de pacientes."},
-      {q: "Usuários do CEAF por 100 habitantes: maior e menor UF", a: `${esc(B.uf[oc[0]].nome)}: <b>${n(vc[oc[0]], 1)} em cada 100</b> habitantes; ${esc(B.uf[oc[oc.length - 1]].nome)}: <b>${n(vc[oc[oc.length - 1]], 1)}</b>.`, b: [...oc.slice(0, 3).map((u, k) => ({r: B.uf[u].nome, v: vc[u], t: n(vc[u], 2), cls: k ? "claro" : ""})), ...oc.slice(-2).map((u, k) => ({r: B.uf[u].nome, v: vc[u], t: n(vc[u], 2), cls: k ? "atencao" : "claro"})), {r: "Brasil", v: mediaBR.ceaf(), t: n(mediaBR.ceaf(), 2), cls: "br"}],
-        e: "Usuários por 100 habitantes: os 3 maiores e os 2 menores estados. O total nacional vem de apuração própria: a soma das UFs não corresponde a ele."},
+      {q: "Usuários do CEAF por 100 habitantes: maior e menor UF", a: `${esc(B.uf[oc[0]].nome)}: <b>${n(vc[oc[0]], 1)}%</b> dos habitantes; ${esc(B.uf[oc[oc.length - 1]].nome)}: <b>${n(vc[oc[oc.length - 1]], 1)}%</b>.`, b: [...oc.slice(0, 3).map((u, k) => ({r: B.uf[u].nome, v: vc[u], t: `${n(vc[u], 2)}%`, cls: k ? "claro" : ""})), ...oc.slice(-2).map((u, k) => ({r: B.uf[u].nome, v: vc[u], t: `${n(vc[u], 2)}%`, cls: k ? "atencao" : "claro"})), {r: "Brasil", v: mediaBR.ceaf(), t: `${n(mediaBR.ceaf(), 2)}%`, cls: "br"}],
+        e: "Usuários em % da população (o mesmo que usuários por 100 habitantes): os 3 maiores e os 2 menores estados. O total nacional vem de apuração própria: a soma das UFs não corresponde a ele."},
       {q: "Cuidados de leitura", a: `<b>${conf.length} estados</b> têm linhas em conflito na origem: ${conf.join(", ")}.`, e: "Nesses anos o site usa a maior linha e marca “a conferir”. O total nacional vem da consulta Brasil; a distribuição por UF depende de conciliação com o DAF.", w: "Confirmar com o DAF antes de apresentar o ranking por UF."}];
   }
   function leituraCesaf() {
@@ -2120,7 +2122,7 @@ ${comoLer}${sumario}
     const vReg = UFS.filter((x) => B.uf[x].regiao === U.regiao).map((x) => [x, METRICAS.pfpb.val(x)]).filter(([, v]) => !nulo(v)).sort((a, b) => b[1] - a[1]);
     const posR = vReg.findIndex(([x]) => x === u) + 1;
     if (posR && vReg.length > 1) itens.push({f: "boletim", q: `Farmácia Popular no ${U.regiao}`, a: `${nome} é o <b>${posR}º</b> de ${vReg.length} estados da região em pessoas atendidas por habitante.`,
-      b: vReg.map(([x, v]) => ({r: B.uf[x].nome, v, t: n(v, 1), cls: x === u ? "" : "claro", href: x === u ? "" : `#/uf/${x}`})), e: "Pessoas atendidas em 2025 por 100 habitantes (população IBGE 2026)."});
+      b: vReg.map(([x, v]) => ({r: B.uf[x].nome, v, t: `${n(v, 1)}%`, cls: x === u ? "" : "claro", href: x === u ? "" : `#/uf/${x}`})), e: "Pessoas atendidas em 2025 em % da população (pessoas por 100 habitantes, população IBGE 2026)."});
     const somaUF = (k) => UFS.reduce((s2, x) => s2 + (B.uf[x][k] || 0), 0); const ppf = U.farmacias ? U.pfpb_2025 / U.farmacias : null, ppfBR = B.boletim.pessoas[B.boletim.anos.indexOf("2025")] / somaUF("farmacias");
     if (!nulo(ppf) && U.pfpb_2025) itens.push({f: "boletim", q: "Pessoas atendidas por farmácia participante", a: ppf >= ppfBR ? `Cada farmácia atende, em média, <b>${n(ppf, 0)}</b> pessoas: ${n(ppf / ppfBR, 1)} vez a média do país.` : `Cada farmácia atende, em média, <b>${n(ppf, 0)}</b> pessoas, abaixo da média do país (${n(ppfBR, 0)}).`,
       b: [{r: U.nome, v: ppf, t: n(ppf, 0), cls: ppf > ppfBR * 1.2 ? "atencao" : ""}, {r: "Brasil", v: ppfBR, t: n(ppfBR, 0), cls: "br"}], e: `Pessoas atendidas em 2025 divididas pelas farmácias participantes da lista de ${B.lista.data}. Número alto pode indicar rede pequena para a procura.`});

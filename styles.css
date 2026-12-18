@@ -1203,3 +1203,5 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .gb-linha span{font-size:11.5px;color:#636363}
 .gb-ey,.gb-ex{font-size:12px}
 .gb-col.gb-grupo i b{font-size:11px}
+.ach-cols.ac-comp .ac-r{overflow-wrap:normal;word-break:normal}
+@media(max-width:620px){.ach-cols.ac-grade{gap:4px;padding-left:36px}.ach-cols .acg{left:36px}.ach-cols.ac-comp .ac-r{font-size:11.5px}.ach-cols .ac-v{font-size:12px}}
