@@ -446,17 +446,18 @@
     const d = b.map((x, i) => `${i ? "L" : "M"}${X(i)},${Y(x.v)}`).join(" ");
     return `<svg viewBox="0 0 ${W} ${H}" class="linha${apert ? " al-apert" : ""}" aria-hidden="true"><path d="${d}" fill="none" stroke="#1351b4" stroke-width="2.5" stroke-linejoin="round"/>${b.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="4" fill="${x.cls ? "#fff" : "#1351b4"}" stroke="#1351b4" stroke-width="2"/><text x="${X(i)}" y="${Y(x.v) - 11}" text-anchor="middle" class="rot-ponto">${esc(String(x.t).replace(/<[^>]*>/g, ""))}</text><text x="${X(i)}" y="${H - 19}" class="eixo" style="text-anchor:middle">${esc(x.r)}</text>${dv[i] == null ? "" : `<text x="${X(i)}" y="${H - 3}" text-anchor="middle" class="ac-dl ${dv[i] >= 0 ? "up" : "down"}">${sinal(dv[i], 1)}</text>`}`).join("")}</svg>`;
   }
-  function tempoAch(b, modo, meta) {
+  function tempoAch(b, modo, meta, comp) {
     const vs = b.map((x) => x.v); const mx = Math.max(...vs, meta ? 100 : 0) || 1;
-    const dv = b.map((x, k) => (!meta && k && b[k - 1].v ? pct(x.v, b[k - 1].v) : null));
+    const dv = b.map((x, k) => (!meta && !comp && k && b[k - 1].v ? pct(x.v, b[k - 1].v) : null));
+    const emPct = b.every((x) => /%$/.test(String(x.t).replace(/<[^>]*>/g, "").trim()));
     if (modo === "col") {
       // linhas finas de referência atrás das colunas, com o valor de cada uma na lateral
       const bruto = mx / 3, mag = Math.pow(10, Math.floor(Math.log10(bruto || 1))), nr = bruto / mag;
       const passo = (nr <= 1 ? 1 : nr <= 2 ? 2 : nr <= 2.5 ? 2.5 : nr <= 5 ? 5 : 10) * mag; const topo = Math.ceil(mx / passo - 1e-9) * passo || 1;
-      const fx = (v) => (meta ? `${n(v, 0)}%` : topo >= 1e9 ? `${n(v / 1e9, passo < 1e9 ? 1 : 0)} bi` : topo >= 1e6 ? `${n(v / 1e6, passo < 1e6 ? 1 : 0)} mi` : topo >= 1e4 ? `${n(v / 1e3, passo < 1e3 ? 1 : 0)} mil` : n(v, passo < 1 ? 1 : 0));
+      const fx = (v) => (meta || emPct ? `${n(v, 0)}%` : topo >= 1e9 ? `${n(v / 1e9, passo < 1e9 ? 1 : 0)} bi` : topo >= 1e6 ? `${n(v / 1e6, passo < 1e6 ? 1 : 0)} mi` : topo >= 1e4 ? `${n(v / 1e3, passo < 1e3 ? 1 : 0)} mil` : n(v, passo < 1 ? 1 : 0));
       const grade = []; for (let v = 0; v <= topo + 1e-9; v += passo) if (!(meta && Math.abs(v - 100) < 1e-9)) grade.push(`<span class="acg" style="top:${(108 - v / topo * 84).toFixed(1)}px"><small>${fx(v)}</small></span>`);
       if (meta) grade.push(`<span class="acg acg-meta" style="top:${(108 - 100 / topo * 84).toFixed(1)}px"><small>meta</small></span>`);
-      return `<div class="ach-cols ac-grade" style="--n:${b.length}"><div class="acg-box" aria-hidden="true">${grade.join("")}</div>${b.map((x, k) => `<div class="ac${x.cls ? ` ac-${x.cls}` : ""}"><span class="ac-trilho">${meta ? `<i style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"><b class="ac-vin">${x.t}</b></i>` : `<b class="ac-v">${x.t}</b><i aria-hidden="true" style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"></i>`}</span><span class="ac-r">${esc(x.r)}</span>${dv[k] == null ? "<small class=\"ac-d\"></small>" : `<small class="ac-d ${dv[k] >= 0 ? "up" : "down"}">${sinal(dv[k], 1)}</small>`}</div>`).join("")}</div>`;
+      return `<div class="ach-cols ac-grade${comp ? " ac-comp" : ""}" style="--n:${b.length}"><div class="acg-box" aria-hidden="true">${grade.join("")}</div>${b.map((x, k) => `<div class="ac${x.cls ? ` ac-${x.cls}` : ""}"><span class="ac-trilho">${meta ? `<i style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"><b class="ac-vin">${x.t}</b></i>` : `<b class="ac-v">${x.t}</b><i aria-hidden="true" style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"></i>`}</span><span class="ac-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span>${comp ? "" : dv[k] == null ? "<small class=\"ac-d\"></small>" : `<small class="ac-d ${dv[k] >= 0 ? "up" : "down"}">${sinal(dv[k], 1)}</small>`}</div>`).join("")}</div>`;
     }
     LIN_ACH.push(b); return `<div class="ach-lin" data-lin="${LIN_ACH.length - 1}">${svgLinAch(b, 320)}</div>`;
   }
@@ -473,10 +474,11 @@
     if (!b || b.length < 2 && !meta && !max) return "";
     if (b.length >= 3 && b.every((x) => ehPeriodo(x.r))) return tempoAch(b, meta ? "col" : o.tempo || "col", meta);
     if (!meta && max && b.length >= 2 && b.every((x) => x.v >= 0) && Math.abs(b.reduce((s2, x) => s2 + x.v, 0) - max) < 0.6) return partesAch(b);
+    if (!meta && o.forma === "col") return tempoAch(b, "col", false, true);
     const mx = meta ? Math.max(110, ...b.map((x) => x.v)) : max || Math.max(...b.map((x) => x.v), 0) || 1;
     const lr = Math.min(170, Math.max(56, Math.max(...b.map((x) => String(x.r).length)) * 7.8 + 6));
     const lv = Math.max(44, Math.max(...b.map((x) => String(x.t).replace(/<[^>]*>/g, "").length)) * 7.6 + 4);
-    return `<div class="ach-barras ach-var" style="--abr:${Math.round(lr)}px;--abv:${Math.round(lv)}px">${b.map((x) => `<div class="ab${x.cls ? ` ab-${x.cls}` : ""}"><span class="ab-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><span class="ab-trilho" aria-hidden="true"><i style="width:${Math.max(0, x.v) / mx * 100}%"></i>${meta ? `<b class="ab-100" style="left:${100 / mx * 100}%"></b>` : ""}</span><b class="ab-v">${x.t}</b></div>`).join("")}</div>`;
+    return `<div class="ach-barras ach-var${o.forma === "pir" ? " ach-pir" : ""}" style="--abr:${Math.round(lr)}px;--abv:${Math.round(lv)}px">${b.map((x) => `<div class="ab${x.cls ? ` ab-${x.cls}` : ""}"><span class="ab-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><span class="ab-trilho" aria-hidden="true"><i style="width:${Math.max(0, x.v) / mx * 100}%"></i>${meta ? `<b class="ab-100" style="left:${100 / mx * 100}%"></b>` : ""}</span><b class="ab-v">${x.t}</b></div>`).join("")}</div>`;
   }
   // No DF a cobertura de farmácias é contada por Região Administrativa, não por município
   const nomeMet = (k, u) => (u === "DF" && k === "mun" ? "Regiões Administrativas com farmácia participante" : METRICAS[k].nome);
@@ -491,12 +493,23 @@
     // partes de um todo (situação, concentração) em barra empilhada; rankings em barras deitadas.
     // Dois cartões seguidos do mesmo tipo trocam, para variar.
     let ultT = "";
+    // comparações curtas (2 ou 3 itens) em colunas, barras deitadas ou pirulito; rankings em barras deitadas ou pirulito
+    const outro = (prefs) => prefs.find((t) => t !== ultT) || prefs[0];
     const modos = (i) => {
       const b = i.b || []; const o = {};
+      if (b.length < 2 && !i.meta) return o;
       if (!i.meta && b.length >= 3 && b.every((x) => ehPeriodo(x.r))) {
         let t = /%/.test(String(b[0].t)) || /médi|por pessoa|por consulta|participação|parte/i.test(i.q) ? "lin" : "col";
         if (i.tempo) t = i.tempo; else if (t === ultT) t = t === "lin" ? "col" : "lin";
         o.tempo = ultT = t;
+      } else if (!i.meta && i.bMax && b.every((x) => x.v >= 0) && Math.abs(b.reduce((s2, x) => s2 + x.v, 0) - i.bMax) < 0.6) {
+        ultT = "pilha";
+      } else if (i.meta) {
+        ultT = "barra";
+      } else if (b.length <= 3 && b.every((x) => x.v >= 0 && String(x.r).length <= 22)) {
+        o.forma = ultT = i.forma || outro(["col", "barra", "pir"]);
+      } else {
+        o.forma = ultT = i.forma || outro(["barra", "pir"]);
       }
       return o;
     };
@@ -944,7 +957,7 @@
     const mx = o.meta ? Math.max(110, ...o.barras.map((x) => x.v)) : Math.max(...o.barras.map((x) => x.v), 0) || 1;
     const bar = (x) => `<div class="ab${x.cls ? ` ab-${x.cls}` : ""}"><span class="ab-r"${x.dica ? ` title="${esc(x.dica)}"` : ""}>${esc(x.r)}${x.dica ? `<span class="sr-only">: ${esc(x.dica)}</span>` : ""}</span><span class="ab-trilho" aria-hidden="true"><i style="width:${Math.max(0, x.v) / mx * 100}%"></i>${o.meta ? `<b class="ab-100" style="left:${100 / mx * 100}%"></b>` : ""}</span><b class="ab-v">${x.t}</b></div>`;
     return `<article class="kpi kpi-h achado"><div class="kh-top">${o.ic}<span class="kh-prog">${esc(o.k)}</span><button type="button" class="kh-info" aria-label="Sobre este achado: ${esc(o.info)}" data-dica="${esc(o.info)}">${ICO_INFO}</button></div>
-      <a class="kh-t ach-t" href="${o.href}">${o.h}</a>${!o.meta && o.barras.length >= 3 && o.barras.every((x) => ehPeriodo(x.r)) ? tempoAch(o.barras, o.tempo || "col") : `<div class="ach-barras">${o.barras.map(bar).join("")}</div>`}${o.tag ? `<div class="kh-extra">${o.tag}</div>` : ""}${o.nota ? `<p class="ach-nota">${o.nota}</p>` : ""}
+      <a class="kh-t ach-t" href="${o.href}">${o.h}</a>${!o.meta && o.barras.length >= 3 && o.barras.every((x) => ehPeriodo(x.r)) ? tempoAch(o.barras, o.tempo || "col") : o.forma === "col" ? tempoAch(o.barras, "col", false, true) : `<div class="ach-barras${o.forma === "pir" ? " ach-pir" : ""}">${o.barras.map(bar).join("")}</div>`}${o.tag ? `<div class="kh-extra">${o.tag}</div>` : ""}${o.nota ? `<p class="ach-nota">${o.nota}</p>` : ""}
       <p class="card-meta ach-meta" title="Atualizado em ${esc(dataAtual(o.f))}"><span><b>Fonte:</b> ${o.fTxt || fonteTxt(o.f)}</span><span class="ach-per">${esc(o.ref)}</span></p></article>`;
   };
   const cardsDep = (itens) => `<section class="dep-cards">${itens.map((c) => `<a class="dep-card" href="${c.href}"><div class="dep-k">${esc(c.k)}</div><h3>${c.h}</h3><p>${c.t}</p>${"f" in c ? rodape(c.f, c.ref) : ""}<span class="dep-mais lk">Ver ${esc(c.k === c.k.toUpperCase() ? c.k : c.k.toLowerCase())}</span></a>`).join("")}</section>`;
@@ -1051,17 +1064,17 @@
     const A = [];
     const an = br.anos.filter((a) => !/\*/.test(a)); const i0 = br.anos.indexOf(an[0]), i1 = br.anos.indexOf(an[an.length - 1]);
     const gR = pct(br.repasse[i1], br.repasse[i0]), gP = pct(br.pessoas[i1], br.pessoas[i0]);
-    A.push({ic: icoInd("SCTIE-102"), k: "Farmácia Popular", f: "boletim", ref: `${an[0]} a ${an[an.length - 1]}`, href: "#/indicador/SCTIE-102/anual",
+    A.push({ic: icoInd("SCTIE-102"), k: "Farmácia Popular", f: "boletim", forma: "pir", ref: `${an[0]} a ${an[an.length - 1]}`, href: "#/indicador/SCTIE-102/anual",
       h: `Os repasses subiram ${hl(`${n(gR, 0)}%`)} e o número de pessoas atendidas, ${hl(`${n(gP, 0)}%`)}.`,
       barras: [{r: "Repasses", v: gR, t: sinal(gR, 0)}, {r: "Pessoas", v: gP, t: sinal(gP, 0), cls: "claro"}],
       nota: `Em ${an[an.length - 1]}, foram ${n(br.pessoas[i1] / 1e6, 2)} milhões de pessoas.`, info: `Variação de ${an[0]} a ${an[an.length - 1]}, só anos completos. Repasse é o valor pago às farmácias; pessoas atendidas conta cada pessoa uma vez no ano.`});
     const rMax = ro[0], rMin = ro[ro.length - 1];
-    A.push({ic: ico("clinic-medical"), k: "Rede de farmácias", f: "lista", fTxt: `${fonteTxt("lista")} e IBGE`, ref: B.lista.data, href: "#/dep/DAF/pfpb/rede",
+    A.push({ic: ico("clinic-medical"), k: "Rede de farmácias", f: "lista", forma: "col", fTxt: `${fonteTxt("lista")} e IBGE`, ref: B.lista.data, href: "#/dep/DAF/pfpb/rede",
       h: `A taxa de farmácias no ${esc(rMax)} é ${hl(`${n(rt[rMax] / rt[rMin], 0)} vezes maior`)} que a do ${esc(rMin)}.`,
       barras: [{r: rMax, v: rt[rMax], t: n(rt[rMax], 1)}, {r: rMin, v: rt[rMin], t: n(rt[rMin], 1), cls: "claro"}],
       nota: "Farmácias participantes por 100 mil habitantes (população IBGE 2026).", info: `Farmácias da lista de ${B.lista.data} divididas pela população de cada região. Mostra a região com a maior e a com a menor taxa.`});
     const ac = ["2023", "2024", "2025"].filter((a) => B.ceaf_brasil[a]); const c0 = B.ceaf_brasil[ac[0]].total, c1 = B.ceaf_brasil[ac[ac.length - 1]].total;
-    A.push({ic: icoInd("SCTIE-033"), k: "CEAF", f: "dbdmbnafar", ref: `${ac[0]} a ${ac[ac.length - 1]}`, href: "#/indicador/SCTIE-033",
+    A.push({ic: icoInd("SCTIE-033"), k: "CEAF", f: "dbdmbnafar", tempo: "lin", ref: `${ac[0]} a ${ac[ac.length - 1]}`, href: "#/indicador/SCTIE-033",
       h: `O número de usuários ${c1 >= c0 ? "aumentou" : "caiu"} ${hl(`${n(Math.abs(pct(c1, c0)), 0)}%`)} de ${ac[0]} a ${ac[ac.length - 1]}.`,
       barras: ac.map((a, k) => ({r: a, v: B.ceaf_brasil[a].total, t: `${n(B.ceaf_brasil[a].total / 1e6, 2)} mi`, cls: k === ac.length - 1 ? "" : "claro"})),
       nota: `${c1 >= c0 ? "Aumento" : "Redução"} de ${n(Math.abs(c1 - c0) / 1e6, 2)} milhão de usuários.`, info: "Usuários distintos atendidos no ano, só anos completos. 2026 fica de fora porque o ano ainda está em andamento."});

@@ -1185,3 +1185,13 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .ach-cols.ac-grade .ac-v{text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
 .ach-cols .ac-vin{display:block;padding-top:5px;font-size:13px;font-weight:700;font-style:normal;color:#fff;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ach-cols .ac-atencao .ac-vin{color:#071d41}
+
+.ach-pir .ab-trilho{height:12px;background:linear-gradient(#e8ecf2,#e8ecf2) center/100% 2px no-repeat}
+.ach-pir .ab-trilho i{top:5px;bottom:auto;height:2px;border-radius:0;overflow:visible}
+.ach-pir .ab-trilho i::after{content:"";position:absolute;right:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:inherit}
+.ach-cols.ac-comp .ac-r{white-space:normal;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.ach-cols.ac-comp .ac-r a{color:inherit}
+.ach-cols .ac-br .ac-trilho i{background:#5c6f8a}
+.ach-cols.ac-grade{align-items:start}
+.leit>.qa>.ach-barras,.leit>.qa>.ach-pilha,.achado>.ach-barras{flex-grow:1;justify-content:center}
+.leit>.qa>.ach-pilha{display:flex;flex-direction:column}

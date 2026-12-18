@@ -75,3 +75,4 @@
 :root[data-theme="dark"] .ach-cols.ac-grade .ac-v{text-shadow:0 0 3px #2d2e2f,0 0 3px #2d2e2f,0 0 2px #2d2e2f!important}
 :root[data-theme="dark"] .ach-cols .ac-vin{color:#fff!important}
 :root[data-theme="dark"] .ach-cols .ac-atencao .ac-vin{color:#071d41!important}
+:root[data-theme="dark"] .ach-pir .ab-trilho{background:linear-gradient(#4a4a4a,#4a4a4a) center/100% 2px no-repeat!important}
