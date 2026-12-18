@@ -1143,3 +1143,37 @@ a.kd-v{flex-wrap:wrap;row-gap:2px}
 .adm-t .adm-area::placeholder{color:#888}
 .rot-ponto{font-size:10.5px;font-weight:700;fill:#071d41;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
 .rot-ponto.rp-peq{font-size:9.5px}
+.ach-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px;margin:16px 0 4px;align-items:end}
+.ach-cols .ac{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.ach-cols .ac-v{font-size:13.5px;font-weight:700;color:#071d41;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ach-cols .ac-trilho{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;width:100%;height:108px}
+.ach-cols .ac-trilho i{display:block;width:100%;max-width:56px;background:#1351b4;border-radius:3px 3px 0 0}
+.ach-cols .ac-claro .ac-trilho i{background:#81a6e5}
+.ach-cols .ac-r{font-size:13px;color:#333;white-space:nowrap}
+.ach-cols .ac-d{font-size:12px;font-weight:700;min-height:16px}
+.ach-cols .ac-d.up,.ac-dl.up{color:#168821;fill:#168821}.ach-cols .ac-d.down,.ac-dl.down{color:#b4542c;fill:#b4542c}
+.ac-dl{font-size:10.5px;font-weight:700}
+.ach-lin{margin:12px 0 4px}
+.ap-leg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;font-size:14px;color:#333}
+.ap-leg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.ap-leg i{width:12px;height:12px;border-radius:3px;display:block}
+.ap-leg b{color:#071d41;font-variant-numeric:tabular-nums}
+.ap-leg small{color:#555;font-size:12px;min-width:34px;text-align:right}
+.ap-leg .ap-r a{color:inherit}
+.ach-pilha{margin:14px 0 4px}
+.ap-barra{display:flex;height:26px;border-radius:4px;overflow:hidden;background:#edeff2;margin-bottom:10px}
+.ap-barra span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+
+.ach-lin svg{display:block;width:100%;height:auto}
+.ach-lin .rot-ponto{font-size:13px}
+.ach-lin .eixo{font-size:12.5px;fill:#333}
+.ach-lin .ac-dl{font-size:11.5px;font-weight:700}
+.ach-lin .al-apert .rot-ponto{font-size:11.5px}
+.ach-lin .al-apert .eixo{font-size:11.5px}
+
+.ach-cols.ac-grade{position:relative;padding-left:44px}
+.ach-cols .acg-box{position:absolute;left:0;right:0;top:0;height:108px;pointer-events:none}
+.ach-cols .acg{position:absolute;left:44px;right:0;height:0;border-top:1px solid #e6e6e6}
+.ach-cols .acg small{position:absolute;right:calc(100% + 6px);top:-8px;font-size:11px;line-height:16px;color:#636363;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ach-cols.ac-grade .ac{position:relative;z-index:1}
+.ach-cols.ac-grade .ac-trilho i{width:72%}

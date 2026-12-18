@@ -65,3 +65,7 @@
 /* selos de situação: fundo mais escuro que o cartão para não sumirem */
 :root[data-theme="dark"] .b-ok,:root[data-theme="dark"] .b-p,:root[data-theme="dark"] .b-no{background:#1c1d1f;border:1px solid #4a4a4a}
 :root[data-theme="dark"] .rot-ponto{fill:#fcfcfc!important}
+:root[data-theme="dark"] .ap-barra{background:#3a3b3d}
+
+:root[data-theme="dark"] .ach-cols .acg{border-top-color:#3a3b3d!important}
+:root[data-theme="dark"] .ach-cols .acg small{color:#cccccc!important}

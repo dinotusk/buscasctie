@@ -435,8 +435,43 @@
   const ICO_FONTE = {boletim: () => icoInd("SCTIE-102"), dbdmpopfarma: () => icoInd("SCTIE-102"), dbdmbnafar: () => icoInd("SCTIE-033"), lista: () => ico("clinic-medical"), cadastro: () => ico("clinic-medical"),
     aquis: () => ico("shopping-cart"), siplam: () => icoDep("DECIT"), dgits: () => icoDep("DGITS"), conitec: () => icoDep("DGITS"), cesaf: () => ico("truck"), pcdt: () => ico("file-medical")};
   // Barras de um cartão: rótulo, trilho e valor. Com meta, a linha marca 100%.
-  function barrasAch(b, meta, max) {
+  // Séries no tempo (anos ou meses): colunas em pé ou linha com pontos, que mostram melhor a evolução que barras deitadas
+  const ehPeriodo = (r) => /^(\d{4}|[a-z]{3}\/\d{2,4})\*?$/i.test(String(r));
+  // Linha do tempo dos achados: redesenhada na largura real do cartão (letras sempre do mesmo tamanho)
+  const LIN_ACH = [];
+  function svgLinAch(b, W) {
+    const vs = b.map((x) => x.v); const dv = b.map((x, k) => (k && b[k - 1].v ? pct(x.v, b[k - 1].v) : null));
+    const H = 140, pl = 40, pr = 40, pt = 28, pb = 38; const apert = (W - pl - pr) / Math.max(b.length - 1, 1) < 78; const lo0 = Math.min(...vs), hi0 = Math.max(...vs); const lo = lo0 - (hi0 - lo0 || hi0) * 0.35, hi = hi0 + (hi0 - lo0 || hi0) * 0.1;
+    const X = (i) => pl + i * (W - pl - pr) / Math.max(b.length - 1, 1), Y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / ((hi - lo) || 1));
+    const d = b.map((x, i) => `${i ? "L" : "M"}${X(i)},${Y(x.v)}`).join(" ");
+    return `<svg viewBox="0 0 ${W} ${H}" class="linha${apert ? " al-apert" : ""}" aria-hidden="true"><path d="${d}" fill="none" stroke="#1351b4" stroke-width="2.5" stroke-linejoin="round"/>${b.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.v)}" r="4" fill="${x.cls ? "#fff" : "#1351b4"}" stroke="#1351b4" stroke-width="2"/><text x="${X(i)}" y="${Y(x.v) - 11}" text-anchor="middle" class="rot-ponto">${esc(String(x.t).replace(/<[^>]*>/g, ""))}</text><text x="${X(i)}" y="${H - 19}" class="eixo" style="text-anchor:middle">${esc(x.r)}</text>${dv[i] == null ? "" : `<text x="${X(i)}" y="${H - 3}" text-anchor="middle" class="ac-dl ${dv[i] >= 0 ? "up" : "down"}">${sinal(dv[i], 1)}</text>`}`).join("")}</svg>`;
+  }
+  function tempoAch(b, modo) {
+    const vs = b.map((x) => x.v); const mx = Math.max(...vs) || 1;
+    const dv = b.map((x, k) => (k && b[k - 1].v ? pct(x.v, b[k - 1].v) : null));
+    if (modo === "col") {
+      // linhas finas de referência atrás das colunas, com o valor de cada uma na lateral
+      const bruto = mx / 3, mag = Math.pow(10, Math.floor(Math.log10(bruto || 1))), nr = bruto / mag;
+      const passo = (nr <= 1 ? 1 : nr <= 2 ? 2 : nr <= 2.5 ? 2.5 : nr <= 5 ? 5 : 10) * mag; const topo = Math.ceil(mx / passo - 1e-9) * passo || 1;
+      const fx = (v) => (topo >= 1e9 ? `${n(v / 1e9, passo < 1e9 ? 1 : 0)} bi` : topo >= 1e6 ? `${n(v / 1e6, passo < 1e6 ? 1 : 0)} mi` : topo >= 1e4 ? `${n(v / 1e3, passo < 1e3 ? 1 : 0)} mil` : n(v, passo < 1 ? 1 : 0));
+      const grade = []; for (let v = 0; v <= topo + 1e-9; v += passo) grade.push(`<span class="acg" style="top:${(108 - v / topo * 84).toFixed(1)}px"><small>${fx(v)}</small></span>`);
+      return `<div class="ach-cols ac-grade" style="--n:${b.length}"><div class="acg-box" aria-hidden="true">${grade.join("")}</div>${b.map((x, k) => `<div class="ac${x.cls ? ` ac-${x.cls}` : ""}"><span class="ac-trilho"><b class="ac-v">${x.t}</b><i aria-hidden="true" style="height:${Math.max(2, Math.round(x.v / topo * 84))}px"></i></span><span class="ac-r">${esc(x.r)}</span>${dv[k] == null ? "<small class=\"ac-d\"></small>" : `<small class="ac-d ${dv[k] >= 0 ? "up" : "down"}">${sinal(dv[k], 1)}</small>`}</div>`).join("")}</div>`;
+    }
+    LIN_ACH.push(b); return `<div class="ach-lin" data-lin="${LIN_ACH.length - 1}">${svgLinAch(b, 320)}</div>`;
+  }
+  // Partes de um todo (somam o total): barra empilhada com legenda
+  const PAL_PARTES = ["#1351b4", "#81a6e5", "#071d41", "#c2850c", "#9aa8bd"], COR_SEM = {ok: "#168821", atencao: "#e0a100", br: "#9aa8bd"};
+  function partesAch(b) {
+    const tot = b.reduce((s2, x) => s2 + Math.max(0, x.v), 0) || 1; let k = 0;
+    const cores = b.map((x) => COR_SEM[x.cls] || PAL_PARTES[k++ % PAL_PARTES.length]);
+    const pc = (x) => Math.max(0, x.v) / tot * 100; const tx = (x) => String(x.t).replace(/<[^>]*>/g, "");
+    const leg = `<ul class="ap-leg">${b.map((x, i) => `<li><i style="background:${cores[i]}"></i><span class="ap-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><b>${esc(tx(x))}</b>${/%/.test(tx(x)) ? "" : `<small>${n(pc(x), 0)}%</small>`}</li>`).join("")}</ul>`;
+    return `<div class="ach-pilha"><div class="ap-barra" aria-hidden="true">${b.map((x, i) => (pc(x) > 0 ? `<span style="width:${pc(x)}%;background:${cores[i]}">${pc(x) >= 12 ? `${n(pc(x), 0)}%` : ""}</span>` : "")).join("")}</div>${leg}</div>`;
+  }
+  function barrasAch(b, meta, max, o = {}) {
     if (!b || b.length < 2 && !meta && !max) return "";
+    if (!meta && b.length >= 3 && b.every((x) => ehPeriodo(x.r))) return tempoAch(b, o.tempo || "col");
+    if (!meta && max && b.length >= 2 && b.every((x) => x.v >= 0) && Math.abs(b.reduce((s2, x) => s2 + x.v, 0) - max) < 0.6) return partesAch(b);
     const mx = meta ? Math.max(110, ...b.map((x) => x.v)) : max || Math.max(...b.map((x) => x.v), 0) || 1;
     const lr = Math.min(170, Math.max(56, Math.max(...b.map((x) => String(x.r).length)) * 7.8 + 6));
     const lv = Math.max(44, Math.max(...b.map((x) => String(x.t).replace(/<[^>]*>/g, "").length)) * 7.6 + 4);
@@ -451,11 +486,24 @@
     if (!itens.length) return "";
     const fid = (i) => ("f" in i ? i.f : pad ? pad.f : null);
     const per = (i) => String(i.ref || (pad && pad.ref) || refPadrao(fid(i)) || "").replace(/^(Farmácias da lista oficial de|lista de) /i, "");
+    // Tipo de gráfico pelo dado: percentuais e médias no tempo em linha, quantidades por ano em colunas;
+    // partes de um todo (situação, concentração) em barra empilhada; rankings em barras deitadas.
+    // Dois cartões seguidos do mesmo tipo trocam, para variar.
+    let ultT = "";
+    const modos = (i) => {
+      const b = i.b || []; const o = {};
+      if (!i.meta && b.length >= 3 && b.every((x) => ehPeriodo(x.r))) {
+        let t = /%/.test(String(b[0].t)) || /médi|por pessoa|por consulta|participação|parte/i.test(i.q) ? "lin" : "col";
+        if (i.tempo) t = i.tempo; else if (t === ultT) t = t === "lin" ? "col" : "lin";
+        o.tempo = ultT = t;
+      }
+      return o;
+    };
     const um = (i) => {
       const f = fid(i); const ic = i.ic || (ICO_FONTE[f] ? ICO_FONTE[f]() : ico("chart-bar"));
       const wTxt = i.w ? String(i.w).replace(/<[^>]*>/g, "") : "";
       return `<article class="kpi kpi-h achado qa"><div class="kh-top">${ic}<h3 class="kh-prog q">${esc(i.q)}</h3>${wTxt ? `<button type="button" class="kh-info" aria-label="Atenção: ${esc(wTxt)}" data-dica="${esc(wTxt)}">${ICO_INFO}</button>` : ""}</div>
-        <p class="ach-t a">${semSimNao(i.a)}</p>${barrasAch(i.b, i.meta, i.bMax)}${i.e ? `<p class="ach-nota e">${i.e}</p>` : ""}${wTxt ? `<p class="w w-print">${esc(wTxt)}</p>` : ""}
+        <p class="ach-t a">${semSimNao(i.a)}</p>${barrasAch(i.b, i.meta, i.bMax, modos(i))}${i.e ? `<p class="ach-nota e">${i.e}</p>` : ""}${wTxt ? `<p class="w w-print">${esc(wTxt)}</p>` : ""}
         ${f || per(i) ? `<p class="card-meta ach-meta">${f ? `<span><b>Fonte:</b> ${fonteTxt(f)}</span>` : "<span></span>"}${per(i) ? `<span class="ach-per">${esc(per(i))}</span>` : ""}</p>` : ""}</article>`;
     };
     const comB = itens.filter((i) => i.b && i.b.length), semB = itens.filter((i) => !(i.b && i.b.length));
@@ -664,6 +712,7 @@
   }
   function ajustaGraficos(raiz) {
     ajustaTabelas(raiz); completaGrades(raiz);
+    redesenhaLinhas(raiz);
     raiz.querySelectorAll(".gb:not(.gb-mini):not([data-eixos])").forEach((g) => {
       g.dataset.eixos = "1"; const card = g.closest(".card, .rel-bloco, .seg-box") || g.parentElement;
       let kind = null; for (const k of card.querySelectorAll(".kind")) {
@@ -708,6 +757,13 @@
       });
     });
   }
+  function redesenhaLinhas(raiz) {
+    raiz.querySelectorAll(".ach-lin[data-lin]").forEach((g) => {
+      const w = Math.round(g.clientWidth); if (w < 200 || Math.abs(w - (+g.dataset.w || 320)) < 6) return;
+      g.dataset.w = w; g.innerHTML = svgLinAch(LIN_ACH[+g.dataset.lin], w);
+    });
+  }
+  let _linRs = 0; window.addEventListener("resize", () => { clearTimeout(_linRs); _linRs = setTimeout(() => redesenhaLinhas(main), 150); });
   let _ajuste = 0; new MutationObserver(() => {
     cancelAnimationFrame(_ajuste); _ajuste = requestAnimationFrame(() => ajustaGraficos(main));
   }).observe(main, {childList: true, subtree: true});
