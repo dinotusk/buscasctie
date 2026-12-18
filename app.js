@@ -952,8 +952,17 @@
 
   // ---------- páginas ----------
   const TIPOS = ["Tudo", "Lugar", "Indicador", "PCDT", "Medicamento", "Programa", "Município"];
+  // Na busca: filtros por tipo. Nas demais abas: sugestões "Experimente" que trocam sozinhas (mantidas ao trocar de aba)
   function filtros(ativo, q) {
-    document.getElementById("filtros").innerHTML = q ? `<div class="filter-pills">${TIPOS.map((t) => `<a class="pill ${t === ativo ? "on" : ""}" href="#/busca?q=${encodeURIComponent(q)}&tipo=${t}">${t}</a>`).join("")}</div>` : "";
+    const f = document.getElementById("filtros");
+    if (q) {
+      clearInterval(window.__exp); f.innerHTML = `<div class="filter-pills">${TIPOS.map((t) => `<a class="pill ${t === ativo ? "on" : ""}" href="#/busca?q=${encodeURIComponent(q)}&tipo=${t}">${t}</a>`).join("")}</div>`; return;
+    }
+    if (document.getElementById("experimente")) return;
+    f.innerHTML = `<div class="quick-searches" id="experimente"><span>Experimente:</span><span class="qs-lista"></span></div>`; trocaExperimente(); clearInterval(window.__exp);
+    window.__exp = setInterval(() => {
+      if (!document.getElementById("experimente")) return clearInterval(window.__exp); trocaExperimente(true);
+    }, 6500);
   }
 
   // ---------- visão estratégica (início) ----------
@@ -1041,9 +1050,6 @@
   }
   function pgInicio() {
     filtros(null, "");
-    document.getElementById("filtros").innerHTML = `<div class="quick-searches" id="experimente"><span>Experimente:</span><span class="qs-lista"></span></div>`; trocaExperimente(); clearInterval(window.__exp); window.__exp = setInterval(() => {
-      if (!document.getElementById("experimente")) return clearInterval(window.__exp); trocaExperimente(true);
-    }, 6500);
     const br = B.boletim; const pm = B.pfpb_mensal; const ult = pm[pm.length - 1];
     const vf = valores("farm"); const of = Object.keys(vf).sort((a, b) => vf[b] - vf[a]);
     const reg = {}; UFS.forEach((u) => {
@@ -3225,7 +3231,7 @@ ${comoLer}${sumario}
     else if (parts[0] === "admin" && window.PainelAdmin) window.PainelAdmin.pagina(main, parts[1]);
     else if (parts[0] === "conta" && window.PainelAdmin) window.PainelAdmin.conta(main);
     else pgNaoEncontrado();
-    if (parts[0] !== "busca") campo.value = "";
+    if (parts[0] !== "busca") { campo.value = ""; filtros(null, ""); }
     if (parts.length) {
       const t = main.querySelector(".trilha"); const bt = `<button class="voltar" type="button" aria-label="Voltar para a página anterior"><svg viewBox="0 0 320 512" width="10" height="14" fill="currentColor" aria-hidden="true"><path d="M34.52 239.03L228.87 44.69c9.37-9.37 24.57-9.37 33.94 0l22.67 22.67c9.36 9.36 9.37 24.52.04 33.9L131.49 256l154.02 154.75c9.34 9.38 9.32 24.54-.04 33.9l-22.67 22.67c-9.37 9.37-24.57 9.37-33.94 0L34.52 272.97c-9.37-9.37-9.37-24.57 0-33.94z"/></svg>Voltar</button>`;
       if (t) {
