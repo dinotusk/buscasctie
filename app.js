@@ -252,10 +252,17 @@
     if (!max) return [1, 0.25]; const bruto = max / div; const e = Math.pow(10, Math.floor(Math.log10(bruto))); const f = bruto / e;
     const passo = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; return [Math.ceil(max * 1.04 / passo) * passo, passo];
   }
+  // número curto para rótulos de coluna: 20,78 mi / 26,4 mi / 931 mil (mesma unidade em todas as colunas do gráfico)
+  const numCurto = (mx) => (v) => {
+    if (mx >= 1e9) return `${n(v / 1e9, mx < 1e10 ? 2 : 1)} bi`;
+    if (mx >= 1e6) return `${n(v / 1e6, mx < 1e7 ? 2 : 1)} mi`;
+    if (mx >= 1e5) return `${n(v / 1e3, 0)} mil`;
+    return n(v, v % 1 ? 1 : 0);
+  };
   function barras(pts, opts = {}) {
     const vals = pts.map((p) => p[1] || 0); let [top, passo] = escala(Math.max(...vals), 4); if (opts.mini) {
       top = Math.max(...vals) * 1.22 || 1; passo = top;
-    } const h = opts.h || 150; const fmt = opts.fmt || n;
+    } const h = opts.mini ? opts.h || 96 : Math.max(opts.h || 150, 150); const fmt = opts.fmt || numCurto(Math.max(...vals));
     const nl = opts.mini ? 0 : Math.round(top / passo); const grade = Array.from({length: nl + 1}, (_, k) => `<div class="gb-linha${k ? "" : " gb-base"}" style="bottom:${nl ? k / nl * 100 : 0}%"><span>${(opts.eixo || compacto)(k * passo)}</span></div>`).join("");
     const cols = pts.map(([a, v]) => {
       const par = String(a).includes("*");
