@@ -466,7 +466,7 @@
     const cores = b.map((x) => COR_SEM[x.cls] || PAL_PARTES[k++ % PAL_PARTES.length]);
     const pc = (x) => Math.max(0, x.v) / tot * 100; const tx = (x) => String(x.t).replace(/<[^>]*>/g, "");
     const leg = `<ul class="ap-leg">${b.map((x, i) => `<li><i style="background:${cores[i]}"></i><span class="ap-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><b>${esc(tx(x))}</b>${/%/.test(tx(x)) ? "" : `<small>${n(pc(x), 0)}%</small>`}</li>`).join("")}</ul>`;
-    return `<div class="ach-pilha"><div class="ap-barra" aria-hidden="true">${b.map((x, i) => (pc(x) > 0 ? `<span style="width:${pc(x)}%;background:${cores[i]}">${pc(x) >= 12 ? `${n(pc(x), 0)}%` : ""}</span>` : "")).join("")}</div>${leg}</div>`;
+    return `<div class="ach-pilha"><div class="ap-barra" aria-hidden="true">${b.map((x, i) => (pc(x) > 0 ? `<span style="width:${pc(x)}%;background:${cores[i]}">${pc(x) >= 12 ? esc(/%/.test(tx(x)) ? tx(x) : `${n(pc(x), 0)}%`) : ""}</span>` : "")).join("")}</div>${leg}</div>`;
   }
   function barrasAch(b, meta, max, o = {}) {
     if (!b || b.length < 2 && !meta && !max) return "";
