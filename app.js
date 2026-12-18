@@ -474,7 +474,7 @@
     const tot = b.reduce((s2, x) => s2 + Math.max(0, x.v), 0) || 1; let k = 0;
     const cores = b.map((x) => COR_SEM[x.cls] || PAL_PARTES[k++ % PAL_PARTES.length]);
     const pc = (x) => Math.max(0, x.v) / tot * 100; const tx = (x) => String(x.t).replace(/<[^>]*>/g, "");
-    const leg = `<ul class="ap-leg">${b.map((x, i) => `<li><i style="background:${cores[i]}"></i><span class="ap-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><b>${esc(tx(x))}</b>${/%/.test(tx(x)) ? "" : `<small>${n(pc(x), 0)}%</small>`}</li>`).join("")}</ul>`;
+    const leg = `<ul class="ap-leg">${b.map((x, i) => `<li><i style="background:${cores[i]}"></i><span class="ap-r">${x.href ? `<a href="${x.href}">${esc(x.r)}</a>` : esc(x.r)}</span><b>${esc(tx(x))}</b>${/%/.test(tx(x)) ? "" : `<small>${n(pc(x), pc(x) < 10 && Math.abs(pc(x) - Math.round(pc(x))) > 1e-9 ? 1 : 0)}%</small>`}</li>`).join("")}</ul>`;
     return `<div class="ach-pilha"><div class="ap-barra" aria-hidden="true">${b.map((x, i) => (pc(x) > 0 ? `<span style="width:${pc(x)}%;background:${cores[i]}">${pc(x) >= 12 ? esc(/%/.test(tx(x)) ? tx(x) : `${n(pc(x), 0)}%`) : ""}</span>` : "")).join("")}</div>${leg}</div>`;
   }
   function barrasAch(b, meta, max, o = {}) {
@@ -2050,14 +2050,31 @@ ${comoLer}${sumario}
       const {hi, lo, vs} = ext(k);
       return `<div class="kpi kpi-barras"><div class="k">${esc(METRICAS[k].nome)}</div><div class="v">${fmtMet(k, mediaBR[k]())}</div><div class="s">${esc(METRICAS[k].unid)}</div>${barrasAch([{r: hi, v: vs[hi], t: fmtMet(k, vs[hi]), href: `#/uf/${hi}`}, {r: "Brasil", v: mediaBR[k](), t: fmtMet(k, mediaBR[k]()), cls: "br"}, {r: lo, v: vs[lo], t: fmtMet(k, vs[lo]), cls: "atencao", href: `#/uf/${lo}`}], false, k === "mun" ? 100 : 0)}${k === "mun" ? `<div class="s">DF contado por Região Administrativa: ${rasDFcom()} de ${RAS_DF_N} (${fmtMet(k, vs.DF)}).</div>` : ""}${rodape(METRICAS[k].fonte)}</div>`;
     }).join("");
-    const itens = ks.map((k) => {
-      const {hi, lo, vs} = ext(k);
-      return {f: METRICAS[k].fonte, q: `${METRICAS[k].nome}: diferença entre os estados`, a: `Maior em <b>${esc(B.uf[hi].nome)}</b>, menor em <b>${esc(B.uf[lo].nome)}</b>.`,
-        b: [{r: B.uf[hi].nome, v: vs[hi], t: fmtMet(k, vs[hi])}, {r: "Brasil", v: mediaBR[k](), t: fmtMet(k, mediaBR[k]()), cls: "br"}, {r: B.uf[lo].nome, v: vs[lo], t: fmtMet(k, vs[lo]), cls: "atencao"}],
-        e: `Valores ${/^%/.test(unidCurta(k)) ? "em " : ""}${esc(unidCurta(k))}.${vs[lo] && vs[hi] / vs[lo] >= 1.01 ? ` O maior é ${vezesMaior(vs[hi] / vs[lo])} que o menor.` : ""}`};
-    });
+    // leitura: só o que não está nos indicadores do topo nem nos cartões de baixo (maior e menor estado já aparecem no topo)
     const sem = B.municipios_sem_farmacia.slice().sort((a, b) => b.pop - a.pop);
-    if (sem.length) itens.push({f: "lista", q: "Cidades grandes sem farmácia participante", a: `<b>${sem.length}</b> das maiores cidades do país não têm farmácia participante.`, b: sem.slice(0, 5).map((x, k) => ({r: `${x.municipio} (${x.uf})`, v: x.pop, t: `${n(x.pop / 1000, 0)} mil`, cls: k ? "claro" : ""})), e: `As 5 maiores, em habitantes. A maior é ${esc(sem[0].municipio)} (${sem[0].uf}), com ${n(sem[0].pop)} habitantes.`});
+    const bol = B.boletim, i22 = bol.anos.indexOf("2022"), i25 = bol.anos.indexOf("2025"); const regs = Object.keys(B.regioes);
+    const somaR = (r, k) => B.regioes[r].reduce((s2, u) => s2 + (B.uf[u][k] || 0), 0);
+    const itens = [];
+    const crR = regs.map((r) => [r, pct(somaR(r, "pfpb_2025"), somaR(r, "pfpb_2022"))]).sort((a, b) => b[1] - a[1]); const crBR = pct(bol.pessoas[i25], bol.pessoas[i22]);
+    itens.push({f: "boletim", ref: "2022 a 2025", q: "Crescimento do Farmácia Popular por região, 2022 a 2025", a: `O <b>${crR[0][0]}</b> cresceu mais: <b>${sinal(crR[0][1], 0)}</b> de pessoas atendidas. O país cresceu ${sinal(crBR, 0)}.`,
+      b: [...crR.map(([r, v]) => ({r, v, t: sinal(v, 0)})), {r: "Brasil", v: crBR, t: sinal(crBR, 0), cls: "br"}], e: "Variação de pessoas atendidas entre 2022 e 2025. Cada região pela soma dos seus estados."});
+    const totPF = somaUF((U) => U.pfpb_2025); const top3 = UFS.slice().sort((a, b) => B.uf[b].pfpb_2025 - B.uf[a].pfpb_2025).slice(0, 3);
+    const s3 = top3.reduce((s2, u) => s2 + B.uf[u].pfpb_2025, 0), pop3 = top3.reduce((s2, u) => s2 + B.uf[u].pop, 0); const nomes3 = top3.map((u) => B.uf[u].nome);
+    itens.push({f: "boletim", ref: "2025", q: "Onde estão as pessoas atendidas pelo Farmácia Popular", a: `<b>${n(s3 / totPF * 100, 0)}%</b> das pessoas atendidas em 2025 estão em ${nomes3.slice(0, -1).join(", ")} e ${nomes3[2]}, que têm ${n(pop3 / popBR * 100, 0)}% da população.`,
+      bMax: totPF, b: [...top3.map((u) => ({r: B.uf[u].nome, v: B.uf[u].pfpb_2025, t: `${n(B.uf[u].pfpb_2025 / 1e6, 1)} mi`, href: `#/uf/${u}`})), {r: `Outros ${UFS.length - 3} estados`, v: totPF - s3, t: `${n((totPF - s3) / 1e6, 1)} mi`, cls: "br"}],
+      e: "Pessoas atendidas pela UF registrada. A soma dos estados passa um pouco do total do país porque uma pessoa pode ser atendida em mais de um estado."});
+    const ppfBR = bol.pessoas[i25] / farmBR; const ppfR = regs.map((r) => [r, somaR(r, "pfpb_2025") / somaR(r, "farmacias")]).sort((a, b) => b[1] - a[1]);
+    itens.push({f: "boletim", ref: "2025", q: "Pessoas atendidas por farmácia participante, por região", a: `No <b>${ppfR[0][0]}</b>, cada farmácia atende em média <b>${n(ppfR[0][1], 0)}</b> pessoas; no ${ppfR[ppfR.length - 1][0]}, ${n(ppfR[ppfR.length - 1][1], 0)}.`,
+      b: [...ppfR.map(([r, v]) => ({r, v, t: n(v, 0), cls: v > ppfBR * 1.2 ? "atencao" : ""})), {r: "Brasil", v: ppfBR, t: n(ppfBR, 0), cls: "br"}], e: `Pessoas atendidas em 2025 divididas pelas farmácias participantes da lista de ${B.lista.data}. Número alto pode indicar rede pequena para a procura.`});
+    const semM = MUN.filter((x) => !x.farm); const popMun = MUN.reduce((s2, x) => s2 + (x.pop || 0), 0), popSemBR = semM.reduce((s2, x) => s2 + (x.pop || 0), 0);
+    if (semM.length && popMun) itens.push({f: "lista", q: "Moradores de municípios sem farmácia participante", a: `<b>${n(popSemBR)}</b> pessoas moram nos ${n(semM.length)} municípios sem farmácia participante: ${n(popSemBR / popMun * 100, 1)}% da população.`,
+      bMax: popMun, b: [{r: "Moram em município com farmácia", v: popMun - popSemBR, t: n(popMun - popSemBR)}, {r: "Moram em município sem farmácia", v: popSemBR, t: n(popSemBR), cls: "atencao"}], e: "População IBGE 2026 de cada município. As maiores cidades nessa situação estão na tabela mais abaixo."});
+    const PM = B.pdm_mun; if (PM) {
+      const ms = Object.keys(PM).sort(), m0 = ms[0], m1 = ms[ms.length - 1]; const lb = (m) => `${MES[+m.slice(5) - 1]}/${m.slice(0, 4)}`;
+      const completo = (m) => UFS.every((u) => !nulo(PM[m][u])), sm = (m) => UFS.reduce((s2, u) => s2 + (PM[m][u] || 0), 0);
+      if (m0 !== m1 && completo(m0) && completo(m1) && sm(m0)) itens.push({f: "oracle_daf", ref: `${lb(m0)} e ${lb(m1)}`, q: "Municípios com beneficiárias de absorventes", a: `<b>${n(sm(m1))} de ${n(munT)}</b> municípios em ${lb(m1)}: ${sinal(pct(sm(m1), sm(m0)), 0)} sobre ${lb(m0)}.`,
+        b: [{r: lb(m0), v: sm(m0), t: n(sm(m0)), cls: "claro"}, {r: lb(m1), v: sm(m1), t: n(sm(m1))}], e: `Municípios com ao menos uma beneficiária no mês. Em ${lb(m1)}, ${n(sm(m1) / munT * 100, 0)}% dos municípios do país.`});
+    }
     const reg = {}; UFS.forEach((u) => {
       const U = B.uf[u]; const r = reg[U.regiao] = reg[U.regiao] || {farm: 0, pop: 0, pf: 0, mun: 0, munF: 0}; r.farm += U.farmacias; r.pop += U.pop; r.pf += U.pfpb_2025; r.mun += U.mun_total; r.munF += U.mun_com_farmacia;
     });
